@@ -15,6 +15,11 @@ const IMAGE_PATH = path.join(CACHE_DIR, "goes19-ch13-baixa.jpg");
 const CROP_PATH = path.join(CACHE_DIR, "goes19-amazonas.jpg");
 const CROP_META_PATH = path.join(CACHE_DIR, "crop.json");
 const STALE_MS = 10 * 60_000;
+/**
+ * O CPTEC às vezes publica a cena só com a barra de legenda (JPEG 2160×160, ~54 KB) em vez do mapa
+ * (2192×2320, ~2,5 MB). Abaixo disso a cena é descartada e o painel usa a anterior.
+ */
+export const GOES_MIN_BYTES = 500_000;
 /** Cena GOES com mais de 30 min não deve ir ao aviso 4 h como se fosse agora. */
 export const GOES_ATRASO_MS = 30 * 60_000;
 const HEAD_MS = 8_000;
@@ -54,10 +59,14 @@ async function fetchOk(url: string, init: RequestInit & { timeoutMs: number }) {
   return res;
 }
 
+/** Existe e é uma cena completa (não o arquivo só com a legenda). */
 async function headExists(url: string): Promise<boolean> {
   try {
     const res = await fetchOk(url, { method: "HEAD", timeoutMs: HEAD_MS });
-    if (res.ok) return true;
+    if (res.ok) {
+      const tamanho = Number(res.headers.get("content-length"));
+      return !Number.isFinite(tamanho) || tamanho === 0 || tamanho >= GOES_MIN_BYTES;
+    }
     if (res.status === 405 || res.status === 501) {
       const get = await fetchOk(url, { method: "GET", timeoutMs: HEAD_MS, headers: { Range: "bytes=0-0" } });
       return get.ok || get.status === 206;
@@ -85,7 +94,7 @@ async function findByClock(): Promise<string> {
     const url = repoUrl(aligned - i * SLOT_MS);
     if (await headExists(url)) return url;
   }
-  throw new Error("Nenhuma cena CH13 nas últimas 6 h no repositório CPTEC.");
+  throw new Error("Nenhuma cena CH13 completa nas últimas 6 h no repositório CPTEC.");
 }
 
 /** Até 6 cenas de 10 min (1 h) para o loop da sala. */
@@ -121,7 +130,10 @@ async function findFromAcervo(): Promise<string> {
     /https:\/\/satelite\.cptec\.inpe\.br\/repositoriogoes\/goes19\/goes19_web\/ams_ret_ch13_baixa\/\d{4}\/\d{2}\/S11161213_\d{12}\.jpg/gi;
   const links = [...html.matchAll(re)].map((m) => m[0]);
   if (!links.length) throw new Error("Acervo GOES-R sem JPEG do canal 13.");
-  return [...new Set(links)].sort().reverse()[0];
+  for (const link of [...new Set(links)].sort().reverse().slice(0, 12)) {
+    if (await headExists(link)) return link;
+  }
+  throw new Error("Acervo GOES-R sem cena CH13 completa.");
 }
 
 function extractLinks(html: string): string[] {
@@ -164,7 +176,9 @@ async function findFromFtp(): Promise<string> {
           .filter((h) => h.toLowerCase().endsWith(".jpg"))
           .sort()
           .reverse();
-        if (jpgs.length) return `${monthUrl}${jpgs[0]}`;
+        for (const jpg of jpgs.slice(0, 12)) {
+          if (await headExists(`${monthUrl}${jpg}`)) return `${monthUrl}${jpg}`;
+        }
       } catch {
         continue;
       }
@@ -242,7 +256,7 @@ async function downloadJpeg(sourceUrl: string): Promise<{ buffer: Buffer; meta: 
   const res = await fetchOk(sourceUrl, { method: "GET", timeoutMs: GET_MS });
   if (!res.ok) throw new Error(`Falha no download: HTTP ${res.status}`);
   const buffer = Buffer.from(await res.arrayBuffer());
-  if (buffer.byteLength < 20_000) throw new Error("JPEG GOES vazio ou incompleto.");
+  if (buffer.byteLength < GOES_MIN_BYTES) throw new Error("Cena GOES incompleta (só a legenda) no CPTEC.");
   return {
     buffer,
     meta: {
@@ -265,7 +279,7 @@ export async function baixarImagemBaixa(force = false): Promise<{
   if (!force && cached && now - cached.generatedAt < STALE_MS) {
     try {
       const buffer = await readFile(IMAGE_PATH);
-      return { buffer, meta: cached };
+      if (buffer.byteLength >= GOES_MIN_BYTES) return { buffer, meta: cached };
     } catch {
       // cache corrompido
     }
@@ -293,7 +307,7 @@ export async function baixarImagemStamp(stamp: string): Promise<{
   const disk = path.join(CACHE_DIR, `raw-${stamp}.jpg`);
   try {
     const buffer = await readFile(disk);
-    if (buffer.byteLength >= 20_000) {
+    if (buffer.byteLength >= GOES_MIN_BYTES) {
       return {
         buffer,
         meta: {
