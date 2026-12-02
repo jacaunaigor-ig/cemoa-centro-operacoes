@@ -85,6 +85,7 @@ import {
 import { estacaoDoMunicipio, matchMunicipioGeo, nomesNaCalha, parseSharedBacia, parseSharedCalha } from "@/lib/geo-query";
 import { formatAmazonDateTime, cn } from "@/lib/utils";
 import { MapLegendCard } from "@/components/shared/MapLegendCard";
+import { SalaSituacao } from "@/components/shared/SalaSituacao";
 import { SituationStrip } from "@/components/shared/SituationStrip";
 import { useDebouncedValue, startVisiblePoll } from "@/lib/client-hooks";
 import { focoFill, focoPontoCor, periodoFocosTexto, type FocosReferencia } from "@/lib/focos-display";
@@ -1249,8 +1250,7 @@ export function AlertsWorkbench() {
         (a, b) =>
           levelRank(tipo, b.risco) - levelRank(tipo, a.risco) ||
           a.nome.localeCompare(b.nome, "pt-BR"),
-      )
-      .slice(0, 3);
+      );
   }, [catalog, tipo]);
 
   const plantaoCounts = useMemo(
@@ -2386,31 +2386,28 @@ export function AlertsWorkbench() {
                   Sem dados para desenhar o mapa. Nova tentativa automática em alguns segundos.
                 </div>
               ) : null}
-              {mapFocus ? (
-                <div className="pointer-events-auto absolute top-16 left-2 z-[1100] flex max-w-[min(100%-1rem,40rem)] items-center gap-1 rounded-lg border border-border bg-panel/92 px-1.5 py-1 shadow-[var(--shadow-card)] backdrop-blur-md">
-                  <p className="shrink-0 text-[9px] font-bold tracking-wide text-text-mute uppercase">
-                    Críticos
-                  </p>
-                  {criticos.length ? (
-                    criticos.map((m, i) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        className="inline-flex min-w-0 items-center gap-1 rounded-md px-1 py-0.5 text-left hover:bg-hover"
-                        onClick={() => setQuery({ municipio: m.nome, risco: null })}
-                      >
-                        <span className="font-mono text-[10px] text-text-mute">{i + 1}</span>
-                        <span
-                          className="size-2 shrink-0 rounded-full"
-                          style={{ background: LEVEL_COLORS[m.risco] }}
-                        />
-                        <span className="max-w-[7rem] truncate text-[11px] font-bold">{m.nome}</span>
-                      </button>
-                    ))
-                  ) : (
-                    <p className="text-[11px] text-text-mute">Nenhum em grau ativo.</p>
-                  )}
-                </div>
+              {mapFocus && !isMobile ? (
+                <SalaSituacao
+                  className="absolute top-[5.4rem] left-2 z-[1100]"
+                  titulo={tipo === "INCENDIO" ? "Qualidade do ar" : "Risco por município"}
+                  atualizadoEm={data?.generatedAt ?? null}
+                  selecionado={selected}
+                  onSelecionar={(nome) => setQuery({ municipio: nome, ...(nome ? { risco: null } : {}) })}
+                  vazio="Nenhum município em grau ativo."
+                  itens={criticos.map((m) => {
+                    const leitura = rain?.byId[m.id];
+                    return {
+                      id: m.id,
+                      nome: m.nome,
+                      rotulo: LEVEL_LABELS[m.risco] ?? m.risco,
+                      cor: LEVEL_COLORS[m.risco] ?? "#7c8fab",
+                      detalhe:
+                        tipo !== "INCENDIO" && leitura?.mm24h != null
+                          ? `${leitura.mm24h.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mm em 24 h`
+                          : undefined,
+                    };
+                  })}
+                />
               ) : null}
               {ready && data ? (
                 <AlertsMap
@@ -2771,7 +2768,7 @@ export function AlertsWorkbench() {
                       className="size-2.5 rounded-sm border border-dashed border-text-mute"
                       style={{ background: SEM_LEITURA_FILL }}
                     />
-                    Sem leitura · {semLeitura}. Não é o verde de Baixo.
+                    Sem leitura · {semLeitura}.
                   </p>
                 ) : null}
                 {(tipo === "CHUVA" || tipo === "INCENDIO") && ventoMapa ? (

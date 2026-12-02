@@ -57,7 +57,8 @@ test("casa os  municípios pela ordem e ignora série distante", () => {
   );
   assert.equal(pontos[0]?.tempC, 31.4);
   assert.equal(pontos[1]?.tempC, null);
-  assert.equal(textoMarcador(pontos[0]!, "temp"), "31°");
+  // O marcador de temperatura mostra a máxima do dia (a previsão CEMOA não tem temperatura instantânea).
+  assert.equal(textoMarcador(pontos[0]!, "temp"), "34°");
   assert.equal(textoMarcador(pontos[0]!, "prob6h"), "80%");
   assert.equal(valorPrevisao(pontos[0]!, "precip6h"), 3.7);
   assert.equal(precipDaCamada(pontos[0]!, "prob6h"), 3.7);

@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
 import type { GeoJSON as GeoLayer, LayerGroup, Map as LeafletMap, PathOptions } from "leaflet";
 import { addOsmTiles, loadLeafletWithCluster, resetLeafletHost } from "@/lib/leaflet-osm";
-import { fitMapToAmazonas } from "@/lib/map";
+import { AMAZONAS_CENTER, fitMapToAmazonas } from "@/lib/map";
+import { addMapCoordinates } from "@/lib/map-coordinates";
 import {
   corMarcador,
   precipDaCamada,
@@ -18,25 +19,62 @@ import { loadMunicipalMesh } from "@/lib/stain-clip";
 
 const NEUTRO = "#dbe4ef";
 
+function enquadrar(mapa: LeafletMap) {
+  mapa.invalidateSize();
+  if (window.matchMedia("(max-width: 767px)").matches) {
+    mapa.setMinZoom(4);
+    mapa.setView(AMAZONAS_CENTER, 5, { animate: false });
+    return;
+  }
+  fitMapToAmazonas(mapa, false);
+}
+
 export function PrevisaoMap({
   pontos,
   metrica,
   camada,
   selected,
   onSelect,
+  ativo = true,
+  className,
 }: {
   pontos: PrevisaoPonto[];
   metrica: PrevisaoMetrica;
   camada: boolean;
   selected: string | null;
   onSelect: (nome: string) => void;
+  ativo?: boolean;
+  className?: string;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const layerRef = useRef<GeoLayer | null>(null);
   const pinsRef = useRef<LayerGroup | null>(null);
   const stateRef = useRef({ pontos, metrica, camada, selected, onSelect });
+  const movidoRef = useRef(false);
   stateRef.current = { pontos, metrica, camada, selected, onSelect };
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || !ativo) return;
+    let ultimo = "";
+    const ajustar = () => {
+      const mapa = mapRef.current;
+      if (!mapa || host.clientHeight < 80) return;
+      const chave = `${host.clientWidth}x${host.clientHeight}`;
+      mapa.invalidateSize();
+      if (movidoRef.current || chave === ultimo) return;
+      enquadrar(mapa);
+      ultimo = chave;
+    };
+    const id = window.requestAnimationFrame(ajustar);
+    const obs = new ResizeObserver(ajustar);
+    obs.observe(host);
+    return () => {
+      window.cancelAnimationFrame(id);
+      obs.disconnect();
+    };
+  }, [ativo]);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,7 +85,15 @@ export function PrevisaoMap({
       const L = await loadLeafletWithCluster();
       if (cancelled || !hostRef.current) return;
       resetLeafletHost(hostRef.current);
-      const map = L.map(hostRef.current, { zoomControl: true, attributionControl: true });
+      const estreito = window.matchMedia("(max-width: 767px)").matches;
+      const map = L.map(hostRef.current, {
+        zoomControl: !estreito,
+        attributionControl: !estreito,
+      });
+      if (!estreito) addMapCoordinates(L, map);
+      map.on("dragstart zoomstart", (evento) => {
+        if ("originalEvent" in evento && evento.originalEvent) movidoRef.current = true;
+      });
       addOsmTiles(L, map);
       const geo = await loadMunicipalMesh();
       if (cancelled) {
@@ -67,7 +113,7 @@ export function PrevisaoMap({
       paintPins(L);
       const refit = () => {
         map.invalidateSize();
-        fitMapToAmazonas(map, false);
+        if (hostRef.current && hostRef.current.clientHeight >= 80) enquadrar(map);
       };
       refit();
       requestAnimationFrame(refit);
@@ -107,7 +153,7 @@ export function PrevisaoMap({
       color: on ? "#0f172a" : "#64748b",
       weight: on ? 2.4 : 0.7,
       fillColor: fill,
-      fillOpacity: ligar ? 0.82 : 0.4,
+      fillOpacity: ligar ? 0.48 : 0.18,
     };
   }
 
@@ -128,9 +174,9 @@ export function PrevisaoMap({
       });
       const dica = [
         ponto.nome,
-        ponto.tempC == null ? "temperatura —" : `${ponto.tempC.toLocaleString("pt-BR")} °C agora`,
-        `chuva 6 h ${ponto.precip6hMm ?? "—"} mm · 24 h ${ponto.precip24hMm ?? "—"} mm`,
-        `probabilidade ${ponto.prob6h ?? "—"}% em 6 h · ${ponto.prob24h ?? "—"}% em 24 h`,
+        ponto.categoria || "Previsão CEMOA",
+        `mais provável ${ponto.precip24hMm ?? "—"} mm · acumulado máximo ${ponto.chuvaP90 ?? "—"} mm`,
+        `chance ${ponto.prob24h ?? "—"}% · máxima ${ponto.tempMaxC ?? "—"} °C`,
       ].join("<br>");
       L.marker([ponto.lat, ponto.lon], { icon, keyboard: false })
         .bindTooltip(dica, { direction: "top" })
@@ -142,7 +188,7 @@ export function PrevisaoMap({
   return (
     <>
       <style>{`.cemoa-prev-pin{background:transparent !important;border:none !important;}`}</style>
-      <div ref={hostRef} className="meteo-map w-full overflow-hidden rounded-xl border border-border" />
+      <div ref={hostRef} className={className ? `meteo-map w-full overflow-hidden rounded-xl border border-border ${className}` : "meteo-map w-full overflow-hidden rounded-xl border border-border"} />
     </>
   );
 }

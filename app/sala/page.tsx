@@ -1,17 +1,6 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { SalaPainel } from "@/components/sala/SalaPainel";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Sala de monitoramento",
-  description:
-    "Chuva CEMADEN e avisos INMET em recorte municipal, estadual e nacional, com malha do IBGE. Leitura pública, sem alerta oficial.",
-};
-
+/** A aba Sala foi retirada da plataforma. A sala de situação agora vive em cada mapa (Alertas e Hidrologia). */
 export default function SalaPage() {
-  return (
-    <Suspense fallback={<p className="p-6 text-sm text-text-mute">Abrindo a sala…</p>}>
-      <SalaPainel />
-    </Suspense>
-  );
+  redirect("/");
 }

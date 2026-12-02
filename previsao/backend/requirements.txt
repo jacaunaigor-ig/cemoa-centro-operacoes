@@ -1,0 +1,13 @@
+fastapi>=0.100.0
+uvicorn>=0.23.0
+pandas>=2.0.0
+numpy>=1.24.0
+requests>=2.31.0
+matplotlib>=3.7.0
+xarray>=2023.0.0
+pydantic>=2.0.0
+geopandas>=0.13.0
+shapely>=2.0.0
+ecmwf-opendata>=0.1.0
+cfgrib>=0.9.10; platform_system != "Windows"
+python-multipart>=0.0.6

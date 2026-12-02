@@ -49,13 +49,13 @@ export function OpsFooter({
   const [health, setHealth] = useState<SourceHealth[]>([]);
   const [fontes, setFontes] = useState<FonteSaude[]>([]);
   const [falhasNota, setFalhasNota] = useState("Nenhuma falha de fonte registrada neste servidor.");
-  const [oculto, setOculto] = useState(false);
+  const [oculto, setOculto] = useState(true);
 
   useEffect(() => {
     try {
-      setOculto(localStorage.getItem(RODAPE_STORAGE) === "1");
+      setOculto(localStorage.getItem(RODAPE_STORAGE) !== "0");
     } catch {
-      /* o rodapé permanece visível se o navegador bloquear o armazenamento */
+      /* sem armazenamento, o rodapé fica recolhido */
     }
   }, []);
 
@@ -111,6 +111,25 @@ export function OpsFooter({
         >
           Exibir fontes
         </button>
+        {health.length ? (
+          <span className="ml-2 inline-flex items-center gap-2 align-middle" aria-label="Resumo da saúde das fontes">
+            {(["ok", "atraso", "falha"] as const).map((tone) => {
+              const total = health.filter((s) => s.tone === tone).length;
+              if (!total) return null;
+              return (
+                <span
+                  key={tone}
+                  className="inline-flex items-center gap-1"
+                  title={health.filter((s) => s.tone === tone).map((s) => s.label).join(", ")}
+                >
+                  <span className={cn("size-1.5 rounded-full", TONE[tone])} />
+                  <span className="font-mono font-bold tabular-nums">{total}</span>
+                  <span>{tone === "ok" ? "em dia" : tone === "atraso" ? "com atraso" : "com falha"}</span>
+                </span>
+              );
+            })}
+          </span>
+        ) : null}
       </footer>
     );
   }

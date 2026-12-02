@@ -70,6 +70,7 @@ import { useOpsMode } from "@/components/shared/OpsMode";
 import { AdminToolbar } from "@/components/alerts/AdminToolbar";
 import { HydroEditorDialog } from "@/components/hydrology/HydroEditorDialog";
 import { MapLegendCard } from "@/components/shared/MapLegendCard";
+import { SalaSituacao, type SalaItem } from "@/components/shared/SalaSituacao";
 import { SituationStrip } from "@/components/shared/SituationStrip";
 import { cn } from "@/lib/utils";
 import { useDebouncedValue, startVisiblePoll } from "@/lib/client-hooks";
@@ -308,6 +309,32 @@ export function HydrologyWorkbench() {
   }, [catalog, modo, calha, bacia, status, selected, buscaFiltro]);
 
   const kpis = useMemo(() => contarStatus(geoStations, modo), [geoStations, modo]);
+  const salaItens = useMemo<SalaItem[]>(() => {
+    const ordem = { SEVERO: 3, ALTO: 2, MODERADO: 1, NORMAL: 0 } as const;
+    return geoStations
+      .map((estacao) => ({ estacao, st: statusAtivo(estacao, modo) }))
+      .filter(({ estacao, st }) => !estacao.semLeitura && st !== "NORMAL")
+      .sort(
+        (a, b) =>
+          ordem[b.st] - ordem[a.st] ||
+          Math.abs(b.estacao.variacao ?? 0) - Math.abs(a.estacao.variacao ?? 0) ||
+          a.estacao.municipio.localeCompare(b.estacao.municipio, "pt-BR"),
+      )
+      .map(({ estacao, st }) => ({
+        id: estacao.id,
+        nome: estacao.municipio,
+        rotulo: HYDRO_STATUS_LABELS[st],
+        cor: HYDRO_STATUS_COLORS[st],
+        detalhe: [
+          estacao.cota != null ? `${estacao.cota.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m` : null,
+          estacao.variacao != null ? `${estacao.variacao > 0 ? "+" : ""}${estacao.variacao.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} cm/dia` : null,
+          estacao.rio,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      }));
+  }, [geoStations, modo]);
+
   const loading = !data && !error;
   const selectedStation =
     catalog.find((s) => s.municipio === selected) ??
@@ -916,6 +943,20 @@ export function HydrologyWorkbench() {
                   </PopoverContent>
                 </Popover>
             </MapChromeBar>
+            {mapFocus && !isMobile ? (
+              <SalaSituacao
+                className="absolute top-[5.4rem] left-2 z-[1100]"
+                titulo={modo === "enchente" ? "Inundação" : "Estiagem"}
+                atualizadoEm={data?.generatedAt ?? null}
+                selecionado={selected}
+                onSelecionar={(nome) => {
+                  const est = nome ? catalog.find((s) => s.municipio === nome) : null;
+                  setQuery(est ? { municipio: est.municipio, bacia: est.bacia, calha: est.calha } : { municipio: null });
+                }}
+                vazio="Nenhuma estação em grau de atenção com leitura."
+                itens={salaItens}
+              />
+            ) : null}
             {mapFocus && !isMobile ? (
               <div className="pointer-events-none absolute inset-x-2 top-1.5 z-[2200] flex max-w-[calc(100%-20rem)]">
               <SituationStrip
