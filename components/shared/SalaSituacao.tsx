@@ -91,6 +91,7 @@ export function SalaSituacao({
   observacao,
   atualizadoEm,
   vazio = "Nenhum município em atenção.",
+  semPrevisao = false,
   className,
 }: {
   titulo: string;
@@ -103,11 +104,14 @@ export function SalaSituacao({
   observacao?: SalaObservacao | null;
   atualizadoEm?: number | null;
   vazio?: string;
+  /** Esconde a aba "Previsão CEMOA" (a própria tela já é a previsão). */
+  semPrevisao?: boolean;
   className?: string;
 }) {
   const now = useNow();
   const [aberto, setAberto] = useState(true);
-  const [aba, setAba] = useState<"atencao" | "previsao">("atencao");
+  const [abaEscolhida, setAba] = useState<"atencao" | "previsao">("atencao");
+  const aba = semPrevisao ? "atencao" : abaEscolhida;
   const router = useRouter();
   const asideRef = useRef<HTMLElement>(null);
   const estadoRodizio = useRodizioEstado();
@@ -344,7 +348,7 @@ export function SalaSituacao({
             {(
               [
                 ["atencao", `Em atenção · ${itens.length}`],
-                ["previsao", "Previsão CEMOA"],
+                ...(semPrevisao ? [] : [["previsao", "Previsão CEMOA"] as const]),
               ] as const
             ).map(([id, rotulo]) => (
               <button
