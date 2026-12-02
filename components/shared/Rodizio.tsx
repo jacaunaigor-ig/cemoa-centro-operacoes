@@ -11,14 +11,10 @@ import { cn } from "@/lib/utils";
  * hidrológico, meteorologia e gestão de risco) para mostrar o cenário geral do estado.
  * Qualquer toque, clique ou tecla pausa por 90 s; sem uso, ele retoma sozinho.
  */
-export type Cena = { href: string; rotulo: string; detalhe: string; peso: number };
+export type Cena = { href: string; rotulo: string; detalhe: string; peso: number; sala?: boolean };
 
 export const CENAS: readonly Cena[] = [
-  { href: "/?tipo=CHUVA", rotulo: "Alertas · Chuva intensa", detalhe: "Risco de chuva nos 62 municípios", peso: 1 },
-  { href: "/?tipo=ALAGAMENTO", rotulo: "Alertas · Alagamento", detalhe: "Alagamentos e inundações", peso: 0.8 },
-  { href: "/?tipo=MOVIMENTO", rotulo: "Alertas · Movimento de massa", detalhe: "Deslizamentos e movimentos de massa", peso: 0.8 },
-  { href: "/?tipo=EROSAO", rotulo: "Alertas · Erosão", detalhe: "Erosão de margem e terras caídas", peso: 0.8 },
-  { href: "/?tipo=INCENDIO", rotulo: "Alertas · Incêndio e qualidade do ar", detalhe: "Focos, fumaça e qualidade do ar", peso: 0.8 },
+  { href: "/", rotulo: "Alertas · Sala de situação", detalhe: "Municípios em risco, produto a produto", peso: 1, sala: true },
   { href: "/boletim", rotulo: "Boletim hidrológico", detalhe: "Cotas dos rios e situação por calha", peso: 1.4 },
   { href: "/meteorologia?painel=previsao", rotulo: "Meteorologia · Previsão CEMOA", detalhe: "ECMWF + ICON, sete dias", peso: 1.1 },
   { href: "/meteorologia?painel=radar", rotulo: "Meteorologia · Radar Manaus", detalhe: "Quadros do radar e pluviômetros", peso: 0.8 },
@@ -82,6 +78,42 @@ function ir(router: ReturnType<typeof useRouter>, indice: number, base: number, 
   const proximo = ((indice % CENAS.length) + CENAS.length) % CENAS.length;
   gravar({ on: true, i: proximo, base, ate: agora + duracao(CENAS[proximo]!, base), pausaAte: 0 });
   router.push(CENAS[proximo]!.href);
+}
+
+export function useRodizioEstado() {
+  return useEstado();
+}
+
+export function pararRodizio() {
+  gravar(null);
+}
+
+export function iniciarRodizio(router: ReturnType<typeof useRouter>, base = 30) {
+  ir(router, 0, base, Date.now());
+}
+
+/** A cena atual acabou antes do tempo (a Sala percorreu todas as fichas): o motor passa para a próxima. */
+export function avancarRodizio() {
+  const atual = ler();
+  if (!atual) return;
+  try {
+    const estado = JSON.parse(atual) as Estado;
+    if (estado.on) gravar({ ...estado, ate: 1, pausaAte: 0 });
+  } catch {
+    /* estado inválido: ignora */
+  }
+}
+
+/** A cena da Sala dura o tempo de percorrer todas as fichas; sem a Sala montada vale o tempo normal. */
+export function estenderCenaRodizio(ms: number) {
+  const atual = ler();
+  if (!atual) return;
+  try {
+    const estado = JSON.parse(atual) as Estado;
+    if (estado.on) gravar({ ...estado, ate: Date.now() + ms });
+  } catch {
+    /* estado inválido: ignora */
+  }
 }
 
 export function RodizioBotao({ compact }: { compact?: boolean }) {
@@ -181,7 +213,7 @@ export function RodizioAutomatico() {
       data-rodizio-hud
       role="status"
       aria-live="off"
-      className="fixed bottom-3 left-1/2 z-[3000] w-[min(34rem,calc(100vw-1rem))] -translate-x-1/2 overflow-hidden rounded-2xl border border-border-strong bg-panel/95 shadow-[var(--shadow-card)] backdrop-blur-xl max-lg:bottom-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="tv-zoom fixed bottom-3 left-1/2 z-[3000] w-[min(34rem,calc(100vw-1rem))] -translate-x-1/2 overflow-hidden rounded-2xl border border-border-strong bg-panel/95 shadow-[var(--shadow-card)] backdrop-blur-xl max-lg:bottom-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="flex items-center gap-2 px-3 py-2">
         <MonitorPlay className="size-4 shrink-0 text-sky-700 dark:text-sky-300" aria-hidden />

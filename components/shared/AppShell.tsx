@@ -31,7 +31,7 @@ import { MeteoAvisoProvider } from "@/components/alerts/MeteoAvisoWatch";
 import { AvisoGraficoProvider } from "@/components/alerts/AvisoGrafico";
 import { ChuvaSeveraSound, PlantaoSoundButton, PlantaoSoundUnlock } from "@/components/alerts/PlantaoSound";
 import { OpsFooter } from "@/components/shared/OpsFooter";
-import { RodizioAutomatico, RodizioBotao } from "@/components/shared/Rodizio";
+import { RodizioAutomatico } from "@/components/shared/Rodizio";
 import { situacaoConsulta, textoConsulta } from "@/lib/consulta-rotulo";
 import { STATIC_DEPLOY } from "@/lib/site";
 import { loadMunicipalMesh } from "@/lib/stain-clip";
@@ -123,7 +123,6 @@ export function AppShell({
                 <HeaderClock compact />
               </strong>
             </div>
-            <RodizioBotao compact />
             <button
               type="button"
               className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-panel-2 text-text-mute"
@@ -220,7 +219,6 @@ export function AppShell({
         </nav>
 
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1 lg:flex-nowrap sm:gap-x-3">
-          <RodizioBotao />
           <button
             type="button"
             className="inline-flex items-center gap-1 rounded-lg border border-border bg-panel-2 px-2 py-1.5 text-[10px] font-bold text-text-mute transition-colors hover:text-text"

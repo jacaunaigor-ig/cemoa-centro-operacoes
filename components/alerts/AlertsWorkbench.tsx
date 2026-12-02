@@ -2361,7 +2361,7 @@ export function AlertsWorkbench() {
                 </Popover>
             </MapChromeBar>
             {mapFocus && !isMobile ? (
-              <div className="pointer-events-none absolute inset-x-2 top-1.5 z-[2200] flex max-w-[calc(100%-20rem)]">
+              <div className="tv-zoom pointer-events-none absolute inset-x-2 top-1.5 z-[2200] flex max-w-[calc(100%-20rem)]" style={{ maxWidth: "calc((100vw - 24rem) / var(--tv-zoom, 1))" }}>
                 <SituationStrip
                   className="pointer-events-auto min-w-0 border-0 bg-transparent px-0 py-0"
                   items={product.levels.map((level) => ({
@@ -2671,7 +2671,7 @@ export function AlertsWorkbench() {
               {selectedRow && !paintArmed && !drawMode && !eraseMode ? (
                   <div
                     className={cn(
-                      "pointer-events-auto absolute z-[1200] flex min-h-0 flex-col",
+                      "tv-zoom pointer-events-auto absolute z-[1200] flex min-h-0 flex-col",
                       isMobile
                         ? zonaAtiva || bairroFicha
                           ? "inset-x-1.5 top-10 max-h-24"
