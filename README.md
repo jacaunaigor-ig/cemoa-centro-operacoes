@@ -19,6 +19,7 @@ A sala lê pluviômetros do CEMADEN, avisos vigentes do INMET e a malha do IBGE.
 | Meteorologia | `/meteorologia` | Aviso meteorológico do plantão, chuva CEMADEN, imagem GOES-19 e análise climática (MERGE/CPTEC) |
 | Gestão de Risco | `/risco` | Mapa em degradê do IRG e IREs com exportação em PNG, índices IVM, IRE e IRG, ranking, ficha municipal, território (Censo 2022) e decretos |
 | Sala de situação | botão em Alertas e Hidrologia | Mapa em tela cheia com relógio, municípios em atenção, previsão CEMOA do dia e rodízio para telão (a antiga aba `/sala` foi retirada e redireciona para o início) |
+| Rodízio automático | botão no cabeçalho (ícone de tela) | Passa sozinho pelos alertas de cada tipo, boletim hidrológico, meteorologia (previsão, radar, chuva) e gestão de risco, com barra de progresso, anterior/próxima, tempo por cena (15–60 s) e pausa de 90 s quando alguém usa o painel; mantém a tela acesa |
 
 ## Fontes de dados
 

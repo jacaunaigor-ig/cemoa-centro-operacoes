@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { CloudSun, Droplets, ImageDown, Radar, RefreshCw, Thermometer } from "lucide-react";
 import { PrevisaoPainel } from "@/components/meteorologia/PrevisaoPainel";
 import { RadarManaus } from "@/components/meteorologia/RadarManaus";
@@ -72,7 +73,19 @@ export function MeteorologiaWorkbench() {
   const [goesFrames, setGoesFrames] = useState<GoesFrame[]>([]);
   const [goesFrameIdx, setGoesFrameIdx] = useState(-1);
   const [goesPlaying, setGoesPlaying] = useState(false);
-  const [painel, setPainel] = useState<"chuva" | "temperatura" | "previsao" | "radar">("previsao");
+  type Painel = "chuva" | "temperatura" | "previsao" | "radar";
+  const painelDaUrl = useSearchParams().get("painel");
+  const [painel, setPainel] = useState<Painel>(
+    painelDaUrl === "chuva" || painelDaUrl === "temperatura" || painelDaUrl === "radar" ? painelDaUrl : "previsao",
+  );
+  // O rodízio automático troca o painel pela URL (?painel=...) sem remontar a página.
+  const [urlAnterior, setUrlAnterior] = useState(painelDaUrl);
+  if (urlAnterior !== painelDaUrl) {
+    setUrlAnterior(painelDaUrl);
+    if (painelDaUrl === "chuva" || painelDaUrl === "temperatura" || painelDaUrl === "radar" || painelDaUrl === "previsao") {
+      setPainel(painelDaUrl);
+    }
+  }
   const [temp, setTemp] = useState<TemperaturaPayload | null>(null);
   const [tempErro, setTempErro] = useState<string | null>(null);
   const [exportando, setExportando] = useState<"mm1h" | "mm24h" | null>(null);
