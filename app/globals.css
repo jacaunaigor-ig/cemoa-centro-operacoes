@@ -54,6 +54,69 @@ html[data-theme="dark"] {
   color-scheme: dark;
 }
 
+.consenso-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: inset 0 0 0 1px transparent;
+}
+.consenso-chip i {
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  font-style: normal;
+}
+.consenso-chip[data-nivel="alto"] { background: #d1fae5; color: #022c22; box-shadow: inset 0 0 0 1px #04785755; }
+.consenso-chip[data-nivel="alto"] i { background: #047857; }
+.consenso-chip[data-nivel="medio"] { background: #fef3c7; color: #451a03; box-shadow: inset 0 0 0 1px #b4530955; }
+.consenso-chip[data-nivel="medio"] i { background: #b45309; }
+.consenso-chip[data-nivel="baixo"] { background: #ffe4e6; color: #4c0519; box-shadow: inset 0 0 0 1px #be123c55; }
+.consenso-chip[data-nivel="baixo"] i { background: #be123c; }
+.consenso-chip[data-nivel="modelo"] { background: #dbeafe; color: #0c2340; box-shadow: inset 0 0 0 1px #1d4ed866; letter-spacing: 0.02em; }
+.consenso-chip[data-nivel="modelo"] i { background: #1d4ed8; }
+html[data-theme="dark"] .consenso-chip[data-nivel="alto"] { background: #022c22; color: #ecfdf5; box-shadow: inset 0 0 0 1px #6ee7b766; }
+html[data-theme="dark"] .consenso-chip[data-nivel="alto"] i { background: #6ee7b7; }
+html[data-theme="dark"] .consenso-chip[data-nivel="medio"] { background: #451a03; color: #fffbeb; box-shadow: inset 0 0 0 1px #fcd34d66; }
+html[data-theme="dark"] .consenso-chip[data-nivel="medio"] i { background: #fcd34d; }
+html[data-theme="dark"] .consenso-chip[data-nivel="baixo"] { background: #4c0519; color: #fff1f2; box-shadow: inset 0 0 0 1px #fda4af66; }
+html[data-theme="dark"] .consenso-chip[data-nivel="baixo"] i { background: #fda4af; }
+html[data-theme="dark"] .consenso-chip[data-nivel="modelo"] { background: #0c2340; color: #e0f2fe; box-shadow: inset 0 0 0 1px #93c5fd66; }
+html[data-theme="dark"] .consenso-chip[data-nivel="modelo"] i { background: #93c5fd; }
+
+.boletim-claro {
+  --bg: #f7f8fa;
+  --bg-grid: #f4f6f9;
+  --panel: #ffffff;
+  --panel-2: #f9fafb;
+  --hover: #f3f4f6;
+  --border: #c5ced9;
+  --border-strong: #94a3b8;
+  --text: #111827;
+  --text-dim: #1f2937;
+  --text-mute: #3f4a5a;
+  --brand: #1d4ed8;
+  --brand-2: #2563eb;
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.05);
+  color: #111827;
+  color-scheme: light;
+  background: #ffffff;
+}
+html[data-theme="dark"] .boletim-claro .consenso-chip[data-nivel="alto"] { background: #d1fae5; color: #022c22; box-shadow: inset 0 0 0 1px #04785755; }
+html[data-theme="dark"] .boletim-claro .consenso-chip[data-nivel="alto"] i { background: #047857; }
+html[data-theme="dark"] .boletim-claro .consenso-chip[data-nivel="medio"] { background: #fef3c7; color: #451a03; box-shadow: inset 0 0 0 1px #b4530955; }
+html[data-theme="dark"] .boletim-claro .consenso-chip[data-nivel="medio"] i { background: #b45309; }
+html[data-theme="dark"] .boletim-claro .consenso-chip[data-nivel="baixo"] { background: #ffe4e6; color: #4c0519; box-shadow: inset 0 0 0 1px #be123c55; }
+html[data-theme="dark"] .boletim-claro .consenso-chip[data-nivel="baixo"] i { background: #be123c; }
+html[data-theme="dark"] .boletim-claro .consenso-chip[data-nivel="modelo"] { background: #dbeafe; color: #0c2340; box-shadow: inset 0 0 0 1px #1d4ed866; }
+html[data-theme="dark"] .boletim-claro .consenso-chip[data-nivel="modelo"] i { background: #1d4ed8; }
+
 @theme inline {
   --color-bg: var(--bg);
   --color-bg-grid: var(--bg-grid);
@@ -178,6 +241,38 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   width: 100%;
 }
 
+.meteo-map.leaflet-container {
+  background: #d7e6cf;
+}
+
+.radar-mapa.leaflet-container {
+  background: #e4e2da;
+}
+
+.leaflet-layer.radar-base {
+  filter: grayscale(0.78) brightness(1.08) contrast(0.9);
+}
+
+.leaflet-layer.radar-chuva {
+  filter: saturate(1.75) contrast(1.35);
+}
+
+html[data-theme="dark"] .radar-mapa .leaflet-tile-pane {
+  filter: none;
+}
+
+html[data-theme="dark"] .radar-mapa.leaflet-container {
+  background: #1a242c;
+}
+
+html[data-theme="dark"] .leaflet-layer.radar-base {
+  filter: grayscale(0.7) brightness(0.5) contrast(1.15);
+}
+
+html[data-theme="dark"] .leaflet-layer.radar-chuva {
+  filter: saturate(1.9) contrast(1.32) brightness(1.12);
+}
+
 .leaflet-popup-content-wrapper,
 .leaflet-tooltip {
   background: var(--panel);
@@ -263,9 +358,18 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   font-weight: 600;
 }
 
-.meteo-map { height: min(52dvh, 420px); }
+.meteo-map { height: min(46dvh, 340px); min-height: 240px; }
+@media (max-width: 767px) {
+  .meteo-map.meteo-map-stage {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    min-height: 0;
+    touch-action: none;
+  }
+}
 @media (min-width: 768px) {
-  .meteo-map { height: min(42vh, 380px); }
+  .meteo-map { height: min(58vh, 560px); min-height: 440px; }
 }
 .meteo-lista { max-height: min(32vh, 240px); }
 .meteo-goes-img { max-height: min(36dvh, 280px); }
@@ -273,7 +377,7 @@ html[data-theme="dark"] .leaflet-control-attribution a {
   .meteo-goes-img { max-height: min(70vh, 640px); }
 }
 @media (min-width: 1280px) {
-  .meteo-map { height: min(56vh, 560px); }
+  .meteo-map { height: min(56vh, 600px); min-height: 520px; }
   .meteo-lista { max-height: min(26vh, 240px); }
   .meteo-goes-img { max-height: min(28vh, 280px); }
 }
@@ -487,11 +591,15 @@ html[data-theme="dark"] .leaflet-control-attribution a {
 
 .map-pluvio-icon span {
   display: block;
-  width: 7px;
-  height: 7px;
+  width: 10px;
+  height: 10px;
   border-radius: 999px;
   background: #2563eb;
   box-shadow: 0 0 0 1.5px #fff, 0 1px 2px rgba(15, 23, 42, 0.28);
+}
+
+.map-pluvio-icon span.is-ana {
+  background: #0f766e;
 }
 
 .map-chuva-pin {
@@ -744,12 +852,51 @@ html[data-theme="dark"] .chuva-estado i {
 }
 
 .map-raio-centro {
+  position: relative;
   display: block;
   width: 10px;
   height: 10px;
   border-radius: 999px;
   background: #fff;
   box-shadow: 0 0 0 2px var(--raio, #f59e0b);
+}
+
+.map-raio-centro::after,
+.map-raio-centro[data-nivel="severo"]::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 2px solid var(--raio, #f59e0b);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.map-raio-centro[data-nivel="moderado"]::after { animation: raio-onda 3.4s ease-out infinite; }
+.map-raio-centro[data-nivel="alto"]::after { animation: raio-onda 1.8s ease-out infinite; }
+.map-raio-centro[data-nivel="severo"]::after { animation: raio-onda 1s ease-out infinite; }
+.map-raio-centro[data-nivel="severo"]::before { animation: raio-onda 1s ease-out 0.5s infinite; }
+
+@keyframes raio-onda {
+  0% { transform: scale(0.55); opacity: 0.9; }
+  100% { transform: scale(3.4); opacity: 0; }
+}
+
+.zona-raio--moderado { animation: zona-traco 5.2s linear infinite; }
+.zona-raio--alto { animation: zona-traco 2.2s linear infinite; }
+.zona-raio--severo { animation: zona-traco 0.9s linear infinite; }
+
+@keyframes zona-traco {
+  to { stroke-dashoffset: -96; }
+}
+
+.zona-raio-fill--moderado { animation: zona-enchimento 3.4s ease-in-out infinite; }
+.zona-raio-fill--alto { animation: zona-enchimento 1.8s ease-in-out infinite; }
+.zona-raio-fill--severo { animation: zona-enchimento 0.95s ease-in-out infinite; }
+
+@keyframes zona-enchimento {
+  0%, 100% { fill-opacity: 0.07; }
+  50% { fill-opacity: 0.24; }
 }
 
 .map-raio-centro.is-on {
@@ -777,7 +924,11 @@ html.page-hidden .live-dot,
 html.page-hidden .rain-burst::before,
 html.page-hidden .rain-burst::after,
 html.page-hidden .chuva-estado i,
-html.page-hidden .vento-fluxo i {
+html.page-hidden .vento-fluxo i,
+html.page-hidden .map-raio-centro::before,
+html.page-hidden .map-raio-centro::after,
+html.page-hidden .zona-raio,
+html.page-hidden .zona-raio-fill {
   animation-play-state: paused;
 }
 

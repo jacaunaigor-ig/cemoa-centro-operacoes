@@ -10,7 +10,6 @@ import {
   Info,
   LogIn,
   LogOut,
-  Map,
   Moon,
   Pencil,
   Radio,
@@ -135,7 +134,7 @@ export function AppShell({
         </div>
         <nav
           aria-label="Produtos"
-          className="mt-1.5 grid grid-cols-4 gap-1 rounded-xl border border-border bg-hover p-1"
+          className="mt-1.5 grid grid-cols-3 gap-1 rounded-xl border border-border bg-hover p-1"
         >
           <NavTab
             href={`/${suffix}`}
@@ -161,14 +160,6 @@ export function AppShell({
           >
             Meteo
           </NavTab>
-          <NavTab
-            href={`/sala${suffix}`}
-            active={pathname.startsWith("/sala")}
-            icon={<Map className="size-3.5" />}
-            compact
-          >
-            Sala
-          </NavTab>
         </nav>
       </header>
       ) : mapFocus ? null : (
@@ -182,7 +173,7 @@ export function AppShell({
               </p>
             ) : null}
             <h1 className="truncate text-sm font-bold tracking-tight sm:text-lg">
-              {isMobile ? "CEMOA" : "CEMOA · Centro de Monitoramento"}
+              {isMobile ? "CEMOA" : <>CEMOA<span className="hidden 2xl:inline"> · Centro de Monitoramento</span></>}
             </h1>
           </div>
         </Link>
@@ -223,17 +214,9 @@ export function AppShell({
           >
             {isMobile ? "Risco" : "Gestão de Risco"}
           </NavTab>
-          <NavTab
-            href={`/sala${suffix}`}
-            active={pathname.startsWith("/sala")}
-            icon={<Map className="size-3.5" />}
-            compact={isMobile}
-          >
-            Sala
-          </NavTab>
         </nav>
 
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1 sm:gap-x-3">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1 lg:flex-nowrap sm:gap-x-3">
           <button
             type="button"
             className="inline-flex items-center gap-1 rounded-lg border border-border bg-panel-2 px-2 py-1.5 text-[10px] font-bold text-text-mute transition-colors hover:text-text"

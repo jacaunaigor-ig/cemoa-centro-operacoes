@@ -18,7 +18,7 @@ A sala lê pluviômetros do CEMADEN, avisos vigentes do INMET e a malha do IBGE.
 | Boletim Hidrológico | `/boletim` | Estiagem e inundação por município e calha, cotas dos rios, limiares ANA/SGB e projeção |
 | Meteorologia | `/meteorologia` | Aviso meteorológico do plantão, chuva CEMADEN, imagem GOES-19 e análise climática (MERGE/CPTEC) |
 | Gestão de Risco | `/risco` | Mapa em degradê do IRG e IREs com exportação em PNG, índices IVM, IRE e IRG, ranking, ficha municipal, território (Censo 2022) e decretos |
-| Sala pública | `/sala` | Chuva CEMADEN e avisos INMET em município, estado e Brasil, só com dado público |
+| Sala de situação | botão em Alertas e Hidrologia | Mapa em tela cheia com relógio, municípios em atenção, previsão CEMOA do dia e rodízio para telão (a antiga aba `/sala` foi retirada e redireciona para o início) |
 
 ## Fontes de dados
 

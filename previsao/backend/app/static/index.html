@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CEMOA — Plataforma Inteligente de Previsão Meteorológica do Amazonas</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#EBF8FF',
+              100: '#D1EEFC',
+              500: '#00F2FE',
+              600: '#0284C7',
+              700: '#0369A1',
+              900: '#0A2540'
+            },
+            cemoa: {
+              bg: '#080C14',
+              surface: '#0E1422',
+              card: '#131B2E',
+              border: '#1E293B',
+              hover: '#1A253E',
+              accent: '#00F2FE',
+              teal: '#10B981',
+              rain: '#38BDF8',
+              rainDeep: '#1D4ED8',
+              hot: '#FB923C',
+              danger: '#EF4444',
+              warning: '#F59E0B'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Chart.js 4.x -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    .dark ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 4px; }
+    .dark ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Glassmorphism & Neon Glows */
+    .glass-panel {
+      background: rgba(14, 20, 34, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(30, 41, 59, 0.8);
+    }
+    .light .glass-panel {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+
+    .neon-border {
+      box-shadow: 0 0 15px -3px rgba(0, 242, 254, 0.15);
+    }
+    
+    .cemoa-map-tooltip {
+      background-color: #0E1422 !important;
+      border: 1px solid #1E293B !important;
+      border-radius: 10px !important;
+      color: #F8FAFC !important;
+      box-shadow: 0 12px 30px -4px rgba(0, 0, 0, 0.6) !important;
+      padding: 6px 10px !important;
+    }
+    .light .cemoa-map-tooltip {
+      background-color: #FFFFFF !important;
+      border: 1px solid #CBD5E1 !important;
+      color: #0F172A !important;
+      box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.15) !important;
+    }
+    
+    /* Pulso animado para os polos regionais */
+    .polo-beacon {
+      position: relative;
+      width: 14px;
+      height: 14px;
+    }
+    .polo-beacon-dot {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 10px;
+      height: 10px;
+      background: #00F2FE;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #00F2FE;
+    }
+    .polo-beacon-ring {
+      position: absolute;
+      top: -3px;
+      left: -3px;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #00F2FE;
+      border-radius: 50%;
+      animation: beaconPulse 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes beaconPulse {
+      0% { transform: scale(0.6); opacity: 1; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    .cemoa-toast {
+      position: fixed;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      z-index: 80;
+      max-width: 22rem;
+      padding: 0.75rem 1rem;
+      border-radius: 0.9rem;
+      background: #0E1422;
+      color: #F8FAFC;
+      border: 1px solid rgba(0, 242, 254, 0.35);
+      box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.55);
+      font-size: 0.8rem;
+      font-weight: 600;
+      transform: translateY(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .cemoa-toast.show { opacity: 1; transform: translateY(0); }
+    .day-card.is-active {
+      outline: 2px solid #00F2FE;
+      outline-offset: 1px;
+    }
+    #sidebar-backdrop {
+      display: none;
+    }
+    @media (max-width: 768px) {
+      #app-sidebar {
+        position: fixed;
+        top: 4rem;
+        bottom: 0;
+        left: 0;
+        z-index: 45;
+        transform: translateX(-105%);
+        transition: transform .22s ease;
+        box-shadow: 16px 0 40px rgba(0,0,0,.35);
+      }
+      #app-sidebar.open { transform: translateX(0); }
+      #sidebar-backdrop.show {
+        display: block;
+        position: fixed;
+        inset: 4rem 0 0 0;
+        background: rgba(2, 6, 23, 0.55);
+        z-index: 40;
+      }
+    }
+
+    /* Print styles */
+    @media print {
+      body { background: white !important; color: black !important; }
+      header, aside, .no-print, button, select { display: none !important; }
+      main { width: 100% !important; height: auto !important; overflow: visible !important; padding: 0 !important; }
+      .print-surface { background: transparent !important; border: 1px solid #ccc !important; box-shadow: none !important; color: black !important; }
+      .print-only { display: block !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-[#080C14] text-slate-800 dark:text-[#E2E8F0] antialiased selection:bg-[#00F2FE] selection:text-[#080C14] flex flex-col h-screen overflow-hidden transition-colors duration-200">
+
+  <!-- ============================================================== -->
+  <!-- TOPO INSTITUCIONAL / BARRA DE TELEMETRIA CEMOA                 -->
+  <!-- ============================================================== -->
+  <header class="h-16 border-b border-slate-200 dark:border-[#1E293B] bg-white/95 dark:bg-[#0A0E1A]/95 backdrop-blur-md px-6 flex items-center justify-between shrink-0 z-30 transition-colors">
+    <!-- Logotipo & Brasão -->
+    <div class="flex items-center gap-3.5">
+      <button onclick="toggleSidebar()" class="md:hidden p-2 rounded-lg bg-slate-100 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B] text-slate-700 dark:text-slate-200" title="Abrir menu" aria-label="Abrir menu">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
+      </button>
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0052D4] via-[#4364F7] to-[#00F2FE] flex items-center justify-center shadow-lg shadow-cyan-500/20 text-white shrink-0">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 00-9.78 2.096A4.001 4.001 0 003 15z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-black text-lg tracking-wider text-slate-900 dark:text-white">CEMOA</span>
+          <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/30 tracking-widest uppercase">AMAZONAS</span>
+          <span class="hidden lg:inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> SALA OPERACIONAL
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-[#8A93A6] font-medium leading-none mt-0.5">Centro de Monitoramento e Operações Ambientais · Defesa Civil Estadual</p>
+      </div>
+    </div>
+
+    <!-- Indicadores de Telemetria e Fuso Manaus -->
+    <div class="flex items-center gap-4">
+      <div class="hidden md:flex items-center gap-2.5 text-xs font-mono">
+        <div class="bg-slate-100 dark:bg-[#131B2E] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#1E293B] flex items-center gap-2 shadow-sm">
+          <span class="text-[10px] text-slate-400 dark:text-[#64748B] uppercase tracking-wider font-bold">Ciclo Ativo:</span>
+          <span id="header-cycle" class="text-cyan-600 dark:text-[#00F2FE] font-bold">2026110300</span>
+          <span class="text-[9px] px-1.5 py-0.2 rounded bg-slate-200 dark:bg-[#1E293B] text-slate-600 dark:text-slate-300 font-sans font-medium">ECMWF ENS+ICON</span>
+        </div>
+        <div class="bg-slate-100 dark:bg-[#131B2E] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#1E293B] shadow-sm flex items-center gap-2">
+          <span class="text-[10px] text-slate-400 dark:text-[#64748B] uppercase tracking-wider font-bold">Manaus:</span>
+          <span id="header-clock" class="text-slate-800 dark:text-white font-bold">--:--:--</span>
+          <span class="text-[10px] text-slate-400 dark:text-[#64748B]">UTC-4</span>
+        </div>
+      </div>
+
+      <!-- Ações Rápidas do Cabeçalho -->
+      <div class="flex items-center gap-2">
+        <a href="/api/municipalities/export/csv" target="_blank" title="Baixar Planilha CSV Oficial dos 62 Municípios" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#131B2E] hover:bg-slate-200 dark:hover:bg-[#1A253E] border border-slate-200 dark:border-[#1E293B] text-xs font-semibold text-slate-700 dark:text-slate-300 transition shadow-sm">
+          <svg class="w-3.5 h-3.5 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+          <span>Planilha CSV</span>
+        </a>
+
+        <!-- Alternador Tema Claro/Escuro -->
+        <button onclick="toggleTheme()" title="Alternar Modo Claro / Escuro" class="p-2 rounded-lg bg-slate-100 dark:bg-[#131B2E] hover:bg-slate-200 dark:hover:bg-[#1A253E] border border-slate-200 dark:border-[#1E293B] text-slate-600 dark:text-slate-300 transition shadow-sm">
+          <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="theme-icon-moon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================== -->
+  <!-- CORPO PRINCIPAL COM SIDEBAR ORGANIZADA                         -->
+  <!-- ============================================================== -->
+  <div class="flex flex-1 overflow-hidden">
+    <!-- MENU LATERAL -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+    <aside id="app-sidebar" class="w-64 border-r border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0A0E1A] flex flex-col justify-between shrink-0 no-print transition-colors z-20">
+      <div class="p-3.5 space-y-1">
+        <div class="px-3 py-2 text-[10px] font-black tracking-widest text-slate-400 dark:text-[#64748B] uppercase">
+          Módulos Operacionais
+        </div>
+        <button onclick="navigateTab('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition bg-cyan-50 dark:bg-[#131B2E] text-cyan-700 dark:text-[#00F2FE] border border-cyan-500/30">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+          Visão Geral
+        </button>
+        <button onclick="navigateTab('map')" id="nav-map" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#131B2E] hover:text-slate-900 dark:hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" /></svg>
+          Mapa Interativo (62)
+        </button>
+        <button onclick="navigateTab('municipalities')" id="nav-municipalities" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#131B2E] hover:text-slate-900 dark:hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+          Previsão Municipal
+        </button>
+        <button onclick="navigateTab('bulletin')" id="nav-bulletin" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#131B2E] hover:text-slate-900 dark:hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+          Boletim Técnico
+        </button>
+        <button onclick="navigateTab('alerts')" id="nav-alerts" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#131B2E] hover:text-slate-900 dark:hover:text-white transition">
+          <div class="flex items-center gap-3">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            Alertas & Riscos
+          </div>
+          <span id="sidebar-alert-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-mono">0</span>
+        </button>
+        <button onclick="navigateTab('comparison')" id="nav-comparison" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#131B2E] hover:text-slate-900 dark:hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+          Comparar Rodadas
+        </button>
+        <button onclick="navigateTab('admin')" id="nav-admin" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#131B2E] hover:text-slate-900 dark:hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /></svg>
+          Automação & Admin
+        </button>
+      </div>
+
+      <!-- Rodapé Institucional -->
+      <div class="p-4 border-t border-slate-200 dark:border-[#1E293B] text-xs text-slate-500 dark:text-[#8A93A6] space-y-1.5">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50"></span>
+          <p class="font-bold text-slate-800 dark:text-slate-200">Governo do Amazonas</p>
+        </div>
+        <p class="text-[11px] text-slate-400 dark:text-[#64748B]">Defesa Civil Estadual · CEMOA</p>
+        <div class="pt-1 flex items-center justify-between text-[10px] font-mono text-slate-400 dark:text-[#475569]">
+          <span>v2.4.0 OPERACIONAL</span>
+          <a href="/docs" target="_blank" class="text-cyan-600 dark:text-cyan-400 hover:underline">API Docs</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ÁREA DE CONTEÚDO PRINCIPAL (DINÂMICA) -->
+    <main class="flex-1 overflow-y-auto" id="main-content">
+      <!-- Injetado via JavaScript de acordo com a aba ativa -->
+    </main>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- SCRIPT OPERACIONAL DA APLICAÇÃO CEMOA                          -->
+  <!-- ============================================================== -->
+  <script>
+    let currentTab = 'dashboard';
+    let dashboardData = null;
+    let mapInstance = null;
+    let geojsonLayer = null;
+    let polosLayerGroup = null;
+    let currentDiaOffset = 0;
+    let currentVariavel = 'chuva';
+    let currentBaseTile = 'dark';
+    let activeTileLayer = null;
+    let isPlayingAnimation = false;
+    let animationInterval = null;
+    let chartMunInstance = null;
+    let chartCompInstance = null;
+    let chartDashCalha = null;
+    let chartDashRisk = null;
+    let chartAlertMix = null;
+    let cachedMunicipalities = [];
+    let selectedCalhaFilter = 'TODAS';
+    let selectedForecastDay = 0;
+    let alertFilter = 'TODOS';
+    let cachedAlerts = [];
+
+    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+    Chart.defaults.animation.duration = 420;
+    Chart.defaults.plugins.legend.labels.usePointStyle = true;
+    Chart.defaults.plugins.legend.labels.boxWidth = 8;
+
+    function isDarkTheme() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    function chartInk() {
+      const dark = isDarkTheme();
+      return {
+        tick: dark ? '#94A3B8' : '#475569',
+        grid: dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)',
+        title: dark ? '#E2E8F0' : '#0F172A',
+        tipBg: dark ? '#0B1220' : '#FFFFFF',
+        tipText: dark ? '#E2E8F0' : '#0F172A',
+        tipBorder: dark ? '#1E293B' : '#E2E8F0'
+      };
+    }
+
+    function axisScale(title, color) {
+      const ink = chartInk();
+      return {
+        grid: { color: ink.grid },
+        ticks: { color: ink.tick, font: { family: 'JetBrains Mono', size: 10 } },
+        title: title ? { display: true, text: title, color: color || ink.tick, font: { size: 11, weight: '700' } } : { display: false }
+      };
+    }
+
+    function tooltipPlugin() {
+      const ink = chartInk();
+      return {
+        backgroundColor: ink.tipBg,
+        titleColor: ink.tipText,
+        bodyColor: ink.tipText,
+        borderColor: ink.tipBorder,
+        borderWidth: 1,
+        padding: 10,
+        cornerRadius: 10,
+        titleFont: { family: 'Inter', weight: '700', size: 12 },
+        bodyFont: { family: 'JetBrains Mono', size: 11 },
+        displayColors: true,
+        boxPadding: 4
+      };
+    }
+
+    function destroyNamed(chart) {
+      if (chart) chart.destroy();
+      return null;
+    }
+
+    function showToast(message) {
+      let el = document.getElementById('cemoa-toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'cemoa-toast';
+        el.className = 'cemoa-toast';
+        document.body.appendChild(el);
+      }
+      el.textContent = message;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function toggleSidebar(force) {
+      const side = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (!side) return;
+      const open = typeof force === 'boolean' ? force : !side.classList.contains('open');
+      side.classList.toggle('open', open);
+      if (backdrop) backdrop.classList.toggle('show', open);
+    }
+
+    // Provedores de Cartografia Leaflet
+    const TILE_PROVIDERS = {
+      dark: {
+        url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+        attr: '&copy; OpenStreetMap &copy; CARTO'
+      },
+      satellite: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attr: '&copy; Esri &copy; Maxar, Earthstar Geographics'
+      },
+      osm: {
+        url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        attr: '&copy; OpenStreetMap contributors'
+      },
+      topo: {
+        url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+        attr: '&copy; OpenTopoMap contributors'
+      }
+    };
+
+    // Relógio Manaus (America/Manaus, UTC-4)
+    function updateClock() {
+      const now = new Date();
+      const options = {
+        timeZone: 'America/Manaus',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        day: '2-digit', month: '2-digit', year: 'numeric'
+      };
+      const el = document.getElementById('header-clock');
+      if (el) el.textContent = now.toLocaleString('pt-BR', options);
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Alternador Tema Claro/Escuro
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      localStorage.setItem('cemoa_theme', isDark ? 'dark' : 'light');
+      if (currentTab === 'dashboard') renderDashboard();
+    }
+    if (localStorage.getItem('cemoa_theme') === 'light') {
+      document.documentElement.classList.remove('dark');
+    }
+
+    // Navegação de Abas
+    function navigateTab(tab, extraParam = null) {
+      if (isPlayingAnimation) stopAnimation();
+      toggleSidebar(false);
+      currentTab = tab;
+      document.querySelectorAll('aside button').forEach(b => {
+        b.className = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#131B2E] hover:text-slate-900 dark:hover:text-white transition";
+      });
+      const activeBtn = document.getElementById('nav-' + tab);
+      if (activeBtn) {
+        activeBtn.className = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-cyan-50 dark:bg-[#131B2E] text-cyan-700 dark:text-[#00F2FE] border border-cyan-500/30 transition shadow-sm";
+      }
+
+      if (tab === 'dashboard') renderDashboard();
+      else if (tab === 'map') renderMap();
+      else if (tab === 'municipalities') renderMunicipalities(extraParam);
+      else if (tab === 'bulletin') renderBulletin();
+      else if (tab === 'alerts') renderAlerts();
+      else if (tab === 'comparison') renderComparison();
+      else if (tab === 'admin') renderAdmin();
+    }
+
+    // Inicialização da Plataforma
+    async function init() {
+      try {
+        const [dashRes, munRes] = await Promise.all([
+          fetch('/api/dashboard/overview').then(r => r.json()),
+          fetch('/api/municipalities').then(r => r.json())
+        ]);
+        dashboardData = dashRes;
+        cachedMunicipalities = munRes;
+
+        if (dashboardData.ciclo_referencia) {
+          const cEl = document.getElementById('header-cycle');
+          if (cEl) cEl.textContent = dashboardData.ciclo_referencia;
+        }
+        const bEl = document.getElementById('sidebar-alert-badge');
+        if (bEl) bEl.textContent = dashboardData.total_alertas_ativos || 0;
+        
+        renderDashboard();
+      } catch (err) {
+        console.error("Erro na inicialização:", err);
+      }
+    }
+    init();
+
+    // ==============================================================
+    // 1. DASHBOARD: VISÃO GERAL OPERACIONAL
+    // ==============================================================
+    function renderDashboard() {
+      const c = document.getElementById('main-content');
+      if (!dashboardData || !dashboardData.tem_dados) {
+        c.innerHTML = `
+          <div class="p-16 text-center max-w-lg mx-auto space-y-4">
+            <div class="w-20 h-20 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-500">
+              <svg class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            </div>
+            <h2 class="text-2xl font-black text-slate-800 dark:text-white">Banco de Dados em Espera</h2>
+            <p class="text-sm text-slate-500 dark:text-[#8A93A6]">Nenhuma rodada meteorológica consolidada encontrada. Acesse o painel de Automação & Admin para disparar a sincronização dos 62 municípios.</p>
+            <button onclick="navigateTab('admin')" class="px-6 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#080C14] text-xs font-black uppercase tracking-wider transition shadow-lg shadow-cyan-500/20">Abrir Painel Operacional</button>
+          </div>
+        `;
+        return;
+      }
+
+      const pctChuva = ((dashboardData.municipios_com_chuva_significativa / 62) * 100).toFixed(0);
+
+      c.innerHTML = `
+        <div class="p-8 space-y-8 max-w-7xl mx-auto">
+          
+          <!-- BANNER SINÓTICO DO ESTADO -->
+          <div class="p-6 rounded-2xl bg-gradient-to-r from-blue-900/40 via-cyan-900/30 to-slate-900/40 border border-cyan-500/30 dark:bg-[#0E1422] shadow-xl relative overflow-hidden">
+            <div class="absolute -right-8 -top-8 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+              <div class="space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40 font-mono">DIAGNÓSTICO SINÓTICO DIÁRIO</span>
+                  <span class="text-xs text-slate-500 dark:text-[#8A93A6]">Atualizado em ${dashboardData.ultima_atualizacao}</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">Monitoramento Meteorológico Operacional</h1>
+                <p class="text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
+                  Convecção diurna na Bacia Amazônica impulsionada por calor e alta disponibilidade de umidade troposférica. Monitoramento prioritário nas calhas dos rios Solimões, Purus e Madeira.
+                </p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <button onclick="navigateTab('map')" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#080C14] text-xs font-black uppercase tracking-wider shadow-lg shadow-cyan-500/20 transition flex items-center gap-2">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" /></svg>
+                  Mapa Interativo
+                </button>
+                <button onclick="navigateTab('bulletin')" class="px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-[#1A253E] hover:bg-slate-300 dark:hover:bg-[#243354] text-slate-800 dark:text-white text-xs font-bold border border-slate-300 dark:border-[#273859] transition flex items-center gap-2">
+                  <svg class="w-4 h-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                  Boletim Oficial
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 CARDS TELEMÉTRICOS DE ALTA PRECISÃO -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            
+            <!-- Card 1: Municípios Integrados -->
+            <button type="button" onclick="navigateTab('municipalities')" class="text-left p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm hover:border-cyan-500/40 hover:-translate-y-0.5 transition">
+              <div class="flex justify-between items-center text-xs text-slate-500 dark:text-[#8A93A6] font-bold uppercase tracking-wider">
+                <span>Municípios Monitorados</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span class="text-4xl font-black font-mono text-slate-900 dark:text-white">${dashboardData.municipios_processados}</span>
+                <span class="text-xs text-slate-400 dark:text-slate-500 font-mono">/ 62 municípios</span>
+              </div>
+              <div class="mt-3 w-full bg-slate-100 dark:bg-[#1E293B] rounded-full h-1.5 overflow-hidden">
+                <div class="bg-emerald-500 h-1.5 rounded-full" style="width: 100%"></div>
+              </div>
+              <p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-2">Abrir previsão municipal</p>
+            </button>
+
+            <!-- Card 2: Chuva Significativa -->
+            <button type="button" onclick="navigateTab('map')" class="text-left p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm hover:border-cyan-500/40 hover:-translate-y-0.5 transition">
+              <div class="flex justify-between items-center text-xs text-slate-500 dark:text-[#8A93A6] font-bold uppercase tracking-wider">
+                <span>Chuva Significativa (≥10mm)</span>
+                <span class="text-sky-500">🌧</span>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span class="text-4xl font-black font-mono text-sky-600 dark:text-[#38BDF8]">${dashboardData.municipios_com_chuva_significativa}</span>
+                <span class="text-xs text-slate-400 dark:text-slate-500 font-mono">(${pctChuva}% do AM)</span>
+              </div>
+              <div class="mt-3 w-full bg-slate-100 dark:bg-[#1E293B] rounded-full h-1.5 overflow-hidden">
+                <div class="bg-sky-500 h-1.5 rounded-full" style="width: ${pctChuva}%"></div>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-[#8A93A6] font-medium mt-2">Ver no mapa interativo</p>
+            </button>
+
+            <!-- Card 3: Maior Acumulado Previsto -->
+            <button type="button" onclick="navigateTab('municipalities', '${dashboardData.municipio_maior_acumulado ? dashboardData.municipio_maior_acumulado.codigo_ibge : ''}')" class="text-left p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm hover:border-cyan-500/40 hover:-translate-y-0.5 transition">
+              <div class="flex justify-between items-center text-xs text-slate-500 dark:text-[#8A93A6] font-bold uppercase tracking-wider">
+                <span>Maior acumulado (P90)</span>
+                <span class="text-xs font-mono font-bold text-cyan-500">MAX</span>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span class="text-4xl font-black font-mono text-cyan-600 dark:text-[#00F2FE]">${dashboardData.municipio_maior_acumulado ? dashboardData.municipio_maior_acumulado.chuva_p90 : '—'}</span>
+                <span class="text-sm font-mono text-slate-400 dark:text-slate-500">mm</span>
+              </div>
+              <p class="text-[12px] font-bold text-slate-800 dark:text-white mt-2 truncate">${dashboardData.municipio_maior_acumulado ? dashboardData.municipio_maior_acumulado.municipio : 'Sem dados'}</p>
+              <p class="text-[10px] text-slate-400 dark:text-[#64748B] font-mono">${dashboardData.municipio_maior_acumulado ? dashboardData.municipio_maior_acumulado.regiao : ''}</p>
+            </button>
+
+            <!-- Card 4: Máxima Térmica Extrema -->
+            <button type="button" onclick="navigateTab('municipalities', '${dashboardData.municipio_maior_temperatura ? dashboardData.municipio_maior_temperatura.codigo_ibge : ''}')" class="text-left p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm hover:border-cyan-500/40 hover:-translate-y-0.5 transition">
+              <div class="flex justify-between items-center text-xs text-slate-500 dark:text-[#8A93A6] font-bold uppercase tracking-wider">
+                <span>Máxima no estado</span>
+                <span class="text-xs font-mono font-bold text-orange-500">°C</span>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span class="text-4xl font-black font-mono text-orange-500">${dashboardData.municipio_maior_temperatura ? dashboardData.municipio_maior_temperatura.temp_max : '—'}</span>
+                <span class="text-sm font-mono text-slate-400 dark:text-slate-500">°C</span>
+              </div>
+              <p class="text-[12px] font-bold text-slate-800 dark:text-white mt-2 truncate">${dashboardData.municipio_maior_temperatura ? dashboardData.municipio_maior_temperatura.municipio : 'Sem dados'}</p>
+              <p class="text-[10px] text-slate-400 dark:text-[#64748B] font-mono">${dashboardData.municipio_maior_temperatura ? 'Sensação de até ' + (dashboardData.municipio_maior_temperatura.sensacao_termica || '—') + '°C' : ''}</p>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+            <div class="lg:col-span-3 p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm">
+              <div class="flex items-center justify-between pb-3">
+                <div>
+                  <h3 class="font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wide">Chuva típica por calha</h3>
+                  <p class="text-[11px] text-slate-400">Média do P50 de hoje nos municípios de cada região</p>
+                </div>
+                <span class="text-[10px] font-mono text-sky-500">mm</span>
+              </div>
+              <div class="h-72"><canvas id="chart-dash-calha"></canvas></div>
+            </div>
+            <div class="lg:col-span-2 p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm">
+              <div class="pb-3">
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wide">Nível de atenção hoje</h3>
+                <p class="text-[11px] text-slate-400">Distribuição operacional dos 62 municípios</p>
+              </div>
+              <div class="h-72"><canvas id="chart-dash-risk"></canvas></div>
+            </div>
+          </div>
+
+          <!-- TABELAS DE MONITORAMENTO POR CALHAS & EXTREMOS -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Maiores Acumulados -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-[#1E293B]">
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wide flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                  Maiores Chuvas Previstas (Hoje)
+                </h3>
+                <span class="text-[10px] font-mono text-slate-400 dark:text-[#8A93A6]">P50 / P90</span>
+              </div>
+              <div class="space-y-2.5">
+                ${dashboardData.top_chuva.map(m => `
+                  <div onclick="navigateTab('municipalities', '${m.codigo_ibge}')" class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] hover:bg-slate-100 dark:hover:bg-[#1A253E] border border-slate-200 dark:border-[#1E293B] flex justify-between items-center cursor-pointer transition shadow-sm">
+                    <div>
+                      <strong class="text-xs text-slate-900 dark:text-white block font-bold">${m.municipio}</strong>
+                      <span class="text-[10px] text-slate-400 dark:text-[#8A93A6]">${m.regiao}</span>
+                    </div>
+                    <div class="text-right font-mono">
+                      <span class="text-sm font-bold text-sky-600 dark:text-[#38BDF8]">${m.chuva_p50} mm</span>
+                      <span class="text-[10px] text-slate-400 dark:text-[#64748B] block">P90: ${m.chuva_p90} mm</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Temperaturas Mais Elevadas -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-[#1E293B]">
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wide flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+                  Temperaturas Mais Elevadas
+                </h3>
+                <span class="text-[10px] font-mono text-slate-400 dark:text-[#8A93A6]">Máx / Mín</span>
+              </div>
+              <div class="space-y-2.5">
+                ${dashboardData.top_calor.map(m => `
+                  <div onclick="navigateTab('municipalities', '${m.codigo_ibge}')" class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] hover:bg-slate-100 dark:hover:bg-[#1A253E] border border-slate-200 dark:border-[#1E293B] flex justify-between items-center cursor-pointer transition shadow-sm">
+                    <div>
+                      <strong class="text-xs text-slate-900 dark:text-white block font-bold">${m.municipio}</strong>
+                      <span class="text-[10px] text-slate-400 dark:text-[#8A93A6]">${m.regiao}</span>
+                    </div>
+                    <div class="text-right font-mono">
+                      <span class="text-sm font-bold text-orange-600 dark:text-[#FB923C]">${m.temp_max}°C</span>
+                      <span class="text-[10px] text-slate-400 dark:text-[#64748B] block">mín: ${m.temp_min}°C</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Avisos e Indicativos Ativos -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-[#1E293B]">
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wide flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                  Indicativos de Atenção (${dashboardData.total_alertas_ativos})
+                </h3>
+                <button onclick="navigateTab('alerts')" class="text-[11px] text-cyan-600 dark:text-cyan-400 hover:underline font-semibold">Ver todos</button>
+              </div>
+              <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                ${dashboardData.alertas_recentes.slice(0, 6).map(al => `
+                  <div onclick="navigateTab('municipalities', '${al.codigo_ibge || ''}')" class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B] space-y-1 cursor-pointer hover:border-cyan-500/40 transition">
+                    <div class="flex justify-between items-center">
+                      <strong class="text-xs text-slate-900 dark:text-white font-bold">${al.municipio}</strong>
+                      <span class="text-[9px] font-black px-2 py-0.5 rounded-full font-mono ${al.nivel_severidade === 'EMERGENCIA' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30'}">${al.nivel_severidade}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 dark:text-[#94A3B8] leading-tight">${al.descricao}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      setTimeout(initDashboardCharts, 40);
+    }
+
+    function initDashboardCharts() {
+      chartDashCalha = destroyNamed(chartDashCalha);
+      chartDashRisk = destroyNamed(chartDashRisk);
+      const ink = chartInk();
+      const groups = {};
+      (cachedMunicipalities || []).forEach(m => {
+        const key = m.regiao || 'Sem região';
+        if (!groups[key]) groups[key] = { sum: 0, n: 0 };
+        groups[key].sum += Number(m.chuva_hoje_p50) || 0;
+        groups[key].n += 1;
+      });
+      const rows = Object.entries(groups)
+        .map(([regiao, g]) => ({ regiao, media: g.n ? g.sum / g.n : 0 }))
+        .sort((a, b) => b.media - a.media);
+
+      const calhaCtx = document.getElementById('chart-dash-calha');
+      if (calhaCtx && rows.length) {
+        chartDashCalha = new Chart(calhaCtx, {
+          type: 'bar',
+          data: {
+            labels: rows.map(r => r.regiao),
+            datasets: [{
+              label: 'Chuva típica média (mm)',
+              data: rows.map(r => Number(r.media.toFixed(1))),
+              backgroundColor: '#38BDF8',
+              hoverBackgroundColor: '#00F2FE',
+              borderRadius: 6,
+              maxBarThickness: 18
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (_evt, els) => {
+              if (!els.length) return;
+              selectedCalhaFilter = rows[els[0].index].regiao;
+              navigateTab('municipalities');
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: tooltipPlugin()
+            },
+            scales: {
+              x: axisScale('mm', '#38BDF8'),
+              y: { ...axisScale(), ticks: { color: ink.tick, font: { size: 11 } } }
+            }
+          }
+        });
+      }
+
+      const counts = { NORMAL: 0, ATENCAO: 0, ALERTA: 0 };
+      (cachedMunicipalities || []).forEach(m => {
+        const k = m.nivel_atencao || 'NORMAL';
+        if (counts[k] !== undefined) counts[k] += 1;
+      });
+      const riskCtx = document.getElementById('chart-dash-risk');
+      if (riskCtx) {
+        chartDashRisk = new Chart(riskCtx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Normal', 'Atenção', 'Alerta'],
+            datasets: [{
+              data: [counts.NORMAL, counts.ATENCAO, counts.ALERTA],
+              backgroundColor: ['#10B981', '#F59E0B', '#EF4444'],
+              borderColor: isDarkTheme() ? '#0E1422' : '#FFFFFF',
+              borderWidth: 3,
+              hoverOffset: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            onClick: (_evt, els) => {
+              if (!els.length) return;
+              alertFilter = ['NORMAL', 'ATENCAO', 'ALERTA'][els[0].index] === 'NORMAL' ? 'TODOS' : (els[0].index === 1 ? 'ATENCAO' : 'ALERTA');
+              if (els[0].index === 0) navigateTab('municipalities');
+              else navigateTab('alerts');
+            },
+            plugins: {
+              legend: { position: 'bottom', labels: { color: ink.tick, padding: 14 } },
+              tooltip: tooltipPlugin()
+            }
+          }
+        });
+      }
+    }
+
+    // ==============================================================
+    // 2. MAPA INTERATIVO AVANÇADO (LEAFLET + HUD FLUTUANTE)
+    // ==============================================================
+    function renderMap() {
+      const c = document.getElementById('main-content');
+      c.innerHTML = `
+        <div class="relative w-full h-[calc(100vh-4rem)] flex overflow-hidden">
+          
+          <!-- DOCK DE CONTROLES FLUTUANTES (SUPERIOR ESQUERDA) -->
+          <div class="absolute top-4 left-4 z-[500] flex flex-wrap items-center gap-2 max-w-[85vw]">
+            
+            <!-- Seletor de Variável -->
+            <div class="bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-md p-1 rounded-xl border border-slate-200 dark:border-[#1E293B] flex shadow-xl">
+              <button onclick="changeMapVar('chuva')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${currentVariavel === 'chuva' ? 'bg-cyan-500 text-[#080C14] shadow-md shadow-cyan-500/20' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'}">Chuva (mm)</button>
+              <button onclick="changeMapVar('prob')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${currentVariavel === 'prob' ? 'bg-cyan-500 text-[#080C14] shadow-md shadow-cyan-500/20' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'}">Probab. (%)</button>
+              <button onclick="changeMapVar('temp')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${currentVariavel === 'temp' ? 'bg-cyan-500 text-[#080C14] shadow-md shadow-cyan-500/20' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'}">Máx (°C)</button>
+            </div>
+
+            <!-- Horizonte Temporal (Dias) -->
+            <div class="bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-md p-1 rounded-xl border border-slate-200 dark:border-[#1E293B] flex items-center shadow-xl font-mono text-xs">
+              ${['Hoje', '+24h', '+48h', '+72h', '+4d', '+5d', '+6d'].map((l, i) => `
+                <button onclick="changeMapDay(${i})" class="px-2.5 py-1.5 rounded-lg transition ${currentDiaOffset === i ? 'bg-cyan-500/10 text-cyan-600 dark:text-[#00F2FE] font-black border border-cyan-500/40' : 'text-slate-600 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white'}">${l}</button>
+              `).join('')}
+              <button onclick="toggleMapAnimation()" id="btn-animate" title="Reproduzir animação do horizonte de 7 dias" class="ml-1 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1A253E] hover:bg-slate-200 dark:hover:bg-[#243354] text-cyan-600 dark:text-cyan-400 font-sans font-bold flex items-center gap-1.5 transition">
+                <span id="animate-icon">▶</span> Animar
+              </button>
+            </div>
+
+            <!-- Busca Rápida de Município -->
+            <div class="bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-md p-1 rounded-xl border border-slate-200 dark:border-[#1E293B] flex shadow-xl">
+              <select onchange="flyToMunicipality(this.value)" class="bg-transparent text-xs text-slate-800 dark:text-white px-2.5 py-1.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-cyan-500 font-medium">
+                <option value="" class="dark:bg-[#0E1422]">Centralizar município...</option>
+                ${cachedMunicipalities.map(m => `<option value="${m.codigo}" class="dark:bg-[#0E1422]">${m.municipio} (${m.regiao})</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- DOCK DE CONTROLES FLUTUANTES (SUPERIOR DIREITA) -->
+          <div class="absolute top-4 right-4 z-[500] flex items-center gap-2">
+            <div class="bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-md p-1 rounded-xl border border-slate-200 dark:border-[#1E293B] flex items-center gap-1 shadow-xl text-xs font-semibold">
+              <button onclick="switchBaseTile('dark')" class="px-2.5 py-1 rounded-lg ${currentBaseTile === 'dark' ? 'bg-slate-200 dark:bg-[#1A253E] text-cyan-600 dark:text-[#00F2FE]' : 'text-slate-600 dark:text-[#8A93A6]'}">Escuro</button>
+              <button onclick="switchBaseTile('satellite')" class="px-2.5 py-1 rounded-lg ${currentBaseTile === 'satellite' ? 'bg-slate-200 dark:bg-[#1A253E] text-cyan-600 dark:text-[#00F2FE]' : 'text-slate-600 dark:text-[#8A93A6]'}">Satélite HD</button>
+              <button onclick="switchBaseTile('osm')" class="px-2.5 py-1 rounded-lg ${currentBaseTile === 'osm' ? 'bg-slate-200 dark:bg-[#1A253E] text-cyan-600 dark:text-[#00F2FE]' : 'text-slate-600 dark:text-[#8A93A6]'}">Cartográfico</button>
+              <button onclick="switchBaseTile('topo')" class="px-2.5 py-1 rounded-lg ${currentBaseTile === 'topo' ? 'bg-slate-200 dark:bg-[#1A253E] text-cyan-600 dark:text-[#00F2FE]' : 'text-slate-600 dark:text-[#8A93A6]'}">Relevo</button>
+            </div>
+            
+            <button onclick="togglePolosLayer()" id="btn-polos" class="bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-md px-3 py-2 rounded-xl border border-cyan-500/30 text-xs font-bold text-cyan-600 dark:text-[#00F2FE] shadow-xl flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span> 12 Polos
+            </button>
+          </div>
+
+          <!-- CANVAS DO MAPA LEAFLET -->
+          <div id="leaflet-map" class="w-full h-full bg-[#080C14] z-0"></div>
+
+          <!-- HUD TELEMÉTRICO FLUTUANTE (CANTO INFERIOR DIREITO) -->
+          <div id="map-hover-hud" class="absolute bottom-6 right-6 z-[500] bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200 dark:border-[#1E293B] shadow-2xl text-xs font-mono w-72 space-y-1.5 transition-all">
+            <div class="flex items-center justify-between pb-1.5 border-b border-slate-200 dark:border-[#1E293B]">
+              <span class="text-[10px] font-bold text-cyan-600 dark:text-[#00F2FE] uppercase tracking-wider font-sans">INSPETOR GEOESPACIAL</span>
+              <span class="text-[9px] text-slate-400">PASSE O CURSOR</span>
+            </div>
+            <h4 id="hud-mun-nome" class="text-sm font-bold text-slate-900 dark:text-white font-sans">Amazonas</h4>
+            <p id="hud-mun-regiao" class="text-[10px] text-slate-400 dark:text-[#8A93A6]">Selecione ou passe o cursor sobre um município</p>
+            <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]" id="hud-metrics">
+              <div class="p-1.5 rounded bg-slate-100 dark:bg-[#131B2E]"><span class="text-slate-400 block text-[9px]">Chuva:</span><strong id="hud-chuva" class="text-sky-500">—</strong></div>
+              <div class="p-1.5 rounded bg-slate-100 dark:bg-[#131B2E]"><span class="text-slate-400 block text-[9px]">Temp. Máx:</span><strong id="hud-temp" class="text-orange-500">—</strong></div>
+            </div>
+          </div>
+
+          <!-- LEGENDA METEOROLÓGICA (CANTO INFERIOR ESQUERDO) -->
+          <div class="absolute bottom-6 left-6 z-[500] bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200 dark:border-[#1E293B] shadow-2xl text-xs font-mono space-y-2">
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-[11px] font-bold text-slate-900 dark:text-white uppercase tracking-wider block font-sans" id="legend-title">Precipitação Ponderada (P50)</span>
+              <span class="text-[10px] text-cyan-600 dark:text-[#00F2FE]" id="legend-unit">mm/dia</span>
+            </div>
+            <div class="flex items-center gap-1.5" id="legend-bars"></div>
+            <p class="text-[10px] text-slate-500 dark:text-[#8A93A6] font-sans">Clique sobre qualquer município para abrir o meteograma e ficha operacional.</p>
+          </div>
+        </div>
+      `;
+
+      setTimeout(initLeaflet, 80);
+    }
+
+    function changeMapVar(v) {
+      currentVariavel = v;
+      renderMap();
+    }
+    function changeMapDay(d) {
+      currentDiaOffset = d;
+      renderMap();
+    }
+
+    function switchBaseTile(providerKey) {
+      currentBaseTile = providerKey;
+      if (mapInstance && activeTileLayer) {
+        mapInstance.removeLayer(activeTileLayer);
+        const prov = TILE_PROVIDERS[providerKey] || TILE_PROVIDERS.dark;
+        activeTileLayer = L.tileLayer(prov.url, { attribution: prov.attr, maxZoom: 14 }).addTo(mapInstance);
+      }
+    }
+
+    function toggleMapAnimation() {
+      if (isPlayingAnimation) {
+        stopAnimation();
+      } else {
+        startAnimation();
+      }
+    }
+
+    function startAnimation() {
+      isPlayingAnimation = true;
+      const btn = document.getElementById('btn-animate');
+      if (btn) btn.innerHTML = `<span>⏸</span> Pausar`;
+      animationInterval = setInterval(() => {
+        currentDiaOffset = (currentDiaOffset + 1) % 7;
+        renderMap();
+      }, 1800);
+    }
+
+    function stopAnimation() {
+      isPlayingAnimation = false;
+      if (animationInterval) clearInterval(animationInterval);
+      const btn = document.getElementById('btn-animate');
+      if (btn) btn.innerHTML = `<span>▶</span> Animar`;
+    }
+
+    async function initLeaflet() {
+      const container = document.getElementById('leaflet-map');
+      if (!container) return;
+
+      mapInstance = L.map(container, {
+        center: [-3.8, -64.2],
+        zoom: 6,
+        minZoom: 5,
+        maxZoom: 14
+      });
+
+      const prov = TILE_PROVIDERS[currentBaseTile] || TILE_PROVIDERS.dark;
+      activeTileLayer = L.tileLayer(prov.url, { attribution: prov.attr, maxZoom: 14 }).addTo(mapInstance);
+
+      updateLegendUI();
+
+      try {
+        const [geoRes, polosRes] = await Promise.all([
+          fetch(`/api/maps/geojson?dia_offset=${currentDiaOffset}&variavel=${currentVariavel}`).then(r => r.json()),
+          fetch('/api/maps/polos').then(r => r.json())
+        ]);
+
+        geojsonLayer = L.geoJSON(geoRes, {
+          style: (feat) => getChoroplethStyle(feat.properties || {}),
+          onEachFeature: (feat, layer) => {
+            const p = feat.properties || {};
+
+            layer.on('mouseover', () => {
+              layer.setStyle({ weight: 2.5, color: '#00F2FE', fillOpacity: 0.95 });
+              updateHudHover(p);
+            });
+            layer.on('mouseout', () => {
+              geojsonLayer.resetStyle(layer);
+            });
+            layer.on('click', () => {
+              navigateTab('municipalities', p.codigo);
+            });
+
+            layer.bindTooltip(`
+              <div style="font-size:12px; font-family:Inter,sans-serif; color:#F8FAFC; padding:4px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+                  <strong style="color:#00F2FE; font-size:13px;">${p.municipio}</strong>
+                  <span style="font-size:10px; color:#94A3B8; font-family:monospace;">${p.regiao}</span>
+                </div>
+                <div style="font-family:JetBrains Mono,monospace; font-size:11px; line-height:1.5;">
+                  Chuva Típica: <strong>${p.chuva_p50} mm</strong> (P90: ${p.chuva_p90} mm)<br/>
+                  Probabilidade: <strong>${((p.prob_chuva || 0) * 100).toFixed(0)}%</strong> · ${p.categoria_chuva || ''}<br/>
+                  Temp: <span style="color:#00F2FE;">${p.temp_min}°C</span> a <span style="color:#FB923C;">${p.temp_max}°C</span>
+                </div>
+              </div>
+            `, { className: 'cemoa-map-tooltip', sticky: true });
+          }
+        }).addTo(mapInstance);
+
+        // Camada dos 12 Polos Regionais com Marcadores de Pulso Neon
+        polosLayerGroup = L.layerGroup();
+        polosRes.forEach(polo => {
+          const customIcon = L.divIcon({
+            className: 'polo-beacon-container',
+            html: `
+              <div class="polo-beacon" title="${polo.nome}">
+                <div class="polo-beacon-ring"></div>
+                <div class="polo-beacon-dot"></div>
+              </div>
+            `,
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+          });
+
+          const m = L.marker([polo.lat, polo.lon], { icon: customIcon });
+          m.bindTooltip(`
+            <div style="font-size:12px; color:#F8FAFC; padding:4px;">
+              <strong style="color:#00F2FE; font-size:13px;">★ POLO REGIONAL: ${polo.nome}</strong><br/>
+              <span style="color:#94A3B8; font-size:10px;">${polo.regiao}</span><br/>
+              Chuva hoje: <strong>${polo.chuva_p50 ?? '—'} mm</strong> (P90: ${polo.chuva_p90 ?? '—'} mm)<br/>
+              Temp: ${polo.temp_min ?? '—'}°C a ${polo.temp_max ?? '—'}°C
+            </div>
+          `, { className: 'cemoa-map-tooltip' });
+          m.on('click', () => {
+            navigateTab('municipalities', polo.codigo);
+          });
+          polosLayerGroup.addLayer(m);
+        });
+        polosLayerGroup.addTo(mapInstance);
+
+      } catch (err) {
+        console.error("Erro ao carregar malha do mapa:", err);
+      }
+    }
+
+    function updateHudHover(p) {
+      const nomeEl = document.getElementById('hud-mun-nome');
+      const regiaoEl = document.getElementById('hud-mun-regiao');
+      const chuvaEl = document.getElementById('hud-chuva');
+      const tempEl = document.getElementById('hud-temp');
+      if (nomeEl) nomeEl.textContent = p.municipio || '—';
+      if (regiaoEl) regiaoEl.textContent = p.regiao ? `${p.regiao} · IBGE ${p.codigo}` : '—';
+      if (chuvaEl) chuvaEl.textContent = `${p.chuva_p50 ?? '—'} mm (P90: ${p.chuva_p90 ?? '—'} mm)`;
+      if (tempEl) tempEl.textContent = `${p.temp_max ?? '—'}°C (mín ${p.temp_min ?? '—'}°C)`;
+    }
+
+    function togglePolosLayer() {
+      if (!mapInstance || !polosLayerGroup) return;
+      if (mapInstance.hasLayer(polosLayerGroup)) {
+        mapInstance.removeLayer(polosLayerGroup);
+      } else {
+        mapInstance.addLayer(polosLayerGroup);
+      }
+    }
+
+    function flyToMunicipality(cod) {
+      if (!cod || !geojsonLayer) return;
+      geojsonLayer.eachLayer(layer => {
+        if (layer.feature && layer.feature.properties && layer.feature.properties.codigo === cod) {
+          mapInstance.fitBounds(layer.getBounds(), { maxZoom: 9, padding: [50, 50] });
+          layer.openTooltip();
+          updateHudHover(layer.feature.properties);
+        }
+      });
+    }
+
+    function getChoroplethStyle(p) {
+      let c = '#131B2E';
+      if (currentVariavel === 'chuva') {
+        const mm = p.chuva_p50 || 0;
+        if (mm >= 60) c = '#0E2C66';
+        else if (mm >= 40) c = '#1D4ED8';
+        else if (mm >= 25) c = '#2563EB';
+        else if (mm >= 15) c = '#38BDF8';
+        else if (mm >= 5) c = '#7DD3FC';
+        else if (mm >= 1) c = '#BAE6FD';
+        else c = '#131B2E';
+      } else if (currentVariavel === 'prob') {
+        const pr = (p.prob_chuva || 0) * 100;
+        if (pr >= 80) c = '#065F46';
+        else if (pr >= 60) c = '#059669';
+        else if (pr >= 40) c = '#10B981';
+        else if (pr >= 20) c = '#34D399';
+        else c = '#131B2E';
+      } else {
+        const t = p.temp_max || 0;
+        if (t >= 38) c = '#7F1D1D';
+        else if (t >= 35) c = '#DC2626';
+        else if (t >= 33) c = '#EA580C';
+        else if (t >= 30) c = '#F59E0B';
+        else c = '#131B2E';
+      }
+      return { fillColor: c, weight: 1.2, opacity: 0.9, color: '#080C14', fillOpacity: 0.85 };
+    }
+
+    function updateLegendUI() {
+      const bars = document.getElementById('legend-bars');
+      const title = document.getElementById('legend-title');
+      const unit = document.getElementById('legend-unit');
+      if (!bars || !title || !unit) return;
+
+      if (currentVariavel === 'chuva') {
+        title.textContent = 'Precipitação Ponderada (P50)';
+        unit.textContent = 'mm/dia';
+        bars.innerHTML = `
+          <div class="flex flex-col items-center"><span class="w-8 h-3 rounded bg-[#131B2E] border border-white/10"></span><span class="text-[9px] mt-1 text-slate-400">0</span></div>
+          <div class="flex flex-col items-center"><span class="w-8 h-3 rounded bg-[#BAE6FD]"></span><span class="text-[9px] mt-1 text-slate-400">1</span></div>
+          <div class="flex flex-col items-center"><span class="w-8 h-3 rounded bg-[#7DD3FC]"></span><span class="text-[9px] mt-1 text-slate-400">5</span></div>
+          <div class="flex flex-col items-center"><span class="w-8 h-3 rounded bg-[#38BDF8]"></span><span class="text-[9px] mt-1 text-slate-400">15</span></div>
+          <div class="flex flex-col items-center"><span class="w-8 h-3 rounded bg-[#2563EB]"></span><span class="text-[9px] mt-1 text-slate-400">25</span></div>
+          <div class="flex flex-col items-center"><span class="w-8 h-3 rounded bg-[#1D4ED8]"></span><span class="text-[9px] mt-1 text-slate-400">40</span></div>
+          <div class="flex flex-col items-center"><span class="w-8 h-3 rounded bg-[#0E2C66]"></span><span class="text-[9px] mt-1 text-slate-400">≥60</span></div>
+        `;
+      } else if (currentVariavel === 'prob') {
+        title.textContent = 'Probabilidade de Precipitação';
+        unit.textContent = '%';
+        bars.innerHTML = `
+          <div class="flex flex-col items-center"><span class="w-10 h-3 rounded bg-[#131B2E] border border-white/10"></span><span class="text-[9px] mt-1 text-slate-400"><20%</span></div>
+          <div class="flex flex-col items-center"><span class="w-10 h-3 rounded bg-[#34D399]"></span><span class="text-[9px] mt-1 text-slate-400">20%</span></div>
+          <div class="flex flex-col items-center"><span class="w-10 h-3 rounded bg-[#10B981]"></span><span class="text-[9px] mt-1 text-slate-400">40%</span></div>
+          <div class="flex flex-col items-center"><span class="w-10 h-3 rounded bg-[#059669]"></span><span class="text-[9px] mt-1 text-slate-400">60%</span></div>
+          <div class="flex flex-col items-center"><span class="w-10 h-3 rounded bg-[#065F46]"></span><span class="text-[9px] mt-1 text-slate-400">≥80%</span></div>
+        `;
+      } else {
+        title.textContent = 'Temperatura Máxima Prevista';
+        unit.textContent = '°C';
+        bars.innerHTML = `
+          <div class="flex flex-col items-center"><span class="w-10 h-3 rounded bg-[#131B2E] border border-white/10"></span><span class="text-[9px] mt-1 text-slate-400"><30°</span></div>
+          <div class="flex flex-col items-center"><span class="w-10 h-3 rounded bg-[#F59E0B]"></span><span class="text-[9px] mt-1 text-slate-400">30°</span></div>
+          <div class="flex flex-col items-center"><span class="w-10 h-3 rounded bg-[#EA580C]"></span><span class="text-[9px] mt-1 text-slate-400">33°</span></div>
+          <div class="flex flex-col items-center"><span class="w-10 h-3 rounded bg-[#DC2626]"></span><span class="text-[9px] mt-1 text-slate-400">35°</span></div>
+          <div class="flex flex-col items-center"><span class="w-10 h-3 rounded bg-[#7F1D1D]"></span><span class="text-[9px] mt-1 text-slate-400">≥38°</span></div>
+        `;
+      }
+    }
+
+    // ==============================================================
+    // 3. PREVISÃO MUNICIPAL (DETALHE, FILTROS POR CALHA & METEOGRAMA)
+    // ==============================================================
+    async function renderMunicipalities(codSelect = '1302603') {
+      const c = document.getElementById('main-content');
+      c.innerHTML = `<div class="p-16 text-center text-xs text-slate-400 font-mono">Carregando painel detalhado dos municípios do Amazonas...</div>`;
+
+      try {
+        const [munList, detail] = await Promise.all([
+          fetch('/api/municipalities').then(r => r.json()),
+          fetch('/api/municipalities/' + (codSelect || '1302603')).then(r => r.json())
+        ]);
+        cachedMunicipalities = munList;
+
+        const calhas = ['TODAS', ...new Set(munList.map(m => m.regiao).filter(Boolean))];
+
+        c.innerHTML = `
+          <div class="flex h-[calc(100vh-4rem)] overflow-hidden">
+            
+            <!-- COLUNA ESQUERDA: LISTA DOS MUNICÍPIOS COM BUSCA & FILTRO -->
+            <div class="w-80 border-r border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#0A0E1A] flex flex-col shrink-0">
+              <div class="p-4 border-b border-slate-200 dark:border-[#1E293B] space-y-2.5">
+                <input type="text" id="mun-search" oninput="filterMunList()" placeholder="Filtrar município ou IBGE..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-cyan-500 font-medium" />
+                
+                <!-- Filtro por Calha de Rio -->
+                <select id="calha-filter" onchange="filterCalha(this.value)" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B] text-[11px] text-slate-700 dark:text-[#94A3B8] focus:outline-none">
+                  ${calhas.map(cal => `<option value="${cal}" ${selectedCalhaFilter === cal ? 'selected' : ''}>Calha: ${cal}</option>`).join('')}
+                </select>
+
+                <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+                  <span>62 Municípios</span>
+                  <a href="/api/municipalities/export/csv" target="_blank" class="text-cyan-600 dark:text-[#00F2FE] hover:underline flex items-center gap-1 font-bold">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                    CSV Completo
+                  </a>
+                </div>
+              </div>
+
+              <!-- Lista de Botões de Municípios -->
+              <div class="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-[#1E293B]" id="mun-list-container">
+                ${munList.map(m => `
+                  <button onclick="renderMunicipalities('${m.codigo}')" data-calha="${m.regiao}" class="mun-list-item w-full text-left p-3.5 hover:bg-slate-50 dark:hover:bg-[#131B2E]/60 flex justify-between items-center transition ${m.codigo === detail.codigo ? 'bg-cyan-50 dark:bg-[#131B2E] border-l-4 border-l-cyan-500' : ''}">
+                    <div>
+                      <strong class="text-xs ${m.codigo === detail.codigo ? 'text-cyan-600 dark:text-[#00F2FE]' : 'text-slate-800 dark:text-white'} block font-bold">${m.municipio}</strong>
+                      <span class="text-[10px] text-slate-400 dark:text-[#8A93A6]">${m.regiao}</span>
+                    </div>
+                    <div class="text-right font-mono">
+                      <span class="text-xs font-bold text-sky-600 dark:text-[#38BDF8] block">${m.chuva_hoje_p50} mm</span>
+                      <span class="text-[10px] text-slate-400 dark:text-[#8A93A6]">${m.temp_max_hoje}°C</span>
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- COLUNA DIREITA: FICHA TÉCNICA E METEOGRAMAS -->
+            <div class="flex-1 overflow-y-auto p-8 space-y-6 max-w-6xl">
+              
+              <!-- Cartão de Identificação Municipal -->
+              <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-black text-cyan-600 dark:text-[#00F2FE] uppercase font-mono tracking-wider">${detail.regiao}</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#131B2E] text-slate-600 dark:text-slate-300 font-bold border border-slate-200 dark:border-[#1E293B]">IBGE ${detail.codigo}</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-full ${detail.fuso === 'America/Eirunepe' ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30' : 'bg-slate-100 dark:bg-[#131B2E] text-slate-400'}">Fuso: ${detail.fuso}</span>
+                  </div>
+                  <h1 class="text-3xl font-black text-slate-900 dark:text-white mt-1 tracking-tight">${detail.municipio}</h1>
+                  <p class="text-xs text-slate-400 dark:text-[#8A93A6] font-mono mt-1">Coordenadas da sede: ${Math.abs(detail.lat).toFixed(3)}° S, ${Math.abs(detail.lon).toFixed(3)}° O</p>
+                </div>
+                <div class="text-right text-xs font-mono text-slate-500 dark:text-[#8A93A6] bg-slate-50 dark:bg-[#131B2E] p-3.5 rounded-xl border border-slate-200 dark:border-[#1E293B] space-y-0.5">
+                  <p>Modelo: <strong class="text-slate-800 dark:text-white">${detail.modelo}</strong></p>
+                  <p>Ciclo Operacional: <strong class="text-cyan-600 dark:text-[#00F2FE]">${detail.ciclo}</strong></p>
+                  <p>Última Sincronização: <span class="text-slate-700 dark:text-slate-200 font-semibold">${detail.ultima_atualizacao}</span></p>
+                </div>
+              </div>
+
+              <!-- Frase Oficial para Boletim (Diretriz CEMOA / Defesa Civil) -->
+              ${detail.frase_boletim ? `
+                <div class="p-5 rounded-2xl bg-cyan-50/70 dark:bg-[#00F2FE]/5 border border-cyan-500/30 flex gap-3.5 items-start shadow-sm">
+                  <div class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-600 dark:text-[#00F2FE] flex items-center justify-center shrink-0 text-sm font-bold">📢</div>
+                  <div class="flex-1">
+                    <span class="text-[11px] font-black text-cyan-700 dark:text-[#00F2FE] uppercase tracking-wider block font-mono">Síntese Operacional Oficial para Boletim da Defesa Civil</span>
+                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-100 mt-1 leading-relaxed">${detail.frase_boletim}</p>
+                  </div>
+                  <button onclick="copiarTexto('${detail.frase_boletim.replace(/'/g, "\\'")}')" title="Copiar Frase do Boletim" class="p-2 rounded-lg bg-white dark:bg-[#131B2E] hover:bg-cyan-500/10 text-cyan-600 dark:text-[#00F2FE] border border-cyan-500/30 text-xs font-bold transition">
+                    Copiar
+                  </button>
+                </div>
+              ` : ''}
+
+              <!-- GRÁFICO INTERATIVO METEOGRAMA 7 DIAS (CHART.JS) -->
+              <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wide">Evolução do Horizonte de 7 Dias — Chuva & Temperatura</h3>
+                    <p class="text-xs text-slate-400 dark:text-[#8A93A6]">Acumulados percentis (P50 típica e P90 máxima) e amplitude térmica diária</p>
+                  </div>
+                  <div class="flex items-center gap-3 text-xs font-mono">
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-500"></span> P50</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-300"></span> P90</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-orange-500"></span> Máx</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-cyan-400"></span> Mín</span>
+                  </div>
+                </div>
+                <div class="h-80 w-full">
+                  <canvas id="chart-municipal-evolution"></canvas>
+                </div>
+                <p class="text-[11px] text-slate-400">Clique em um dia do gráfico ou nos cartões abaixo para cruzar chuva, temperatura e consenso.</p>
+              </div>
+
+              <!-- CARTÕES DOS 7 DIAS COM DIAL DE PROBABILIDADE -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+                ${detail.previsoes_7dias.map((d, idx) => `
+                  <button type="button" id="day-card-${idx}" onclick="focusForecastDay(${idx})" class="day-card text-left p-4 rounded-2xl border ${idx === 0 ? 'is-active bg-cyan-50/50 dark:bg-[#131B2E] border-cyan-500 shadow-md shadow-cyan-500/10' : 'bg-white dark:bg-[#0E1422] border-slate-200 dark:border-[#1E293B] hover:border-cyan-500/40'} flex flex-col justify-between space-y-3 transition">
+                    <div>
+                      <div class="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-[#1E293B] text-xs font-bold ${idx === 0 ? 'text-cyan-600 dark:text-[#00F2FE]' : 'text-slate-800 dark:text-white'}">
+                        <span>${idx === 0 ? 'HOJE' : d.dia_semana}</span>
+                        <span class="text-[10px] text-slate-400 font-mono">${d.data_previsao.slice(5)}</span>
+                      </div>
+                      <div class="mt-2.5 space-y-1">
+                        <span class="text-[11px] text-slate-500 dark:text-[#8A93A6] block truncate" title="${d.categoria_chuva}">${d.categoria_chuva}</span>
+                        <div class="text-2xl font-black font-mono text-sky-600 dark:text-[#38BDF8]">${(d.prob_chuva * 100).toFixed(0)}%</div>
+                        <p class="text-[10px] font-mono text-slate-500 dark:text-[#8A93A6]">P50: <strong>${d.chuva_p50} mm</strong></p>
+                        <p class="text-[10px] font-mono text-cyan-600 dark:text-[#00F2FE]">P90: <strong>${d.chuva_p90} mm</strong></p>
+                        <p class="text-[10px] text-slate-400 dark:text-[#64748B] truncate mt-1">${d.periodo_chuva || 'Ao longo do dia'}</p>
+                      </div>
+                      <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-[#1E293B] font-mono">
+                        <span class="text-2xl font-black text-orange-500">${d.temp_max}°</span>
+                        <span class="text-xs text-cyan-500 font-bold ml-1">mín ${d.temp_min}°</span>
+                      </div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 dark:border-[#1E293B] text-[10px] font-mono text-slate-500 dark:text-[#8A93A6] flex justify-between items-center">
+                      <span>Vento: ${d.vento_vel} km/h</span>
+                      <span class="text-emerald-500 font-black uppercase text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30">${d.consenso_texto}</span>
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+
+              <!-- TABELA TÉCNICA DE APOIO -->
+              <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm space-y-3 font-mono text-xs">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-[#1E293B]">
+                  <h3 class="font-bold text-sm text-slate-900 dark:text-white uppercase font-sans">Parâmetros Meteorológicos Complementares</h3>
+                  <span class="text-[10px] text-slate-400">7 DIAS PROCESSADOS</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-[11px]">
+                    <thead class="bg-slate-50 dark:bg-[#131B2E] text-slate-500 dark:text-[#8A93A6]">
+                      <tr>
+                        <th class="p-2.5">Data</th>
+                        <th class="p-2.5">Dia</th>
+                        <th class="p-2.5">Prob.</th>
+                        <th class="p-2.5">Chuva P50</th>
+                        <th class="p-2.5">Chuva P90</th>
+                        <th class="p-2.5">Máx/Mín</th>
+                        <th class="p-2.5">Sensação</th>
+                        <th class="p-2.5">UR Mín</th>
+                        <th class="p-2.5">Rajada</th>
+                        <th class="p-2.5">Consenso</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-[#1E293B]">
+                      ${detail.previsoes_7dias.map(d => `
+                        <tr>
+                          <td class="p-2.5 font-bold text-slate-800 dark:text-white">${d.data_previsao}</td>
+                          <td class="p-2.5 text-slate-500">${d.dia_semana}</td>
+                          <td class="p-2.5 text-sky-500 font-bold">${(d.prob_chuva * 100).toFixed(0)}%</td>
+                          <td class="p-2.5 text-sky-600 dark:text-[#38BDF8] font-bold">${d.chuva_p50} mm</td>
+                          <td class="p-2.5 text-cyan-600 dark:text-[#00F2FE] font-bold">${d.chuva_p90} mm</td>
+                          <td class="p-2.5">${d.temp_max}° / ${d.temp_min}°C</td>
+                          <td class="p-2.5 text-orange-500">${d.sensacao_termica ?? '—'}°C</td>
+                          <td class="p-2.5">${d.ur_min ?? '—'}%</td>
+                          <td class="p-2.5">${d.vento_rajada ?? d.vento_vel} km/h</td>
+                          <td class="p-2.5 text-emerald-500 font-bold">${d.consenso_texto}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        `;
+
+        setTimeout(() => {
+          initMunicipalEvolutionChart(detail.previsoes_7dias);
+          if (selectedCalhaFilter !== 'TODAS') filterMunList();
+        }, 60);
+
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function initMunicipalEvolutionChart(dias) {
+      const ctx = document.getElementById('chart-municipal-evolution');
+      if (!ctx) return;
+      chartMunInstance = destroyNamed(chartMunInstance);
+      selectedForecastDay = 0;
+
+      const labels = dias.map(d => `${d.dia_semana}\n${d.data_previsao.slice(5)}`);
+      const p50 = dias.map(d => d.chuva_p50);
+      const p90 = dias.map(d => d.chuva_p90);
+      const tmax = dias.map(d => d.temp_max);
+      const tmin = dias.map(d => d.temp_min);
+      const ink = chartInk();
+
+      chartMunInstance = new Chart(ctx, {
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Chuva típica P50 (mm)',
+              data: p50,
+              backgroundColor: '#0EA5E9',
+              hoverBackgroundColor: '#38BDF8',
+              yAxisID: 'yChuva',
+              order: 3,
+              borderRadius: 5,
+              maxBarThickness: 22
+            },
+            {
+              type: 'bar',
+              label: 'Extremo P90 (mm)',
+              data: p90,
+              backgroundColor: 'rgba(186, 230, 253, 0.85)',
+              hoverBackgroundColor: '#E0F2FE',
+              yAxisID: 'yChuva',
+              order: 4,
+              borderRadius: 5,
+              maxBarThickness: 22
+            },
+            {
+              type: 'line',
+              label: 'Máxima (°C)',
+              data: tmax,
+              borderColor: '#FB923C',
+              backgroundColor: 'rgba(251, 146, 60, 0.12)',
+              pointBackgroundColor: '#FB923C',
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              borderWidth: 2.5,
+              tension: 0.35,
+              fill: '+1',
+              yAxisID: 'yTemp',
+              order: 1
+            },
+            {
+              type: 'line',
+              label: 'Mínima (°C)',
+              data: tmin,
+              borderColor: '#22D3EE',
+              backgroundColor: '#22D3EE',
+              pointBackgroundColor: '#22D3EE',
+              pointRadius: 3,
+              pointHoverRadius: 5,
+              borderWidth: 2,
+              tension: 0.35,
+              yAxisID: 'yTemp',
+              order: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          onClick: (_evt, els) => {
+            if (els.length) focusForecastDay(els[0].index);
+          },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'bottom',
+              labels: { color: ink.tick, padding: 16, font: { size: 11 } }
+            },
+            tooltip: {
+              ...tooltipPlugin(),
+              callbacks: {
+                title: (items) => {
+                  const d = dias[items[0].dataIndex];
+                  return `${d.dia_semana} · ${d.data_previsao} · ${d.categoria_chuva || ''}`;
+                },
+                afterBody: (items) => {
+                  const d = dias[items[0].dataIndex];
+                  return [
+                    `Probabilidade: ${((d.prob_chuva || 0) * 100).toFixed(0)}%`,
+                    `Período: ${d.periodo_chuva || 'ao longo do dia'}`,
+                    `Consenso: ${d.consenso_texto || '—'}`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: ink.tick, font: { family: 'JetBrains Mono', size: 10 } }
+            },
+            yChuva: {
+              type: 'linear',
+              position: 'left',
+              ...axisScale('Chuva (mm)', '#38BDF8'),
+              beginAtZero: true
+            },
+            yTemp: {
+              type: 'linear',
+              position: 'right',
+              ...axisScale('Temperatura (°C)', '#FB923C'),
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+    }
+
+    function focusForecastDay(idx) {
+      selectedForecastDay = idx;
+      document.querySelectorAll('.day-card').forEach((card, i) => {
+        const on = i === idx;
+        card.classList.toggle('is-active', on);
+        card.classList.toggle('border-cyan-500', on);
+        card.classList.toggle('bg-cyan-50/50', on);
+        card.classList.toggle('dark:bg-[#131B2E]', on);
+      });
+      const card = document.getElementById('day-card-' + idx);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      if (chartMunInstance) {
+        try {
+          const points = chartMunInstance.data.datasets.map((_ds, di) => ({ datasetIndex: di, index: idx }));
+          chartMunInstance.setActiveElements(points);
+          chartMunInstance.tooltip.setActiveElements(points, { x: 0, y: 0 });
+          chartMunInstance.update();
+        } catch (err) {
+          chartMunInstance.update();
+        }
+      }
+    }
+
+    function filterMunList() {
+      const q = document.getElementById('mun-search').value.toLowerCase();
+      document.querySelectorAll('#mun-list-container .mun-list-item').forEach(b => {
+        const text = b.textContent.toLowerCase();
+        const calha = b.getAttribute('data-calha') || '';
+        const matchesCalha = (selectedCalhaFilter === 'TODAS' || calha === selectedCalhaFilter);
+        b.style.display = (text.includes(q) && matchesCalha) ? 'flex' : 'none';
+      });
+    }
+
+    function filterCalha(calha) {
+      selectedCalhaFilter = calha;
+      filterMunList();
+    }
+
+    function copiarTexto(texto) {
+      navigator.clipboard.writeText(texto).then(() => {
+        showToast('Frase do boletim copiada.');
+      });
+    }
+
+    // ==============================================================
+    // 4. BOLETIM TÉCNICO OFICIAL
+    // ==============================================================
+    async function renderBulletin() {
+      const c = document.getElementById('main-content');
+      c.innerHTML = `<div class="p-16 text-center text-xs text-slate-400 font-mono">Gerando boletim técnico oficial...</div>`;
+
+      try {
+        const res = await fetch('/api/bulletin/latest');
+        const b = await res.json();
+
+        c.innerHTML = `
+          <div class="p-8 max-w-5xl mx-auto space-y-6">
+            
+            <!-- Barra de Ações do Boletim -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-[#1E293B] no-print">
+              <div>
+                <span class="text-xs font-black text-cyan-600 dark:text-[#00F2FE] uppercase tracking-wider font-mono">DOCUMENTO INSTITUCIONAL OFICIAL</span>
+                <h1 class="text-3xl font-black text-slate-900 dark:text-white mt-1">Boletim Técnico Operacional</h1>
+                <p class="text-xs text-slate-500 dark:text-[#8A93A6] mt-1">${b.cabecalho.orgao} · ${b.cabecalho.emissao_manaus}</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <button onclick="copiarBoletimTexto()" id="btn-copy-bulletin" class="px-5 py-2.5 rounded-xl bg-cyan-50 dark:bg-[#131B2E] hover:bg-cyan-100 dark:hover:bg-[#1A253E] text-cyan-700 dark:text-[#00F2FE] text-xs font-bold border border-cyan-500/30 flex items-center gap-2 transition shadow-sm">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
+                  Copiar para WhatsApp / Rádio
+                </button>
+                <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#080C14] text-xs font-black uppercase tracking-wider flex items-center gap-2 transition shadow-lg shadow-cyan-500/20">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                  Imprimir / PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- Corpo Formal do Boletim (Imprimível) -->
+            <div class="p-8 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm space-y-6 text-slate-800 dark:text-slate-100 print-surface">
+              <div class="text-center pb-6 border-b border-slate-200 dark:border-[#1E293B]">
+                <h2 class="text-base font-black uppercase tracking-widest text-slate-900 dark:text-white">Governo do Estado do Amazonas</h2>
+                <h3 class="text-sm font-bold text-cyan-600 dark:text-[#00F2FE] uppercase tracking-wider">Centro de Monitoramento e Operações Ambientais — CEMOA</h3>
+                <p class="text-xs text-slate-400 mt-2 font-mono">Ciclo Operacional: ${b.cabecalho.ciclo_referencia} · Emissão: ${b.cabecalho.emissao_manaus}</p>
+              </div>
+
+              <!-- Panorama -->
+              <div class="space-y-2.5">
+                <h4 class="text-xs font-black uppercase tracking-wider text-cyan-600 dark:text-[#00F2FE] font-mono">1. Panorama Meteorológico do Estado</h4>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono text-xs">
+                  <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B]">
+                    <span class="text-slate-400 block text-[10px]">Chuva Significativa:</span>
+                    <strong class="text-lg text-sky-600 dark:text-[#38BDF8]">${b.estatisticas.municipios_chuva_significativa} mun.</strong>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B]">
+                    <span class="text-slate-400 block text-[10px]">Pico Previsto (P90):</span>
+                    <strong class="text-lg text-cyan-600 dark:text-[#00F2FE]">${b.estatisticas.maior_acumulado_p90} mm</strong>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B]">
+                    <span class="text-slate-400 block text-[10px]">Máxima no Estado:</span>
+                    <strong class="text-lg text-orange-500">${b.estatisticas.temp_maxima_estado} °C</strong>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B]">
+                    <span class="text-slate-400 block text-[10px]">Mínima no Estado:</span>
+                    <strong class="text-lg text-cyan-500">${b.estatisticas.temp_minima_estado} °C</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Polos Regionais -->
+              <div class="space-y-2.5">
+                <h4 class="text-xs font-black uppercase tracking-wider text-cyan-600 dark:text-[#00F2FE] font-mono">2. Síntese nos 12 Polos Regionais</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                  ${b.polos.map(p => `
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B] flex justify-between items-center">
+                      <div>
+                        <strong class="text-slate-900 dark:text-white">${p.municipio}</strong>
+                        <span class="text-[10px] text-slate-400 block font-mono">${p.regiao}</span>
+                      </div>
+                      <div class="text-right font-mono text-[11px]">
+                        <span class="text-sky-600 dark:text-[#38BDF8] font-bold">${p.chuva_p50} mm</span>
+                        <span class="text-slate-400"> (P90: ${p.chuva_p90} mm)</span> · 
+                        <span class="text-orange-500 font-bold">${p.temp_max}°C</span>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- Texto Formatado para Transmissão -->
+              <div class="space-y-2.5">
+                <h4 class="text-xs font-black uppercase tracking-wider text-cyan-600 dark:text-[#00F2FE] font-mono">3. Despacho Completo para Transmissão</h4>
+                <textarea id="bulletin-raw-text" readonly rows="12" class="w-full p-4 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B] text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none leading-relaxed">${b.texto_formatado}</textarea>
+              </div>
+
+              <!-- Nota Institucional -->
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B] text-xs text-slate-500 dark:text-[#8A93A6] space-y-1">
+                <strong class="text-slate-800 dark:text-white">Aviso Legal e Validação Institucional:</strong>
+                <p>Este produto meteorológico baseia-se em consenso estatístico multi-modelo e multi-membro. Avisos de emergência e ordens formais de evacuação competem exclusivamente à Defesa Civil Estadual e Municipal.</p>
+              </div>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function copiarBoletimTexto() {
+      const textarea = document.getElementById('bulletin-raw-text');
+      if (!textarea) return;
+      textarea.select();
+      navigator.clipboard.writeText(textarea.value).then(() => {
+        const btn = document.getElementById('btn-copy-bulletin');
+        if (btn) {
+          showToast('Boletim copiado para a área de transferência.');
+          btn.innerHTML = `<span class="text-emerald-500">Boletim copiado</span>`;
+          setTimeout(() => {
+            btn.innerHTML = `Copiar para WhatsApp / Rádio`;
+          }, 2500);
+        }
+      });
+    }
+
+    // ==============================================================
+    // 5. ALERTAS & MATRIZ DE RISCO
+    // ==============================================================
+    async function renderAlerts() {
+      const c = document.getElementById('main-content');
+      c.innerHTML = `<div class="p-16 text-center text-xs text-slate-400 font-mono">Carregando matriz de risco meteorológico...</div>`;
+      try {
+        const res = await fetch('/api/alerts');
+        const data = await res.json();
+        cachedAlerts = data.alertas || [];
+        paintAlerts(data.nota_institucional || '');
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function setAlertFilter(level) {
+      alertFilter = level;
+      paintAlerts(document.getElementById('alert-note')?.textContent || '');
+    }
+
+    function paintAlerts(nota) {
+      const c = document.getElementById('main-content');
+      const list = cachedAlerts.filter(al => alertFilter === 'TODOS' || al.nivel_severidade === alertFilter);
+      const tally = { EMERGENCIA: 0, ALERTA: 0, ATENCAO: 0 };
+      cachedAlerts.forEach(al => { if (tally[al.nivel_severidade] !== undefined) tally[al.nivel_severidade] += 1; });
+      const chip = (id, label) => `<button onclick="setAlertFilter('${id}')" class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${alertFilter === id ? 'bg-cyan-500 text-[#080C14] border-cyan-500' : 'bg-white dark:bg-[#131B2E] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#1E293B]'}">${label}</button>`;
+      c.innerHTML = `
+        <div class="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
+          <div class="pb-6 border-b border-slate-200 dark:border-[#1E293B] flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div>
+              <span class="text-xs font-black text-amber-500 uppercase tracking-wider font-mono">SISTEMA DE INDICATIVOS DE RISCO</span>
+              <h1 class="text-3xl font-black text-slate-900 dark:text-white mt-1">Avisos e Atenção Meteorológica</h1>
+              <p id="alert-note" class="text-xs text-slate-500 dark:text-[#8A93A6] mt-1">${nota}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${chip('TODOS', 'Todos (' + cachedAlerts.length + ')')}
+              ${chip('EMERGENCIA', 'Emergência (' + tally.EMERGENCIA + ')')}
+              ${chip('ALERTA', 'Alerta (' + tally.ALERTA + ')')}
+              ${chip('ATENCAO', 'Atenção (' + tally.ATENCAO + ')')}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+            <div class="p-5 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B]">
+              <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Composição</h3>
+              <div class="h-52"><canvas id="chart-alert-mix"></canvas></div>
+            </div>
+            <div class="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4 content-start">
+              ${list.length === 0 ? '<p class="text-sm text-slate-400 p-6">Nenhum indicativo neste filtro.</p>' : list.map(al => `
+                <button type="button" onclick="navigateTab('municipalities', '${al.codigo_ibge || ''}')" class="text-left p-5 rounded-2xl bg-white dark:bg-[#0E1422] border ${al.nivel_severidade === 'EMERGENCIA' ? 'border-rose-500/50 shadow-md shadow-rose-500/10' : al.nivel_severidade === 'ALERTA' ? 'border-amber-500/50 shadow-md shadow-amber-500/10' : 'border-slate-200 dark:border-[#1E293B]'} space-y-3 hover:-translate-y-0.5 transition">
+                  <div class="flex justify-between items-start gap-3">
+                    <div>
+                      <span class="text-[10px] font-mono text-slate-400">${al.data_evento}</span>
+                      <h3 class="text-base font-bold text-slate-900 dark:text-white">${al.municipio}</h3>
+                      <span class="text-[10px] text-slate-400">${al.regiao || 'Amazonas'}</span>
+                    </div>
+                    <span class="text-[10px] font-black px-2.5 py-1 rounded-full font-mono ${al.nivel_severidade === 'EMERGENCIA' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30' : al.nivel_severidade === 'ALERTA' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30' : 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/30'}">${al.nivel_severidade}</span>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] text-xs font-mono flex justify-between items-center">
+                    <span class="text-slate-500 dark:text-[#8A93A6]">${al.tipo_alerta}</span>
+                    <strong class="text-slate-900 dark:text-white text-sm">${al.valor_previsto} ${al.unidade}</strong>
+                  </div>
+                  <p class="text-xs text-slate-600 dark:text-[#94A3B8] leading-relaxed">${al.descricao}</p>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      setTimeout(() => {
+        chartAlertMix = destroyNamed(chartAlertMix);
+        const ctx = document.getElementById('chart-alert-mix');
+        if (!ctx) return;
+        const ink = chartInk();
+        chartAlertMix = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Emergência', 'Alerta', 'Atenção'],
+            datasets: [{
+              data: [tally.EMERGENCIA, tally.ALERTA, tally.ATENCAO],
+              backgroundColor: ['#EF4444', '#F59E0B', '#38BDF8'],
+              borderWidth: 0,
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            onClick: (_e, els) => {
+              if (!els.length) return;
+              setAlertFilter(['EMERGENCIA', 'ALERTA', 'ATENCAO'][els[0].index]);
+            },
+            plugins: {
+              legend: { position: 'bottom', labels: { color: ink.tick, boxWidth: 8, font: { size: 11 } } },
+              tooltip: tooltipPlugin()
+            }
+          }
+        });
+      }, 30);
+    }
+
+    // ==============================================================
+    // 6. COMPARAÇÃO ENTRE RODADAS
+    // ==============================================================
+    async function renderComparison() {
+      const c = document.getElementById('main-content');
+      c.innerHTML = `<div class="p-16 text-center text-xs text-slate-400 font-mono">Carregando comparador de modelos e rodadas...</div>`;
+      try {
+        const [runs, munList] = await Promise.all([
+          fetch('/api/comparison/runs').then(r => r.json()),
+          fetch('/api/municipalities').then(r => r.json())
+        ]);
+        c.innerHTML = `
+          <div class="p-8 max-w-7xl mx-auto space-y-6">
+            <div class="pb-6 border-b border-slate-200 dark:border-[#1E293B]">
+              <span class="text-xs font-black text-cyan-600 dark:text-[#00F2FE] uppercase tracking-wider font-mono">ANÁLISE DE CONSISTÊNCIA TEMPORAL</span>
+              <h1 class="text-3xl font-black text-slate-900 dark:text-white mt-1">Comparação entre Rodadas e Ciclos</h1>
+              <p class="text-xs text-slate-500 dark:text-[#8A93A6] mt-1">Avalie a evolução dos acumulados e temperaturas entre ciclos meteorológicos sucessivos para verificar estabilidade do prognóstico.</p>
+            </div>
+
+            <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="text-xs font-bold text-slate-500 dark:text-[#8A93A6] block mb-1.5 uppercase font-mono">MUNICÍPIO ALVO</label>
+                <select id="comp-mun" onchange="executarComparacao()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-cyan-500 font-medium">
+                  ${munList.map(m => `<option value="${m.codigo}">${m.municipio} (${m.regiao})</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-500 dark:text-[#8A93A6] block mb-1.5 uppercase font-mono">RODADA 1 (BASE)</label>
+                <select id="comp-r1" onchange="executarComparacao()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-cyan-500 font-medium">
+                  ${runs.map(r => `<option value="${r.id}">#${r.id} · Ciclo ${r.ciclo_referencia} (${r.data_execucao})</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-500 dark:text-[#8A93A6] block mb-1.5 uppercase font-mono">RODADA 2 (COMPARADA)</label>
+                <select id="comp-r2" onchange="executarComparacao()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-cyan-500 font-medium">
+                  ${runs.map(r => `<option value="${r.id}">#${r.id} · Ciclo ${r.ciclo_referencia} (${r.data_execucao})</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-slate-400">A comparação atualiza sozinha ao trocar município ou rodada.</p>
+            <div id="comp-resultado"></div>
+          </div>
+        `;
+        if (runs.length >= 2) {
+          document.getElementById('comp-r1').value = runs[runs.length - 1].id;
+          document.getElementById('comp-r2').value = runs[0].id;
+        }
+        if (runs.length) executarComparacao();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function executarComparacao() {
+      const mun = document.getElementById('comp-mun').value;
+      const r1 = document.getElementById('comp-r1').value;
+      const r2 = document.getElementById('comp-r2').value;
+      const resContainer = document.getElementById('comp-resultado');
+      resContainer.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 font-mono">Processando comparação entre rodadas...</div>`;
+
+      try {
+        const res = await fetch(`/api/comparison/compare-runs?codigo=${mun}&rodada_id_1=${r1}&rodada_id_2=${r2}`);
+        const data = await res.json();
+
+        const munNome = (cachedMunicipalities.find(m => String(m.codigo) === String(mun)) || {}).municipio || 'Município';
+        resContainer.innerHTML = `
+          <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm space-y-6 mt-2">
+            <div class="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-[#1E293B]">
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">${munNome} — diferença entre o ciclo ${data.rodada_1.ciclo} e o ciclo ${data.rodada_2.ciclo}</h3>
+              <span class="text-xs font-mono text-cyan-500 font-bold">7 Dias Analisados</span>
+            </div>
+
+            <div class="h-80 w-full">
+              <canvas id="chart-comparison-evolution"></canvas>
+            </div>
+
+            <table class="w-full text-left text-xs font-mono">
+              <thead class="bg-slate-50 dark:bg-[#131B2E] text-slate-500 dark:text-[#8A93A6]">
+                <tr>
+                  <th class="p-2.5">Data</th>
+                  <th class="p-2.5">Chuva R1</th>
+                  <th class="p-2.5">Chuva R2</th>
+                  <th class="p-2.5">Delta Chuva</th>
+                  <th class="p-2.5">Máx R1</th>
+                  <th class="p-2.5">Máx R2</th>
+                  <th class="p-2.5">Delta Temp</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-[#1E293B]">
+                ${data.comparativo.map(it => `
+                  <tr>
+                    <td class="p-2.5 font-bold text-slate-800 dark:text-white">${it.data}</td>
+                    <td class="p-2.5">${it.rodada_1_chuva_p50 ?? '—'} mm</td>
+                    <td class="p-2.5 text-sky-500 font-bold">${it.rodada_2_chuva_p50 ?? '—'} mm</td>
+                    <td class="p-2.5 font-bold ${it.diferenca_chuva_mm > 0 ? 'text-sky-500' : it.diferenca_chuva_mm < 0 ? 'text-amber-500' : 'text-slate-400'}">${it.diferenca_chuva_mm > 0 ? '+' : ''}${it.diferenca_chuva_mm ?? '—'} mm</td>
+                    <td class="p-2.5">${it.rodada_1_temp_max ?? '—'}°</td>
+                    <td class="p-2.5 text-orange-500 font-bold">${it.rodada_2_temp_max ?? '—'}°</td>
+                    <td class="p-2.5 font-bold ${it.diferenca_temp_max > 0 ? 'text-rose-500' : 'text-slate-400'}">${it.diferenca_temp_max > 0 ? '+' : ''}${it.diferenca_temp_max ?? '—'} °C</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        setTimeout(() => {
+          const ctx = document.getElementById('chart-comparison-evolution');
+          if (!ctx) return;
+          chartCompInstance = destroyNamed(chartCompInstance);
+          const ink = chartInk();
+          chartCompInstance = new Chart(ctx, {
+            data: {
+              labels: data.comparativo.map(it => it.data.slice(5)),
+              datasets: [
+                {
+                  type: 'bar',
+                  label: `Chuva base (${data.rodada_1.ciclo})`,
+                  data: data.comparativo.map(it => it.rodada_1_chuva_p50 || 0),
+                  backgroundColor: 'rgba(186, 230, 253, 0.9)',
+                  borderRadius: 5,
+                  yAxisID: 'y',
+                  order: 2
+                },
+                {
+                  type: 'bar',
+                  label: `Chuva comparada (${data.rodada_2.ciclo})`,
+                  data: data.comparativo.map(it => it.rodada_2_chuva_p50 || 0),
+                  backgroundColor: '#0284C7',
+                  borderRadius: 5,
+                  yAxisID: 'y',
+                  order: 3
+                },
+                {
+                  type: 'line',
+                  label: 'Delta de chuva (mm)',
+                  data: data.comparativo.map(it => it.diferenca_chuva_mm || 0),
+                  borderColor: '#F59E0B',
+                  backgroundColor: '#F59E0B',
+                  pointRadius: 4,
+                  tension: 0.3,
+                  yAxisID: 'yDelta',
+                  order: 1
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: {
+                legend: { position: 'bottom', labels: { color: ink.tick, padding: 14 } },
+                tooltip: tooltipPlugin()
+              },
+              scales: {
+                x: { grid: { display: false }, ticks: { color: ink.tick, font: { family: 'JetBrains Mono', size: 10 } } },
+                y: { ...axisScale('Chuva (mm)', '#38BDF8'), beginAtZero: true },
+                yDelta: { ...axisScale('Delta (mm)', '#F59E0B'), position: 'right', grid: { drawOnChartArea: false } }
+              }
+            }
+          });
+        }, 60);
+
+      } catch (err) {
+        resContainer.innerHTML = `<div class="p-4 text-xs text-rose-500">Erro: ${err.message}</div>`;
+      }
+    }
+
+    // ==============================================================
+    // 7. AUTOMAÇÃO & CENTRO DE CONTROLE ADMINISTRATIVO
+    // ==============================================================
+    async function renderAdmin() {
+      const c = document.getElementById('main-content');
+      c.innerHTML = `<div class="p-16 text-center text-xs text-slate-400 font-mono">Carregando painel administrativo...</div>`;
+      try {
+        const res = await fetch('/api/admin/status');
+        const data = await res.json();
+        c.innerHTML = `
+          <div class="p-8 max-w-7xl mx-auto space-y-6">
+            <div class="pb-6 border-b border-slate-200 dark:border-[#1E293B] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span class="text-xs font-black text-cyan-600 dark:text-[#00F2FE] uppercase tracking-wider font-mono">CONTROLE OPERACIONAL DO CEMOA</span>
+                <h1 class="text-3xl font-black text-slate-900 dark:text-white mt-1">Administração & Automação</h1>
+              </div>
+              <span class="px-4 py-1.5 rounded-full text-xs font-bold font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> ${data.status_agendador.status_operacional}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- Disparo Manual de Rotina -->
+              <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm space-y-4">
+                <h3 class="font-black text-sm text-slate-900 dark:text-white uppercase tracking-wider font-mono">Disparo Manual de Rotina</h3>
+                <p class="text-xs text-slate-500 dark:text-[#8A93A6] leading-relaxed">
+                  Executa o pipeline assíncrono de coleta e processamento ensemble (ECMWF IFS/ENS + DWD ICON) para os 62 municípios do Amazonas.
+                </p>
+                <div class="flex items-center gap-2 pt-1">
+                  <input type="checkbox" id="admin-forcar" class="rounded border-slate-300 dark:border-[#1E293B] text-cyan-500 focus:ring-cyan-500" />
+                  <label for="admin-forcar" class="text-xs text-slate-600 dark:text-[#8A93A6]">Forçar reprocessamento da rodada ativa no banco</label>
+                </div>
+                <button onclick="dispararRotina()" id="btn-trigger" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#080C14] font-black text-xs uppercase tracking-wider transition shadow-lg shadow-cyan-500/20">
+                  Disparar Execução Imediata
+                </button>
+                <p id="trigger-status" class="text-xs font-mono text-cyan-600 dark:text-[#00F2FE]"></p>
+              </div>
+
+              <!-- Configuração de Horários -->
+              <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm space-y-4">
+                <h3 class="font-black text-sm text-slate-900 dark:text-white uppercase tracking-wider font-mono">Horários das Duas Execuções Diárias</h3>
+                <p class="text-xs text-slate-500 dark:text-[#8A93A6]">Fuso operacional: <strong>America/Manaus (UTC-4)</strong>. Ajuste os horários automáticos do CEMOA.</p>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="text-xs text-slate-400 block mb-1 font-mono">1ª Execução (Manhã)</label>
+                    <input type="text" id="horario-m" value="${data.configuracoes.horario_manha || '06:30'}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B] text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-cyan-500" />
+                  </div>
+                  <div>
+                    <label class="text-xs text-slate-400 block mb-1 font-mono">2ª Execução (Tarde)</label>
+                    <input type="text" id="horario-t" value="${data.configuracoes.horario_tarde || '18:30'}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B] text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-cyan-500" />
+                  </div>
+                </div>
+                <button onclick="salvarHorarios()" class="w-full py-3 rounded-xl bg-slate-100 dark:bg-[#1A253E] hover:bg-slate-200 dark:hover:bg-[#243354] text-cyan-600 dark:text-[#00F2FE] border border-cyan-500/30 text-xs font-bold transition">Salvar Configuração</button>
+              </div>
+            </div>
+
+            <!-- Provedores -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm space-y-3 font-mono text-xs">
+              <h3 class="font-black text-sm text-slate-900 dark:text-white uppercase font-sans">Fontes & Provedores de Dados</h3>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B]">
+                  <span class="text-slate-400 block text-[10px]">ECMWF IFS & ENS:</span>
+                  <span class="text-emerald-500 font-bold">${data.provedores_dados.openmeteo_ecmwf}</span>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B]">
+                  <span class="text-slate-400 block text-[10px]">DWD ICON & EPS:</span>
+                  <span class="text-emerald-500 font-bold">${data.provedores_dados.openmeteo_icon}</span>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#131B2E] border border-slate-200 dark:border-[#1E293B]">
+                  <span class="text-slate-400 block text-[10px]">ECMWF Open Data:</span>
+                  <span class="text-cyan-500 font-bold">00 UTC (Diário)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Histórico de Rodadas -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-[#0E1422] border border-slate-200 dark:border-[#1E293B] shadow-sm space-y-3 font-mono text-xs">
+              <h3 class="font-black text-sm text-slate-900 dark:text-white uppercase font-sans">Histórico de Rodadas Processadas</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-[11px]">
+                  <thead class="bg-slate-50 dark:bg-[#131B2E] text-slate-500 dark:text-[#8A93A6]">
+                    <tr>
+                      <th class="p-2.5">ID</th>
+                      <th class="p-2.5">Modelo</th>
+                      <th class="p-2.5">Ciclo</th>
+                      <th class="p-2.5">Data Execução</th>
+                      <th class="p-2.5">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-[#1E293B]">
+                    ${data.historico_rodadas.map(r => `
+                      <tr>
+                        <td class="p-2.5 font-bold text-slate-900 dark:text-white">#${r.id}</td>
+                        <td class="p-2.5 text-slate-500 dark:text-[#8A93A6]">${r.modelo}</td>
+                        <td class="p-2.5 text-cyan-600 dark:text-[#00F2FE] font-bold">${r.ciclo_referencia}</td>
+                        <td class="p-2.5 text-slate-500 dark:text-[#8A93A6]">${r.data_execucao}</td>
+                        <td class="p-2.5 text-emerald-500 font-bold">${r.status}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function dispararRotina() {
+      const forcar = document.getElementById('admin-forcar').checked;
+      const statusEl = document.getElementById('trigger-status');
+      statusEl.textContent = 'Disparando rotina de previsão nos servidores...';
+      try {
+        const res = await fetch(`/api/admin/trigger-run?forcar=${forcar}`, { method: 'POST' });
+        const data = await res.json();
+        statusEl.textContent = data.mensagem || 'Execução iniciada com sucesso!';
+        setTimeout(renderAdmin, 2500);
+      } catch (err) {
+        statusEl.textContent = 'Erro ao disparar: ' + err.message;
+      }
+    }
+
+    async function salvarHorarios() {
+      const hm = document.getElementById('horario-m').value;
+      const ht = document.getElementById('horario-t').value;
+      await fetch('/api/admin/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ horario_manha: hm, horario_tarde: ht })
+      });
+      alert('Configuração de horários atualizada com sucesso!');
+      renderAdmin();
+    }
+  </script>
+</body>
+</html>

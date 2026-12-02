@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SalaMapa } from "@/components/sala/SalaMapa";
+import { SalaRiscos } from "@/components/sala/SalaRiscos";
 import {
   UFS_SALA,
   compararChuva24h,
@@ -301,6 +302,8 @@ export function SalaPainel() {
           Painel do Amazonas
         </Link>
       </header>
+
+      <SalaRiscos />
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section className="relative min-h-[360px] border-b border-border lg:border-r lg:border-b-0">

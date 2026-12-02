@@ -20,12 +20,17 @@ export function resetLeafletHost(host: HTMLElement) {
   }
 }
 
-export function addOsmTiles(L: typeof import("leaflet"), map: LeafletMap) {
+export function addOsmTiles(
+  L: typeof import("leaflet"),
+  map: LeafletMap,
+  extra?: { className?: string },
+) {
   L.tileLayer(OSM_TILE_URL, {
     attribution: OSM_ATTRIBUTION,
     maxZoom: 19,
     minZoom: 2,
     tileSize: 256,
+    className: extra?.className,
     errorTileUrl:
       "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
   }).addTo(map);

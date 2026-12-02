@@ -2,6 +2,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type {
+  Circle,
   CircleMarker,
   GeoJSON as GeoJSONType,
   LayerGroup,
@@ -66,6 +67,7 @@ import {
   type UsoSetor,
 } from "@/lib/setores-r3r4";
 import { createMapHoverTip, hideMapHoverTip, showMapHoverTip } from "@/lib/map-hover-tip";
+import { addMapCoordinates } from "@/lib/map-coordinates";
 import { reportClientError } from "@/lib/client";
 import { loadMunicipalMesh } from "@/lib/stain-clip";
 import type { AlertStain } from "@/lib/stains";
@@ -88,6 +90,17 @@ type Muni = {
   hasAirSensor?: boolean;
   observacao?: "classificado" | "com-leitura" | "sem-leitura" | "nao-consultada";
 };
+
+type TomRaio = "moderado" | "alto" | "severo";
+
+function tomDoRaio(level: string): TomRaio {
+  if (level === "ALTO") return "alto";
+  if (level === "SEVERO" || level === "EXTREMO") return "severo";
+  return "moderado";
+}
+
+const NASCER_MS: Record<TomRaio, number> = { moderado: 1100, alto: 720, severo: 460 };
+const TRACO_RAIO: Record<TomRaio, string> = { moderado: "10 8", alto: "6 5", severo: "3 4" };
 
 export type AlertsMapHandle = {
   fitAmazonas: () => void;
@@ -230,6 +243,7 @@ export const AlertsMap = forwardRef<
   const setorBolhasRef = useRef<LayerGroup | null>(null);
   const setoresDataRef = useRef<SetoresR3R4 | null>(null);
   const zonasLayerRef = useRef<LayerGroup | null>(null);
+  const raiosVistosRef = useRef(new Set<string>());
   const chuvaPluvioRef = useRef<LayerGroup | null>(null);
   const onSelectZonaRef = useRef(onSelectZona);
   const onSelectBairroRef = useRef(onSelectBairro);
@@ -600,6 +614,7 @@ export const AlertsMap = forwardRef<
         maxZoom: 18,
         worldCopyJump: false,
       }).setView(AMAZONAS_CENTER, 6);
+      addMapCoordinates(L, map);
 
       const tiles = L.tileLayer(OSM_TILE_URL, {
         attribution: OSM_ATTRIBUTION,
@@ -677,7 +692,7 @@ export const AlertsMap = forwardRef<
               if (map && tip) {
                 const grau =
                   m?.observacao === "sem-leitura"
-                    ? "Sem leitura · não é risco baixo"
+                    ? "Sem leitura"
                     : (LEVEL_LABELS[m?.risco ?? "BAIXO"] ?? m?.risco);
                 showMapHoverTip(
                   map,
@@ -1320,6 +1335,14 @@ export const AlertsMap = forwardRef<
       (a, b) => Number(a.id === zonaSelecionada) - Number(b.id === zonaSelecionada),
     );
     const centros: ZonaChuva[] = [];
+    const pulsos: { anel: Circle; cheio: number; periodo: number; atraso: number; inicio: number; liberado: number }[] = [];
+    const nascimentos: { circulos: Circle[]; metros: number; ms: number; t0: number }[] = [];
+    let vivo = true;
+    const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const presentes = new Set(zonas.map((zona) => zona.id));
+    for (const id of raiosVistosRef.current) {
+      if (!presentes.has(id)) raiosVistosRef.current.delete(id);
+    }
     for (const zona of ordem) {
       const selecionada = zona.id === zonaSelecionada;
       const partes = selecionada
@@ -1329,34 +1352,74 @@ export const AlertsMap = forwardRef<
         : [];
       const tinta = RISK_COLORS[zona.level] ?? corZona(zona.level);
       const traco = tinta;
-      L.circle([zona.lat, zona.lon], {
-        pane: "zonasPane",
-        radius: zona.raioKm * 1000,
-        stroke: false,
-        fillColor: tinta,
-        fillOpacity: selecionada ? 0.12 : 0.18,
-        interactive: false,
-      }).addTo(layer);
-      L.circle([zona.lat, zona.lon], {
-        pane: "raioPane",
-        radius: zona.raioKm * 1000,
-        color: "#ffffff",
-        weight: selecionada ? 7 : 5,
-        opacity: 0.95,
-        fill: false,
-        interactive: false,
-      }).addTo(layer);
+      const tom = tomDoRaio(zona.level);
+      const metros = zona.raioKm * 1000;
+      const nova = !raiosVistosRef.current.has(zona.id);
+      if (nova) raiosVistosRef.current.add(zona.id);
+      const raioInicial = nova && !reduzido ? 1 : metros;
+      const aneis: Circle[] = [];
+      aneis.push(
+        L.circle([zona.lat, zona.lon], {
+          pane: "zonasPane",
+          radius: raioInicial,
+          stroke: false,
+          fillColor: tinta,
+          fillOpacity: selecionada ? 0.12 : 0.18,
+          interactive: false,
+          className: `zona-raio-fill zona-raio-fill--${tom}`,
+        }).addTo(layer),
+      );
+      aneis.push(
+        L.circle([zona.lat, zona.lon], {
+          pane: "raioPane",
+          radius: raioInicial,
+          color: "#ffffff",
+          weight: selecionada ? 7 : 5,
+          opacity: 0.95,
+          fill: false,
+          interactive: false,
+          className: "zona-raio-halo",
+        }).addTo(layer),
+      );
       const circulo = L.circle([zona.lat, zona.lon], {
         pane: "raioPane",
-        radius: zona.raioKm * 1000,
+        radius: raioInicial,
         color: traco,
         weight: selecionada ? 3.2 : 2.4,
         opacity: 1,
-        dashArray: "8 6",
+        dashArray: TRACO_RAIO[tom],
         fill: partes.length === 0,
         fillColor: tinta,
         fillOpacity: 0.01,
+        className: `zona-raio zona-raio--${tom}`,
       });
+      aneis.push(circulo);
+      if (nova && !reduzido) {
+        nascimentos.push({ circulos: aneis, metros, ms: NASCER_MS[tom], t0: performance.now() });
+      }
+      if (!reduzido && tom !== "moderado") {
+        const ondas = tom === "severo" ? 2 : 1;
+        for (let i = 0; i < ondas; i += 1) {
+          const anel = L.circle([zona.lat, zona.lon], {
+            pane: "raioPane",
+            radius: 1,
+            color: traco,
+            weight: tom === "severo" ? 2.6 : 1.8,
+            opacity: 0,
+            fill: false,
+            interactive: false,
+            className: `zona-raio-onda zona-raio-onda--${tom}`,
+          }).addTo(layer);
+          pulsos.push({
+            anel,
+            cheio: metros,
+            periodo: tom === "severo" ? 1300 : 2400,
+            atraso: i * 650,
+            inicio: tom === "severo" ? 0.22 : 0.48,
+            liberado: performance.now() + (nova ? NASCER_MS[tom] : 0),
+          });
+        }
+      }
       circulo.on("click", (event) => {
         L.DomEvent.stop(event);
         onSelectZonaRef.current?.(zona.id);
@@ -1417,7 +1480,7 @@ export const AlertsMap = forwardRef<
       L.marker([zona.lat, zona.lon], {
         icon: L.divIcon({
           className: "map-raio-centro-icon",
-          html: `<span class="map-raio-centro${selecionada ? " is-on" : ""}" style="--raio:${tinta}"></span>`,
+          html: `<span class="map-raio-centro${selecionada ? " is-on" : ""}" data-nivel="${tomDoRaio(zona.level)}" style="--raio:${tinta}"></span>`,
           iconSize: [44, 44],
           iconAnchor: [22, 22],
         }),
@@ -1444,7 +1507,32 @@ export const AlertsMap = forwardRef<
         pane: "raioPane",
       }).addTo(layer);
     }
+    let quadro = 0;
+    const mover = (agora: number) => {
+      if (!vivo) return;
+      const oculto = document.hidden || document.documentElement.classList.contains("page-hidden");
+      if (!oculto) {
+        for (const item of nascimentos) {
+          const t = Math.min(1, (agora - item.t0) / item.ms);
+          const e = 1 - (1 - t) ** 3;
+          for (const circulo of item.circulos) circulo.setRadius(Math.max(1, item.metros * e));
+        }
+        for (let i = nascimentos.length - 1; i >= 0; i -= 1) {
+          if (agora - nascimentos[i].t0 >= nascimentos[i].ms) nascimentos.splice(i, 1);
+        }
+        for (const pulso of pulsos) {
+          if (agora < pulso.liberado) continue;
+          const t = ((agora + pulso.atraso) % pulso.periodo) / pulso.periodo;
+          pulso.anel.setRadius(pulso.cheio * (pulso.inicio + (1 - pulso.inicio) * t));
+          pulso.anel.setStyle({ opacity: 0.8 * (1 - t) });
+        }
+      }
+      if (vivo && (nascimentos.length > 0 || pulsos.length > 0)) quadro = requestAnimationFrame(mover);
+    };
+    if (nascimentos.length > 0 || pulsos.length > 0) quadro = requestAnimationFrame(mover);
     return () => {
+      vivo = false;
+      cancelAnimationFrame(quadro);
       layer.remove();
     };
     // estruturaZonas e bairrosCarregados evitam redesenhar a camada a cada atualização da chuva.

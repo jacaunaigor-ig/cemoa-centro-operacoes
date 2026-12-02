@@ -23,6 +23,9 @@ export type TemperaturaEstacao = {
   lon: number;
   temp: number;
   umidade: number | null;
+  sensacao: number | null;
+  vento: number | null;
+  rajada: number | null;
   observadoEm: number;
   hora: string;
 };
@@ -178,6 +181,9 @@ export async function getTemperaturaPayload(now = Date.now()): Promise<Temperatu
       lon: cadastro.lon,
       temp,
       umidade: num(dados.UMD_INS),
+      sensacao: num(dados.TEM_SEN),
+      vento: num(dados.VEN_VEL),
+      rajada: num(dados.VEN_RAJ),
       observadoEm: quando,
       hora: horaManaus(quando),
     });
