@@ -61,7 +61,7 @@ type GoesFrame = {
 };
 
 export function MeteorologiaWorkbench() {
-  const { isMobile } = useOpsMode();
+  const { isMobile, mapFocus } = useOpsMode();
   const [rain, setRain] = useState<RainfallPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [janela, setJanela] = useState<Janela>("mm24h");
@@ -91,6 +91,7 @@ export function MeteorologiaWorkbench() {
   const [exportando, setExportando] = useState<"mm1h" | "mm24h" | null>(null);
   const [buscaChuva, setBuscaChuva] = useState("");
   const [estacaoTemp, setEstacaoTemp] = useState<string | null>(null);
+  const sala = mapFocus && !isMobile && painel === "previsao";
 
   const loadGoes = useCallback(async (refresh = false) => {
     if (STATIC_DEPLOY) return;
@@ -284,11 +285,11 @@ export function MeteorologiaWorkbench() {
       updatedAt={rain?.generatedAt}
       rainAt={rain?.generatedAt}
     >
-      <div className={cn("flex min-h-0 w-full min-w-0 flex-1 flex-col gap-1.5 p-2", isMobile && painel === "previsao" ? "overflow-hidden" : "overflow-y-auto")}>
-        {isMobile ? null : <MeteoAvisoDutyCard />}
+      <div className={cn("flex min-h-0 w-full min-w-0 flex-1 flex-col gap-1.5 p-2", sala && "gap-0 overflow-hidden p-0", isMobile && painel === "previsao" ? "overflow-hidden" : "overflow-y-auto")}>
+        {isMobile || sala ? null : <MeteoAvisoDutyCard />}
 
-        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
-          {isMobile ? null : <h2 className="text-base font-black tracking-tight">Meteorologia</h2>}
+        <div className={cn("flex min-w-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-1", sala && "px-2 py-1.5")}>
+          {isMobile || sala ? null : <h2 className="text-base font-black tracking-tight">Meteorologia</h2>}
           <div
             className="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-border bg-hover p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
