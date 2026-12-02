@@ -8,17 +8,23 @@ import { STATIC_DEPLOY } from "@/lib/site";
 import type { PrevisaoLote, PrevisaoPonto } from "@/lib/open-meteo";
 import { cn } from "@/lib/utils";
 
+/** Um produto de risco em que o município está em grau ativo (chuva, alagamento, movimento de massa, ar...). */
+export type SalaRisco = { tipo: string; curto: string; nivel: string; cor: string; peso: number };
+
 export type SalaItem = {
   id: string;
   nome: string;
   rotulo: string;
   cor: string;
   detalhe?: string;
+  riscos?: SalaRisco[];
 };
+
+export type SalaResumo = { tipo: string; curto: string; total: number; carregado: boolean };
 
 const RODIZIO_MS = 15_000;
 const PREVISAO_POLL_MS = 10 * 60_000;
-const MAX_ITENS = 12;
+const MAX_ITENS = 20;
 const MAX_PREVISAO = 8;
 
 function formatarRelogio(ts: number) {
@@ -66,6 +72,8 @@ export function SalaSituacao({
   itens,
   selecionado,
   onSelecionar,
+  tipoAtivo,
+  resumo,
   atualizadoEm,
   vazio = "Nenhum município em atenção.",
   className,
@@ -73,7 +81,10 @@ export function SalaSituacao({
   titulo: string;
   itens: SalaItem[];
   selecionado: string | null;
-  onSelecionar: (nome: string | null) => void;
+  /** Segundo argumento: o produto de risco que o mapa deve mostrar para esse município. */
+  onSelecionar: (nome: string | null, tipo?: string) => void;
+  tipoAtivo?: string;
+  resumo?: SalaResumo[];
   atualizadoEm?: number | null;
   vazio?: string;
   className?: string;
@@ -108,12 +119,24 @@ export function SalaSituacao({
     };
   }, []);
 
-  const itensRef = useRef(itens);
+  // Cada risco ativo é uma "cena" do rodízio: o município com três riscos aparece três vezes, um por produto.
+  const cenas = useMemo(
+    () =>
+      itens.flatMap((item) =>
+        item.riscos?.length
+          ? item.riscos.map((risco) => ({ nome: item.nome, tipo: risco.tipo as string | undefined }))
+          : [{ nome: item.nome, tipo: undefined as string | undefined }],
+      ),
+    [itens],
+  );
+  const cenasRef = useRef(cenas);
   const selecionadoRef = useRef(selecionado);
+  const tipoAtivoRef = useRef(tipoAtivo);
   const onSelecionarRef = useRef(onSelecionar);
   useEffect(() => {
-    itensRef.current = itens;
+    cenasRef.current = cenas;
     selecionadoRef.current = selecionado;
+    tipoAtivoRef.current = tipoAtivo;
     onSelecionarRef.current = onSelecionar;
   });
 
@@ -122,18 +145,21 @@ export function SalaSituacao({
     if (!rodizio) return;
     const timer = window.setInterval(() => {
       if (document.hidden) return;
-      const lista = itensRef.current;
+      const lista = cenasRef.current;
       if (!lista.length) return;
-      const atual = lista.findIndex((item) => item.nome === selecionadoRef.current);
-      onSelecionarRef.current(lista[(atual + 1) % lista.length]!.nome);
+      const atual = lista.findIndex(
+        (cena) => cena.nome === selecionadoRef.current && (cena.tipo === undefined || cena.tipo === tipoAtivoRef.current),
+      );
+      const proxima = lista[(atual + 1) % lista.length]!;
+      onSelecionarRef.current(proxima.nome, proxima.tipo);
     }, RODIZIO_MS);
     return () => window.clearInterval(timer);
   }, [rodizio]);
 
   const alternarRodizio = useCallback(() => {
     setRodizio((ativo) => {
-      if (!ativo && itensRef.current.length && !selecionadoRef.current) {
-        onSelecionarRef.current(itensRef.current[0]!.nome);
+      if (!ativo && cenasRef.current.length && !selecionadoRef.current) {
+        onSelecionarRef.current(cenasRef.current[0]!.nome, cenasRef.current[0]!.tipo);
       }
       return !ativo;
     });
@@ -232,16 +258,45 @@ export function SalaSituacao({
 
           <div className="max-h-[min(46dvh,26rem)] min-h-0 overflow-y-auto p-1.5">
             {aba === "atencao" ? (
-              visiveis.length ? (
+              visiveis.length || resumo?.some((r) => r.total) ? (
+                <>
+                {resumo?.length ? (
+                  <ul className="mb-1.5 flex flex-wrap gap-1" aria-label="Municípios em risco por produto">
+                    {resumo.map((r) => (
+                      <li key={r.tipo}>
+                        <button
+                          type="button"
+                          aria-pressed={tipoAtivo === r.tipo}
+                          onClick={() => onSelecionar(null, r.tipo)}
+                          title={`Ver o mapa de ${r.curto.toLowerCase()}`}
+                          className={cn(
+                            "inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-[10px] font-bold",
+                            tipoAtivo === r.tipo ? "border-brand bg-brand text-white" : "border-border bg-bg/50 hover:border-border-strong",
+                          )}
+                        >
+                          {r.curto}
+                          <span className="font-mono tabular-nums">{r.carregado ? r.total : "…"}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 <ol className="grid gap-0.5">
                   {visiveis.map((item, indice) => (
                     <li key={item.id}>
                       <button
                         type="button"
                         aria-pressed={selecionado === item.nome}
-                        onClick={() => onSelecionar(selecionado === item.nome ? null : item.nome)}
+                        onClick={() =>
+                          selecionado === item.nome
+                            ? onSelecionar(null)
+                            : onSelecionar(
+                                item.nome,
+                                item.riscos?.some((r) => r.tipo === tipoAtivo) ? tipoAtivo : item.riscos?.[0]?.tipo,
+                              )
+                        }
                         className={cn(
-                          "flex min-h-9 w-full items-center gap-2 rounded-lg px-1.5 text-left hover:bg-hover",
+                          "flex min-h-9 w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left hover:bg-hover",
                           selecionado === item.nome && "bg-hover ring-1 ring-border-strong",
                         )}
                       >
@@ -250,8 +305,26 @@ export function SalaSituacao({
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[12px] font-bold">{item.nome}</span>
                           {item.detalhe ? <span className="block truncate text-[10px] text-text-mute">{item.detalhe}</span> : null}
+                          {item.riscos && item.riscos.length > 1 ? (
+                            <span className="mt-0.5 flex flex-wrap gap-1">
+                              {item.riscos.map((risco) => (
+                                <span
+                                  key={risco.tipo}
+                                  className={cn(
+                                    "inline-flex items-center gap-1 rounded-full border px-1.5 text-[9px] font-bold",
+                                    risco.tipo === tipoAtivo ? "border-border-strong bg-bg" : "border-border",
+                                  )}
+                                >
+                                  <span className="size-1.5 rounded-full" style={{ background: risco.cor }} />
+                                  {risco.curto} · {risco.nivel}
+                                </span>
+                              ))}
+                            </span>
+                          ) : null}
                         </span>
-                        <span className="shrink-0 text-[10px] font-bold tracking-wide text-text-dim uppercase">{item.rotulo}</span>
+                        <span className="shrink-0 text-[10px] font-bold tracking-wide text-text-dim uppercase">
+                          {item.riscos && item.riscos.length === 1 ? `${item.riscos[0]!.curto} · ${item.rotulo}` : item.rotulo}
+                        </span>
                       </button>
                     </li>
                   ))}
@@ -259,6 +332,7 @@ export function SalaSituacao({
                     <li className="px-1.5 pt-1 text-[10px] text-text-mute">+ {itens.length - visiveis.length} fora da lista (use os filtros do mapa).</li>
                   ) : null}
                 </ol>
+                </>
               ) : (
                 <p className="px-1.5 py-2 text-[12px] text-text-mute">{vazio}</p>
               )

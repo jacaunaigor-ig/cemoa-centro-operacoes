@@ -86,6 +86,7 @@ import { estacaoDoMunicipio, matchMunicipioGeo, nomesNaCalha, parseSharedBacia, 
 import { formatAmazonDateTime, cn } from "@/lib/utils";
 import { MapLegendCard } from "@/components/shared/MapLegendCard";
 import { SalaSituacao } from "@/components/shared/SalaSituacao";
+import { useSalaMultirisco } from "@/components/alerts/useRiscosGerais";
 import { SituationStrip } from "@/components/shared/SituationStrip";
 import { useDebouncedValue, startVisiblePoll } from "@/lib/client-hooks";
 import { focoFill, focoPontoCor, periodoFocosTexto, type FocosReferencia } from "@/lib/focos-display";
@@ -1253,6 +1254,14 @@ export function AlertsWorkbench() {
       );
   }, [catalog, tipo]);
 
+  const sala = useSalaMultirisco({
+    ativo: mapFocus && !isMobile,
+    tipoAtual: tipo,
+    catalogoAtual: catalog,
+    rain,
+    air,
+  });
+
   const plantaoCounts = useMemo(
     () =>
       countPlantao(
@@ -2389,24 +2398,20 @@ export function AlertsWorkbench() {
               {mapFocus && !isMobile ? (
                 <SalaSituacao
                   className="absolute top-[5.4rem] left-2 z-[1100]"
-                  titulo={tipo === "INCENDIO" ? "Qualidade do ar" : "Risco por município"}
+                  titulo="Municípios em risco · todos os produtos"
                   atualizadoEm={data?.generatedAt ?? null}
                   selecionado={selected}
-                  onSelecionar={(nome) => setQuery({ municipio: nome, ...(nome ? { risco: null } : {}) })}
-                  vazio="Nenhum município em grau ativo."
-                  itens={criticos.map((m) => {
-                    const leitura = rain?.byId[m.id];
-                    return {
-                      id: m.id,
-                      nome: m.nome,
-                      rotulo: LEVEL_LABELS[m.risco] ?? m.risco,
-                      cor: LEVEL_COLORS[m.risco] ?? "#7c8fab",
-                      detalhe:
-                        tipo !== "INCENDIO" && leitura?.mm24h != null
-                          ? `${leitura.mm24h.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mm em 24 h`
-                          : undefined,
-                    };
-                  })}
+                  tipoAtivo={tipo}
+                  resumo={sala.resumo}
+                  onSelecionar={(nome, tipoAlvo) =>
+                    setQuery({
+                      municipio: nome,
+                      ...(nome ? { risco: null } : {}),
+                      ...(tipoAlvo && tipoAlvo !== tipo ? { tipo: tipoAlvo, chuva: null, ar: null } : {}),
+                    })
+                  }
+                  vazio="Nenhum município em grau ativo em nenhum produto."
+                  itens={sala.itens}
                 />
               ) : null}
               {ready && data ? (
