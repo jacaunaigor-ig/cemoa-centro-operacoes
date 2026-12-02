@@ -960,3 +960,24 @@ html[data-tv="1"] [data-tv-fit="1"] > section {
 html[data-tv="1"] [data-tv-fit="1"] > section > * {
   break-inside: avoid;
 }
+
+/* Modo TV nas páginas inteiras (boletim, meteorologia, risco): conteúdo ampliado pelo teto de --tv-pagina-zoom. */
+.tv-pagina {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 0%;
+  flex-direction: column;
+}
+html[data-tv="1"] .tv-pagina {
+  zoom: var(--tv-pagina-zoom, 1);
+}
+/* Dentro de uma página já ampliada, os painéis flutuantes não ampliam de novo. */
+html[data-tv="1"] .tv-pagina .tv-zoom {
+  zoom: 1 !important;
+}
+
+/* TV com o rodízio ligado: o cursor some depois de alguns segundos parado. */
+html[data-tv-ocioso="1"],
+html[data-tv-ocioso="1"] * {
+  cursor: none !important;
+}

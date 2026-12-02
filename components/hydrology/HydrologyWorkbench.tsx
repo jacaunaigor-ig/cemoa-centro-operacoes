@@ -945,7 +945,7 @@ export function HydrologyWorkbench() {
             </MapChromeBar>
             {mapFocus && !isMobile ? (
               <SalaSituacao
-                className="absolute top-[5.4rem] left-2 z-[1100]"
+                className="absolute top-[7rem] left-2 z-[1100]"
                 titulo={modo === "enchente" ? "Inundação" : "Estiagem"}
                 atualizadoEm={data?.generatedAt ?? null}
                 selecionado={selected}

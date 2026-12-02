@@ -30,6 +30,9 @@ export type SalaItem = {
   riscos?: SalaRisco[];
 };
 
+/** Leituras reais mostradas quando não há município em risco (ex.: maiores chuvas em 24 h). */
+export type SalaObservacao = { titulo: string; linhas: { nome: string; valor: string }[] };
+
 export type SalaResumo = { tipo: string; curto: string; total: number; carregado: boolean };
 
 /** Fichas por volta do rodízio: as mais graves primeiro; o resto fica na lista. */
@@ -85,6 +88,7 @@ export function SalaSituacao({
   onSelecionar,
   tipoAtivo,
   resumo,
+  observacao,
   atualizadoEm,
   vazio = "Nenhum município em atenção.",
   className,
@@ -96,6 +100,7 @@ export function SalaSituacao({
   onSelecionar: (nome: string | null, tipo?: string) => void;
   tipoAtivo?: string;
   resumo?: SalaResumo[];
+  observacao?: SalaObservacao | null;
   atualizadoEm?: number | null;
   vazio?: string;
   className?: string;
@@ -360,7 +365,7 @@ export function SalaSituacao({
 
           <div className={cn("min-h-0 p-1.5", escalaTv === 1 && "overflow-y-auto")} style={escalaTv === 1 ? { maxHeight: "min(46dvh, 26rem)" } : undefined}>
             {aba === "atencao" ? (
-              visiveis.length || resumo?.some((r) => r.total) ? (
+              visiveis.length || resumo?.length ? (
                 <>
                 {resumo?.length ? (
                   <ul className="mb-1.5 flex flex-wrap gap-1" aria-label="Municípios em risco por produto">
@@ -383,6 +388,7 @@ export function SalaSituacao({
                     ))}
                   </ul>
                 ) : null}
+                {visiveis.length ? (
                 <ol className="grid gap-0.5">
                   {visiveis.map((item, indice) => (
                     <li key={item.id} data-sala-item>
@@ -435,6 +441,29 @@ export function SalaSituacao({
                     <li className="px-1.5 pt-1 text-[11px] text-text-mute">+ {itens.length - visiveis.length} fora da lista (use os filtros do mapa).</li>
                   ) : null}
                 </ol>
+                ) : (
+                  <div className="rounded-lg border border-border bg-bg/50 p-2">
+                    <p className="flex items-center gap-1.5 text-[14px] font-black">
+                      <span className="size-2.5 rounded-full bg-live" aria-hidden />
+                      Sem município em risco ativo
+                    </p>
+                    <p className="mt-0.5 text-[12px] leading-snug text-text-mute">{vazio}</p>
+                    {observacao?.linhas.length ? (
+                      <>
+                        <p className="mt-2 text-[11px] font-bold tracking-wide text-text-mute uppercase">{observacao.titulo}</p>
+                        <ol className="mt-1 grid gap-0.5">
+                          {observacao.linhas.map((linha, i) => (
+                            <li key={linha.nome} className="flex items-baseline gap-2 text-[13px]">
+                              <span className="w-4 text-right font-mono text-[11px] text-text-mute">{i + 1}</span>
+                              <span className="min-w-0 flex-1 truncate font-bold">{linha.nome}</span>
+                              <span className="font-mono font-bold tabular-nums">{linha.valor}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </>
+                    ) : null}
+                  </div>
+                )}
                 </>
               ) : (
                 <p className="px-1.5 py-2 text-[13px] text-text-mute">{vazio}</p>
