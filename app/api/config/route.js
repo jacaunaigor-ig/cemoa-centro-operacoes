@@ -5,19 +5,28 @@ import { NextResponse } from 'next/server';
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-// Validação de ambiente
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error(
-    'Variáveis NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY não definidas no .env.local'
+// Cliente criado sob demanda: sem as variáveis o build não pode falhar,
+// apenas esta rota responde 503.
+let supabase = null;
+function getSupabase() {
+  if (!supabaseUrl || !supabaseAnonKey) return null;
+  if (!supabase) supabase = createClient(supabaseUrl, supabaseAnonKey);
+  return supabase;
+}
+
+function semConfiguracao() {
+  return NextResponse.json(
+    { erro: 'Supabase não configurado (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY).' },
+    { status: 503 }
   );
 }
 
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
-
 // GET: Buscar configurações
 export async function GET() {
+  const db = getSupabase();
+  if (!db) return semConfiguracao();
   try {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('configuracoes')
       .select('valor')
       .eq('chave', 'cemoa_config')
@@ -43,6 +52,8 @@ export async function GET() {
 
 // POST: Salvar/atualizar configurações
 export async function POST(request) {
+  const db = getSupabase();
+  if (!db) return semConfiguracao();
   try {
     const dados = await request.json();
 
@@ -54,7 +65,7 @@ export async function POST(request) {
       );
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('configuracoes')
       .upsert(
         {
