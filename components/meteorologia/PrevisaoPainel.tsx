@@ -33,7 +33,7 @@ import {
   type PrevisaoMetrica,
   type PrevisaoPonto,
 } from "@/lib/open-meteo";
-import { formatMm, formatMmShort } from "@/lib/rainfall-display";
+import { formatMm, formatMmShort, rainHeatColor } from "@/lib/rainfall-display";
 import { RISK_COLORS, RISK_LABELS } from "@/lib/risk";
 import { useOpsMode } from "@/components/shared/OpsMode";
 import { STATIC_DEPLOY } from "@/lib/site";
@@ -220,7 +220,7 @@ export function PrevisaoPainel() {
           id: ponto.id,
           nome: ponto.nome,
           rotulo: sinal ? RISK_LABELS[sinal.nivel] : "Chuva",
-          cor: sinal ? RISK_COLORS[sinal.nivel] : "#3b82d6",
+          cor: rainHeatColor(ponto.precip24hMm),
           detalhe: `${formatMmShort(ponto.precip24hMm)} mm · até ${formatMmShort(ponto.chuvaP90)} mm`,
         };
       });
@@ -268,10 +268,29 @@ export function PrevisaoPainel() {
           </div>
           <MapFocusButton />
         </MapChromeBar>
+        <div className="pointer-events-none absolute bottom-6 left-2 z-[1100] rounded-xl border border-border bg-panel/90 px-2.5 py-2 text-[11px] shadow-[var(--shadow-card)] backdrop-blur-md">
+          <p className="mb-1 font-bold">Chuva mais provável em 24 h</p>
+          <ul className="grid gap-0.5">
+            {([
+              ["≥ 50 mm", 50],
+              ["25 a 50 mm", 25],
+              ["12,5 a 25 mm", 12.5],
+              ["5 a 12,5 mm", 5],
+              ["< 5 mm", 1],
+            ] as const).map(([rotulo, mm]) => (
+              <li key={rotulo} className="flex items-center gap-1.5">
+                <span className="size-3 rounded-sm border border-black/10" style={{ background: rainHeatColor(mm) }} />
+                {rotulo}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-text-mute">Mais escuro = mais chuva</p>
+        </div>
         <SalaSituacao
           className="absolute top-2 left-2 z-[1100]"
           titulo="Previsão CEMOA"
           atualizadoEm={null}
+          semPrevisao
           selecionado={selected}
           onSelecionar={(nome) => setSelected(nome)}
           vazio={lote?.vigente === false ? "Rodada vencida: rode o ECMWF e o ICON." : "Nenhum município com chuva relevante prevista."}
