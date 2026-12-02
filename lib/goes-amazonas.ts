@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import sharp from "sharp";
+import sharp, { type OverlayOptions } from "sharp";
 
 /** Recorte CPTEC «América Latina» do canal 13 (grade 120°W–30°W, 30°N–60°S). */
 export const GOES_LATIN_EXTENT = {
@@ -36,6 +36,45 @@ type Geom =
 type Feature = { geometry?: Geom | null };
 type Plot = { left: number; top: number; right: number; bottom: number };
 type Projector = (lon: number, lat: number) => readonly [number, number];
+
+const FONTE_PATH = path.join(process.cwd(), "public/fonts/Geist-Regular.ttf");
+
+function escaparMarkup(texto: string) {
+  return texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/**
+ * Texto da faixa do topo. O servidor (Vercel) não tem fontes instaladas e o <text> do SVG saía como
+ * quadradinhos; aqui a fonte Geist do projeto é registrada direto no sharp, sem depender do sistema.
+ */
+async function textoPng(texto: string, tamanho: number, cor: string): Promise<Buffer> {
+  return sharp({
+    text: {
+      text: `<span foreground="${cor}">${escaparMarkup(texto)}</span>`,
+      font: `Geist ${tamanho}`,
+      fontfile: FONTE_PATH,
+      rgba: true,
+      dpi: 72,
+    },
+  })
+    .png()
+    .toBuffer();
+}
+
+export async function bannerGoesPng(width: number, height: number, quando: string): Promise<Buffer> {
+  const fundo = sharp({ create: { width, height, channels: 4, background: "#0b1d4a" } });
+  const linhas = [
+    { texto: "SATÉLITE GOES-19 · INFRAVERMELHO CANAL 13 (10,3 µm)", tamanho: 24, cor: "#ffffff", topo: 8 },
+    { texto: `Hora local (Manaus): ${quando} · CPTEC/INPE`, tamanho: 17, cor: "#dbe4f0", topo: 42 },
+  ];
+  const camadas: OverlayOptions[] = [];
+  for (const linha of linhas) {
+    const png = await textoPng(linha.texto, linha.tamanho, linha.cor);
+    const largura = (await sharp(png).metadata()).width ?? 0;
+    camadas.push({ input: png, top: linha.topo, left: Math.max(0, Math.round((width - largura) / 2)) });
+  }
+  return fundo.composite(camadas).png().toBuffer();
+}
 
 const GEO_PATH = path.join(process.cwd(), "public/geo/amazonas-municipios.json");
 
@@ -238,15 +277,7 @@ async function cropSala(input: Buffer, imageAt: number | null, width: number, he
 
   const bannerH = 72;
   const quando = horaManaus(imageAt);
-  const banner = await sharp(
-    Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${bannerH}">
-      <rect width="100%" height="100%" fill="#0b1d4a"/>
-      <text x="50%" y="30" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="22" font-weight="700">SATÉLITE GOES-19 · INFRAVERMELHO CANAL 13 (10,3 µm)</text>
-      <text x="50%" y="56" text-anchor="middle" fill="#dbe4f0" font-family="sans-serif" font-size="16">Hora local (Manaus): ${quando} · CPTEC/INPE</text>
-    </svg>`),
-  )
-    .png()
-    .toBuffer();
+  const banner = await bannerGoesPng(outW, bannerH, quando);
 
   return sharp({
     create: { width: outW, height: outH + bannerH, channels: 3, background: "#0b1d4a" },
