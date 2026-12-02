@@ -2,6 +2,9 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import { invalidarPrevisaoCemoa } from "@/lib/cemoa-previsao";
+import { rodarPrevisaoCemoa } from "@/lib/previsao-motor";
+import { guardarRodada, MODELO_RODADA } from "@/lib/previsao-store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -69,9 +72,53 @@ function executar(pasta: string, comando: string, args: string[]) {
   });
 }
 
+function cicloManaus() {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Manaus",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date())
+      .map((parte) => [parte.type, parte.value]),
+  );
+  return `${p.year}${p.month}${p.day}${p.hour}`;
+}
+
+/** Fora da máquina do operador (Vercel): baixa ECMWF e ICON no Open-Meteo e grava a rodada no Supabase. */
+async function rodarNaNuvem(): Promise<ResultadoRodada> {
+  const inicio = Date.now();
+  const rodada = await rodarPrevisaoCemoa();
+  const segundos = (Date.now() - inicio) / 1000;
+  if (rodada.municipiosProcessados === 0) {
+    return {
+      status: "falha",
+      municipios_processados: 0,
+      mensagem: `Não foi possível baixar ECMWF e ICON (${rodada.erros[0] ?? "sem resposta do Open-Meteo"}). A última rodada válida foi mantida.`,
+    };
+  }
+  const ciclo = cicloManaus();
+  const gravacao = await guardarRodada(
+    { ciclo, modelo: MODELO_RODADA, municipiosProcessados: rodada.municipiosProcessados, dias: rodada.dias },
+    "Painel de previsão (nuvem)",
+  );
+  invalidarPrevisaoCemoa();
+  const parcial = rodada.municipiosProcessados < rodada.total ? ` (${rodada.municipiosProcessados}/${rodada.total} municípios)` : "";
+  return {
+    status: "sucesso",
+    ciclo,
+    municipios_processados: rodada.municipiosProcessados,
+    tempo_segundos: segundos,
+    mensagem: `Rodada concluída em ${segundos.toFixed(0)} s${parcial}.${gravacao.aviso ? ` ${gravacao.aviso}` : ""}`,
+  };
+}
+
 async function rodar() {
-  const pasta = pastaBackend();
-  if (!pasta) throw new Error("A rotina do ECMWF e do ICON não está nesta máquina.");
+  const pasta = process.env.VERCEL ? null : pastaBackend();
+  if (!pasta) return rodarNaNuvem();
   try {
     return await executar(pasta, "py", ["-3", "rodar_previsao.py"]);
   } catch (falha) {

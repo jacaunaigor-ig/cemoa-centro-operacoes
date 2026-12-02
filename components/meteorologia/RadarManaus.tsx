@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import type { LayerGroup, Map as LeafletMap, TileLayer } from "leaflet";
-import { LocateFixed, Pause, Play, SkipBack, SkipForward, Tag } from "lucide-react";
+import { Layers, LocateFixed, Pause, Play, SkipBack, SkipForward, Tag } from "lucide-react";
 import { addOsmTiles, loadLeafletWithCluster, resetLeafletHost } from "@/lib/leaflet-osm";
 import { fetchJson } from "@/lib/client";
 import { startVisiblePoll, useNow } from "@/lib/client-hooks";
@@ -28,6 +28,19 @@ const ESCALA = [
   { cor: "#fd0000", rotulo: "50–65", classe: "muito forte" },
   { cor: "#f800fd", rotulo: "> 65", classe: "extrema" },
 ] as const;
+
+const COBERTURA_URL = "https://tilecache.rainviewer.com/v2/coverage/0/256/{z}/{x}/{y}/0/0_0.png";
+
+/** Cor do marcador pela chuva medida na última hora (mesma paleta do radar, para comparar). */
+function corDoPluviometro(mm1h: number | null | undefined) {
+  if (mm1h == null) return "#94a3b8";
+  if (mm1h < 0.1) return "#ffffff";
+  if (mm1h < 2.5) return "#04e9e7";
+  if (mm1h < 10) return "#02fd02";
+  if (mm1h < 20) return "#fdf802";
+  if (mm1h < 50) return "#fd9500";
+  return "#fd0000";
+}
 
 const VELOCIDADES = [
   { id: 0.5, rotulo: "0,5×", ms: 1400 },
@@ -79,6 +92,8 @@ export function RadarManaus({
   const [velocidade, setVelocidade] = useState<(typeof VELOCIDADES)[number]["id"]>(1);
   const [nomes, setNomes] = useState(false);
   const [opacidade, setOpacidade] = useState(0.85);
+  const [cobertura, setCobertura] = useState(false);
+  const coberturaRef = useRef<TileLayer | null>(null);
 
   useEffect(() => {
     if (!ativo) return;
@@ -185,6 +200,30 @@ export function RadarManaus({
     }
   }, [quadro, opacidade, lote, mapaPronto]);
 
+  // Área em que o mosaico RainViewer tem radar de fato: fora dela, "sem eco" não quer dizer "sem chuva".
+  useEffect(() => {
+    const mapa = mapRef.current;
+    if (!mapa) return;
+    let cancelado = false;
+    void loadLeafletWithCluster().then((L) => {
+      if (cancelado || !mapRef.current) return;
+      if (cobertura && !coberturaRef.current) {
+        coberturaRef.current = L.tileLayer(COBERTURA_URL, {
+          opacity: 0.55,
+          zIndex: 1,
+          maxNativeZoom: 7,
+          maxZoom: 11,
+        }).addTo(mapRef.current);
+      } else if (!cobertura && coberturaRef.current) {
+        coberturaRef.current.remove();
+        coberturaRef.current = null;
+      }
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [cobertura, mapaPronto]);
+
   // Marcadores com a leitura observada (CEMADEN), para cruzar com o radar.
   useEffect(() => {
     const grupo = selosRef.current;
@@ -202,7 +241,7 @@ export function RadarManaus({
           radius: nome === "Manaus" ? 6 : 4,
           color: "#0f172a",
           weight: 1.5,
-          fillColor: "#ffffff",
+          fillColor: corDoPluviometro(leitura?.mm1h),
           fillOpacity: 0.95,
         })
           .bindTooltip(`<strong>${nome}</strong>${detalhe}`, {
@@ -298,6 +337,17 @@ export function RadarManaus({
             >
               <Tag className="size-3.5" /> Nomes
             </button>
+            <button
+              type="button"
+              aria-pressed={cobertura}
+              onClick={() => setCobertura((valor) => !valor)}
+              className={cn(
+                "inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 text-[12px] font-bold",
+                cobertura ? "border-sky-700 bg-sky-700 text-white" : "border-border bg-panel hover:border-border-strong",
+              )}
+            >
+              <Layers className="size-3.5" /> Cobertura
+            </button>
           </div>
         )}
       </header>
@@ -307,6 +357,11 @@ export function RadarManaus({
           {erro} O mapa mostra o último quadro recebido, se houver.
         </p>
       ) : null}
+      <p className="rounded-lg border border-border bg-panel px-2 py-1 text-[12px] text-text-mute">
+        O radar é o mosaico RainViewer, com cobertura parcial na Amazônia: mapa sem cores não quer dizer sem chuva.
+        Os círculos mostram a chuva medida na última hora nos pluviômetros (CEMADEN) e valem mais que o radar quando divergem.
+        Ative <strong className="text-text">Cobertura</strong> para ver onde há radar.
+      </p>
       {estado === "desatualizado" ? (
         <p role="alert" className="rounded-lg border border-amber-600/40 bg-amber-500/10 px-2 py-1 text-[12px] font-semibold">
           O último quadro observado tem mais de 45 minutos. Não use este radar para dizer que não está chovendo; confira o pluviômetro.
@@ -340,6 +395,18 @@ export function RadarManaus({
               )}
             >
               <Tag className="size-4" />
+            </button>
+            <button
+              type="button"
+              aria-label={cobertura ? "Ocultar cobertura do radar" : "Mostrar cobertura do radar"}
+              aria-pressed={cobertura}
+              onClick={() => setCobertura((valor) => !valor)}
+              className={cn(
+                "grid size-11 place-items-center rounded-xl border shadow-[var(--shadow-card)]",
+                cobertura ? "border-sky-700 bg-sky-700 text-white" : "border-border bg-panel/95",
+              )}
+            >
+              <Layers className="size-4" />
             </button>
           </div>
         ) : null}
