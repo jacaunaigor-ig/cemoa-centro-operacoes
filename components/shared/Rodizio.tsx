@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, MonitorPlay, Square } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight, MonitorPlay, Square, Tv } from "lucide-react";
 import { useNow } from "@/lib/client-hooks";
 import { cn } from "@/lib/utils";
+import { definirEscalaTv, proximaEscalaTv, useEscalaTv } from "@/lib/modo-tv";
 
 /**
  * Rodízio automático: o painel passa sozinho pelos produtos (alertas por tipo, boletim
@@ -143,11 +144,153 @@ export function RodizioBotao({ compact }: { compact?: boolean }) {
   );
 }
 
+const OCIOSO_MS = 5_000;
+
+/**
+ * Atalhos para TV e teclado sem mouse: T muda o tamanho do modo TV, R liga ou para o rodízio,
+ * setas passam de cena e espaço pausa ou retoma. O cursor some depois de 5 s parado com o modo TV ligado.
+ */
+export function AtalhosTv() {
+  const router = useRouter();
+  const escala = useEscalaTv();
+
+  useEffect(() => {
+    const aoTeclar = (evento: KeyboardEvent) => {
+      if (evento.ctrlKey || evento.metaKey || evento.altKey) return;
+      const alvo = evento.target;
+      if (alvo instanceof HTMLElement && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+      const tecla = evento.key.toLowerCase();
+      if (tecla === "t") {
+        definirEscalaTv(proximaEscalaTv(escala));
+      } else if (tecla === "r") {
+        if (ler()) gravar(null);
+        else iniciarRodizio(router, 30);
+      } else if (tecla === "arrowright" || tecla === "arrowleft") {
+        const atual = (() => {
+          try {
+            return JSON.parse(ler()) as Estado;
+          } catch {
+            return null;
+          }
+        })();
+        if (!atual?.on) return;
+        evento.preventDefault();
+        ir(router, atual.i + (tecla === "arrowright" ? 1 : -1), atual.base, Date.now());
+      } else if (tecla === " ") {
+        const atual = (() => {
+          try {
+            return JSON.parse(ler()) as Estado;
+          } catch {
+            return null;
+          }
+        })();
+        if (!atual?.on) return;
+        evento.preventDefault();
+        const pausado = Date.now() < atual.pausaAte;
+        gravar({ ...atual, pausaAte: pausado ? 0 : Date.now() + 60 * 60_000 });
+      }
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, [escala, router]);
+
+  useEffect(() => {
+    if (escala <= 1) {
+      delete document.documentElement.dataset.tvOcioso;
+      return;
+    }
+    let timer = 0;
+    const raiz = document.documentElement;
+    const mostrar = () => {
+      delete raiz.dataset.tvOcioso;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        raiz.dataset.tvOcioso = "1";
+      }, OCIOSO_MS);
+    };
+    mostrar();
+    window.addEventListener("pointermove", mostrar, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", mostrar);
+      window.clearTimeout(timer);
+      delete raiz.dataset.tvOcioso;
+    };
+  }, [escala]);
+
+  return null;
+}
+
+/**
+ * Páginas mais compridas que a tela (meteorologia, risco) rolam sozinhas, devagar e de ponta a ponta, no ritmo
+ * da cena, já que a TV não tem mouse. Para quando o painel é tocado.
+ */
+function AutoRolagem({ ativo, chave }: { ativo: boolean; chave: string }) {
+  useEffect(() => {
+    if (!ativo) return;
+    let quadro = 0;
+    let alvo: HTMLElement | null = null;
+    let posicao = 0;
+    let sentido = 1;
+    let espera = 0;
+    let ultimo = performance.now();
+    let proximaBusca = 0;
+    const buscar = () => {
+      let melhor: HTMLElement | null = null;
+      let maior = 40;
+      for (const el of document.querySelectorAll<HTMLElement>("#conteudo *")) {
+        if (el.scrollHeight - el.clientHeight <= maior) continue;
+        const estilo = getComputedStyle(el).overflowY;
+        if (estilo !== "auto" && estilo !== "scroll") continue;
+        maior = el.scrollHeight - el.clientHeight;
+        melhor = el;
+      }
+      if (melhor !== alvo) {
+        alvo = melhor;
+        posicao = melhor?.scrollTop ?? 0;
+      }
+    };
+    const passo = (agora: number) => {
+      const dt = Math.min(0.1, (agora - ultimo) / 1000);
+      ultimo = agora;
+      if (agora >= proximaBusca) {
+        buscar();
+        proximaBusca = agora + 2000;
+      }
+      if (alvo) {
+        const excesso = alvo.scrollHeight - alvo.clientHeight;
+        if (espera > 0) {
+          espera -= dt;
+        } else {
+          const restante = Math.max(8_000, (Number((JSON.parse(ler() || "{}") as Estado).ate) - Date.now()) * 0.8);
+          const velocidade = Math.min(160, Math.max(14, excesso / (restante / 1000)));
+          posicao += sentido * velocidade * dt;
+          if (posicao >= excesso) {
+            posicao = excesso;
+            sentido = -1;
+            espera = 3;
+          } else if (posicao <= 0) {
+            posicao = 0;
+            sentido = 1;
+            espera = 3;
+          }
+          alvo.scrollTop = posicao;
+        }
+      }
+      quadro = requestAnimationFrame(passo);
+    };
+    quadro = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(quadro);
+  }, [ativo, chave]);
+  return null;
+}
+
 /** Motor + barra de status. Fica no AppShell, que existe em todas as páginas, e retoma de onde parou ao trocar de página. */
 export function RodizioAutomatico() {
   const router = useRouter();
+  const caminho = usePathname();
   const estado = useEstado();
   const agora = useNow();
+  const escala = useEscalaTv();
 
   // Qualquer uso do painel pausa o rodízio; ele volta sozinho depois de 90 s parado.
   const ligado = estado !== null;
@@ -203,12 +346,15 @@ export function RodizioAutomatico() {
 
   if (!estado || agoraMs === 0) return null;
   const cena = CENAS[estado.i] ?? CENAS[0]!;
+  const rolar = !pausado && !cena.sala;
   const total = duracao(cena, estado.base);
   const restante = Math.max(0, estado.ate - agoraMs);
   const progresso = pausado ? 0 : Math.min(100, Math.max(0, ((total - restante) / total) * 100));
   const retoma = Math.max(0, Math.ceil((estado.pausaAte - agoraMs) / 1000));
 
   return (
+    <>
+    <AutoRolagem ativo={rolar} chave={`${caminho}:${estado.i}`} />
     <div
       data-rodizio-hud
       role="status"
@@ -220,7 +366,7 @@ export function RodizioAutomatico() {
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-[13px] font-black">{cena.rotulo}</p>
           <p className="truncate text-[11px] text-text-mute">
-            {pausado ? `Em pausa por uso do painel · retoma em ${retoma} s` : cena.detalhe}
+            {pausado ? (retoma > 600 ? "Pausado · espaço retoma" : `Em pausa por uso do painel · retoma em ${retoma} s`) : cena.detalhe}
             <span className="font-mono"> · {estado.i + 1}/{CENAS.length}</span>
           </p>
         </div>
@@ -254,6 +400,19 @@ export function RodizioAutomatico() {
         </button>
         <button
           type="button"
+          aria-label={`Modo TV: ${escala === 1 ? "desligado" : `×${escala}`}. Alterar (tecla T)`}
+          title="Modo TV (tecla T) · R liga/para · ← → trocam a cena · espaço pausa"
+          onClick={() => definirEscalaTv(proximaEscalaTv(escala))}
+          className={cn(
+            "inline-flex min-h-9 items-center gap-1 rounded-lg border px-2 text-[12px] font-bold",
+            escala > 1 ? "border-brand bg-brand text-white" : "border-border bg-bg/40",
+          )}
+        >
+          <Tv className="size-4" />
+          {escala === 1 ? "TV" : `×${escala}`}
+        </button>
+        <button
+          type="button"
           aria-label="Parar rodízio"
           onClick={() => gravar(null)}
           className="grid size-9 place-items-center rounded-lg border border-red-600/50 bg-red-500/10 text-red-700 dark:text-red-300"
@@ -265,5 +424,6 @@ export function RodizioAutomatico() {
         <div className="h-full bg-sky-600 transition-[width] duration-1000 ease-linear" style={{ width: `${progresso}%` }} />
       </div>
     </div>
+    </>
   );
 }

@@ -1263,6 +1263,16 @@ export function AlertsWorkbench() {
     air,
   });
 
+  const observacaoChuva = useMemo(() => {
+    if (!rain) return null;
+    const linhas = Object.values(rain.byId)
+      .filter((m) => (m.mm24h ?? 0) > 0)
+      .sort((a, b) => (b.mm24h ?? 0) - (a.mm24h ?? 0))
+      .slice(0, 5)
+      .map((m) => ({ nome: m.nome, valor: `${(m.mm24h ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mm` }));
+    return linhas.length ? { titulo: "Maiores chuvas em 24 h", linhas } : null;
+  }, [rain]);
+
   const plantaoCounts = useMemo(
     () =>
       countPlantao(
@@ -2404,6 +2414,7 @@ export function AlertsWorkbench() {
                   selecionado={selected}
                   tipoAtivo={tipo}
                   resumo={sala.resumo}
+                  observacao={observacaoChuva}
                   onSelecionar={(nome, tipoAlvo) =>
                     setQuery({
                       municipio: nome,

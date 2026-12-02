@@ -39,7 +39,10 @@ export function fatorTela() {
 function aplicar(escala: number) {
   const raiz = document.documentElement;
   // Painéis pequenos (legenda, faixa de níveis) usam a escala já corrigida pelo tamanho da tela.
-  raiz.style.setProperty("--tv-zoom", String(Math.round(escala * fatorTela() * 100) / 100));
+  const efetiva = escala * fatorTela();
+  raiz.style.setProperty("--tv-zoom", String(Math.round(efetiva * 100) / 100));
+  // Páginas inteiras (boletim, meteorologia, risco) são mais densas: a ampliação delas tem teto.
+  raiz.style.setProperty("--tv-pagina-zoom", String(Math.round(Math.min(efetiva, 1.35) * 100) / 100));
   if (escala > 1) raiz.dataset.tv = "1";
   else delete raiz.dataset.tv;
 }
