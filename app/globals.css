@@ -951,3 +951,12 @@ html.page-hidden .zona-raio-fill {
 html[data-tv="1"] .tv-zoom {
   zoom: var(--tv-zoom, 1);
 }
+
+/* Ficha no modo TV: colunas escolhidas pelo ajuste automático (TvFicha), sem rolagem. */
+html[data-tv="1"] [data-tv-fit="1"] > section {
+  column-count: var(--tv-cols, 1);
+  column-gap: 0.9rem;
+}
+html[data-tv="1"] [data-tv-fit="1"] > section > * {
+  break-inside: avoid;
+}

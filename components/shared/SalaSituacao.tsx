@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, CloudRain, Play, Square, Tv, TriangleAlert } from "lucide-react";
 import { fetchJson } from "@/lib/client";
@@ -104,6 +104,7 @@ export function SalaSituacao({
   const [aberto, setAberto] = useState(true);
   const [aba, setAba] = useState<"atencao" | "previsao">("atencao");
   const router = useRouter();
+  const asideRef = useRef<HTMLElement>(null);
   const estadoRodizio = useRodizioEstado();
   const escalaTv = useEscalaTv();
   const rodizio = estadoRodizio !== null;
@@ -218,10 +219,36 @@ export function SalaSituacao({
   );
 
   const visiveis = itens.slice(0, MAX_ITENS);
+
+  // Modo TV: a lista não rola. Esconde, do fim para o começo, os municípios que não cabem na altura da tela
+  // (o rodízio continua passando por todos) e informa quantos ficaram de fora.
+  useLayoutEffect(() => {
+    const raiz = asideRef.current;
+    if (!raiz) return;
+    const ajustar = () => {
+      const linhas = [...raiz.querySelectorAll<HTMLElement>("[data-sala-item]")];
+      const aviso = raiz.querySelector<HTMLElement>("[data-sala-resto]");
+      for (const linha of linhas) linha.hidden = false;
+      if (aviso) aviso.hidden = true;
+      if (escalaTv === 1) return;
+      const limite = window.innerHeight - 12;
+      let escondidas = 0;
+      while (raiz.getBoundingClientRect().bottom > limite && escondidas < linhas.length - 1) {
+        escondidas += 1;
+        linhas[linhas.length - escondidas]!.hidden = true;
+        if (aviso) aviso.hidden = false;
+      }
+      if (aviso) aviso.textContent = escondidas ? `+ ${escondidas + (itens.length - linhas.length)} no rodízio e no mapa` : "";
+    };
+    ajustar();
+    window.addEventListener("resize", ajustar);
+    return () => window.removeEventListener("resize", ajustar);
+  });
   const nowTs = now || 0;
 
   return (
     <aside
+      ref={asideRef}
       aria-label={`Sala de situação — ${titulo}`}
       className={cn(
         "tv-zoom pointer-events-auto flex w-[min(19rem,calc(100%-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-panel/95 shadow-[var(--shadow-card)] backdrop-blur-sm",
@@ -301,7 +328,7 @@ export function SalaSituacao({
             ))}
           </div>
 
-          <div className="min-h-0 overflow-y-auto p-1.5" style={{ maxHeight: `min(calc(46dvh / ${escalaTv}), 26rem)` }}>
+          <div className={cn("min-h-0 p-1.5", escalaTv === 1 && "overflow-y-auto")} style={escalaTv === 1 ? { maxHeight: "min(46dvh, 26rem)" } : undefined}>
             {aba === "atencao" ? (
               visiveis.length || resumo?.some((r) => r.total) ? (
                 <>
@@ -328,7 +355,7 @@ export function SalaSituacao({
                 ) : null}
                 <ol className="grid gap-0.5">
                   {visiveis.map((item, indice) => (
-                    <li key={item.id}>
+                    <li key={item.id} data-sala-item>
                       <button
                         type="button"
                         aria-pressed={selecionado === item.nome}
@@ -373,6 +400,7 @@ export function SalaSituacao({
                       </button>
                     </li>
                   ))}
+                  <li data-sala-resto hidden className="px-1.5 pt-1 text-[12px] font-bold text-text-mute" />
                   {itens.length > visiveis.length ? (
                     <li className="px-1.5 pt-1 text-[11px] text-text-mute">+ {itens.length - visiveis.length} fora da lista (use os filtros do mapa).</li>
                   ) : null}
