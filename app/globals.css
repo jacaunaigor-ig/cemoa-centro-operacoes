@@ -946,3 +946,8 @@ html.page-hidden .zona-raio-fill {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Modo TV: painéis flutuantes ampliados para leitura à distância (escala em --tv-zoom). */
+html[data-tv="1"] .tv-zoom {
+  zoom: var(--tv-zoom, 1);
+}
