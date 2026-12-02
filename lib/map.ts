@@ -55,6 +55,32 @@ export function panToIfNeeded(map: LeafletMap, lat: number, lng: number) {
   }
 }
 
+/**
+ * Modo TV: leva o ponto ao centro da faixa de mapa que sobra entre a Sala (esquerda) e a ficha (direita).
+ * Devolve false fora do modo TV, para o chamador manter o comportamento normal.
+ */
+export function centralizarNaFaixaLivre(map: LeafletMap, lat: number, lng: number): boolean {
+  try {
+    if (document.documentElement.dataset.tv !== "1") return false;
+    const caixa = map.getContainer().getBoundingClientRect();
+    const sala = document.querySelector("aside[aria-label^='Sala de situação']")?.getBoundingClientRect();
+    const ficha = document.querySelector("[data-tv-ficha]")?.getBoundingClientRect();
+    const esquerda = Math.max(caixa.left, sala ? sala.right : caixa.left);
+    const direita = Math.min(caixa.right, ficha ? ficha.left : caixa.right);
+    if (direita - esquerda < 160) return false;
+    const alvoX = (esquerda + direita) / 2 - caixa.left;
+    const alvoY = caixa.height / 2;
+    const ponto = map.latLngToContainerPoint([lat, lng]);
+    const dx = ponto.x - alvoX;
+    const dy = ponto.y - alvoY;
+    if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return true;
+    map.panBy([dx, dy], { animate: true, duration: 0.5 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Debounced resize → invalidateSize, refit Amazonas only on large layout jumps. */
 export function observeAmazonasResize(host: HTMLElement, map: LeafletMap): () => void {
   let timer = 0;

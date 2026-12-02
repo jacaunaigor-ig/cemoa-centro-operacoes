@@ -20,6 +20,7 @@ export function MapChromeBar({
     >
       {status && !mapFocus ? status : null}
       <div
+        data-mapa-barra={mapFocus ? "" : undefined}
         className={cn(
           "flex max-w-full flex-wrap items-center gap-2",
           mapFocus

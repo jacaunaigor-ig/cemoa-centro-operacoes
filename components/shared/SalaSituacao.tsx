@@ -8,7 +8,7 @@ import { useNow } from "@/lib/client-hooks";
 import { STATIC_DEPLOY } from "@/lib/site";
 import type { PrevisaoLote, PrevisaoPonto } from "@/lib/open-meteo";
 import { cn } from "@/lib/utils";
-import { proximaEscalaTv, definirEscalaTv, useEscalaTv } from "@/lib/modo-tv";
+import { definirEscalaTv, fatorTela, proximaEscalaTv, useEscalaTv } from "@/lib/modo-tv";
 import {
   CENAS,
   avancarRodizio,
@@ -220,6 +220,28 @@ export function SalaSituacao({
 
   const visiveis = itens.slice(0, MAX_ITENS);
 
+  // Modo TV: a Sala usa no máximo ~27% da largura (o resto é mapa e ficha) e a ampliação acompanha a tela.
+  useLayoutEffect(() => {
+    const raiz = asideRef.current;
+    if (!raiz) return;
+    const aplicar = () => {
+      if (escalaTv === 1) {
+        raiz.style.removeProperty("zoom");
+        raiz.style.removeProperty("width");
+        return;
+      }
+      const larguraRem = 22;
+      const pai = raiz.offsetParent as HTMLElement | null;
+      const larguraPai = pai?.clientWidth ?? window.innerWidth;
+      const zoom = Math.max(0.8, Math.min(escalaTv * fatorTela(), (larguraPai * 0.27) / (larguraRem * 16)));
+      raiz.style.zoom = String(Math.round(zoom * 100) / 100);
+      raiz.style.width = `${larguraRem}rem`;
+    };
+    aplicar();
+    window.addEventListener("resize", aplicar);
+    return () => window.removeEventListener("resize", aplicar);
+  }, [escalaTv]);
+
   // Modo TV: a lista não rola. Esconde, do fim para o começo, os municípios que não cabem na altura da tela
   // (o rodízio continua passando por todos) e informa quantos ficaram de fora.
   useLayoutEffect(() => {
@@ -254,7 +276,6 @@ export function SalaSituacao({
         "tv-zoom pointer-events-auto flex w-[min(19rem,calc(100%-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-panel/95 shadow-[var(--shadow-card)] backdrop-blur-sm",
         className,
       )}
-      style={escalaTv > 1 ? { width: "min(23rem, calc((100vw - 1rem) / var(--tv-zoom, 1)))" } : undefined}
     >
       <div className="flex items-center gap-2 border-b border-border px-2.5 py-1.5">
         <div className="min-w-0 flex-1">

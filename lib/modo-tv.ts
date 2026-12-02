@@ -30,20 +30,30 @@ export function definirEscalaTv(escala: EscalaTv) {
   for (const ouvinte of ouvintes) ouvinte();
 }
 
+/** TVs maiores (4K) ampliam sozinhas; telas pequenas encolhem um pouco. Base: 1920 px de largura. */
+export function fatorTela() {
+  if (typeof window === "undefined") return 1;
+  return Math.min(2, Math.max(0.75, window.innerWidth / 1920));
+}
+
 function aplicar(escala: number) {
   const raiz = document.documentElement;
-  raiz.style.setProperty("--tv-zoom", String(escala));
+  // Painéis pequenos (legenda, faixa de níveis) usam a escala já corrigida pelo tamanho da tela.
+  raiz.style.setProperty("--tv-zoom", String(Math.round(escala * fatorTela() * 100) / 100));
   if (escala > 1) raiz.dataset.tv = "1";
   else delete raiz.dataset.tv;
 }
 
 function assinar(cb: () => void) {
   aplicar(Number(ler()) || 1);
+  const aoRedimensionar = () => aplicar(Number(ler()) || 1);
   ouvintes.add(cb);
   window.addEventListener("storage", cb);
+  window.addEventListener("resize", aoRedimensionar);
   return () => {
     ouvintes.delete(cb);
     window.removeEventListener("storage", cb);
+    window.removeEventListener("resize", aoRedimensionar);
   };
 }
 
