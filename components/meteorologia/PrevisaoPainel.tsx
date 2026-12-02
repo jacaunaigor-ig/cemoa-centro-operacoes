@@ -6,6 +6,10 @@ import { CloudRain, CloudSun, Droplets, FileText, Gauge, Siren, ThermometerSun }
 import { BoletimDia } from "@/components/meteorologia/BoletimDia";
 import { CemoaMeteograma } from "@/components/meteorologia/CemoaMeteograma";
 import { PrevisaoMap } from "@/components/meteorologia/PrevisaoMap";
+import { MapChromeBar } from "@/components/shared/MapChromeBar";
+import { MapFocusButton } from "@/components/shared/MapFocusButton";
+import { SalaSituacao, type SalaItem } from "@/components/shared/SalaSituacao";
+import { TvFicha } from "@/components/alerts/TvFicha";
 import { fetchJson } from "@/lib/client";
 import { startVisiblePoll } from "@/lib/client-hooks";
 import {
@@ -46,7 +50,7 @@ const ICONE_METRICA = {
 } as const;
 
 export function PrevisaoPainel() {
-  const { isMobile } = useOpsMode();
+  const { isMobile, mapFocus } = useOpsMode();
   const [lote, setLote] = useState<PrevisaoLote | null>(null);
   const [chuva, setChuva] = useState<RainfallPayload | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -205,6 +209,96 @@ export function PrevisaoPainel() {
     };
   }, [modelos.length, pontos]);
 
+  // Sala de situação: mapa em tela cheia, painel dos municípios com chuva relevante e ficha do município.
+  if (mapFocus && !isMobile && !STATIC_DEPLOY) {
+    const itensSala: SalaItem[] = pontos
+      .filter((ponto) => (ponto.precip24hMm ?? 0) >= 10 || nomesEmissao.has(ponto.nome))
+      .sort((a, b) => (b.chuvaP90 ?? b.precip24hMm ?? 0) - (a.chuvaP90 ?? a.precip24hMm ?? 0) || a.nome.localeCompare(b.nome, "pt-BR"))
+      .map((ponto) => {
+        const sinal = indicativoChuva(ponto);
+        return {
+          id: ponto.id,
+          nome: ponto.nome,
+          rotulo: sinal ? RISK_LABELS[sinal.nivel] : "Chuva",
+          cor: sinal ? RISK_COLORS[sinal.nivel] : "#3b82d6",
+          detalhe: `${formatMmShort(ponto.precip24hMm)} mm · até ${formatMmShort(ponto.chuvaP90)} mm`,
+        };
+      });
+    return (
+      <section className="relative flex min-h-0 w-full min-w-0 flex-1">
+        {pontos.length ? (
+          <PrevisaoMap
+            pontos={pontos}
+            metrica={metrica}
+            camada={camada}
+            selected={selected}
+            onSelect={setSelected}
+            className="absolute! inset-0 h-full! min-h-0! rounded-none! border-0!"
+          />
+        ) : (
+          <div className="grid flex-1 place-items-center px-6 text-center text-sm text-text-mute">
+            {erro ?? "Lendo a rodada dos 62 municípios…"}
+          </div>
+        )}
+        <MapChromeBar
+          mapFocus
+          status={
+            <span className="font-semibold text-text">
+              Previsão CEMOA · {diaAtual ? dataPainel(diaAtual) : "—"}
+              {lote?.ciclo ? ` · rodada ${lote.ciclo}` : ""}
+            </span>
+          }
+        >
+          <div className="flex gap-1" role="tablist" aria-label="Dia da rodada">
+            {dias.map((dia, index) => (
+              <button
+                key={dia.data}
+                type="button"
+                role="tab"
+                aria-selected={offset === index}
+                onClick={() => setOffset(index)}
+                className={cn(
+                  "min-h-8 rounded-lg border px-2 text-[11px] font-bold",
+                  offset === index ? "border-sky-600 bg-sky-700 text-white" : "border-border bg-bg/40",
+                )}
+              >
+                {dia.data === lote?.diaOperacional && lote?.vigente !== false ? "Hoje" : dia.rotulo}
+              </button>
+            ))}
+          </div>
+          <MapFocusButton />
+        </MapChromeBar>
+        <SalaSituacao
+          className="absolute top-2 left-2 z-[1100]"
+          titulo="Previsão CEMOA"
+          atualizadoEm={null}
+          selecionado={selected}
+          onSelecionar={(nome) => setSelected(nome)}
+          vazio={lote?.vigente === false ? "Rodada vencida: rode o ECMWF e o ICON." : "Nenhum município com chuva relevante prevista."}
+          itens={itensSala}
+        />
+        {foco ? (
+          <TvFicha className="pointer-events-auto absolute top-14 right-2 bottom-2 z-[1200] flex min-h-0 w-[min(calc(100%-1rem),28rem)] flex-col">
+            <section className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-border bg-panel p-3 shadow-[var(--shadow-card)] backdrop-blur-md">
+              <Foco
+                key={foco.nome}
+                ponto={foco}
+                chuva={chuva}
+                dia={diaAtual}
+                fonte={fonte}
+                onFonte={setFonte}
+                onFechar={() => setSelected(null)}
+                onDia={setOffset}
+                onMetrica={setMetrica}
+                rotuloFechar="Fechar"
+              />
+            </section>
+          </TvFicha>
+        ) : null}
+      </section>
+    );
+  }
+
   return (
     <section className={cn("grid gap-2", isMobile && "flex min-h-0 w-full min-w-0 flex-1 flex-col gap-1.5 overflow-hidden")}>
       <header className={cn("grid gap-2 rounded-2xl border border-border bg-panel px-3 py-2 shadow-[var(--shadow-card)]", isMobile && "min-w-0 shrink-0 gap-1.5 py-1.5")}>
@@ -242,6 +336,7 @@ export function PrevisaoPainel() {
               </p>
             ) : null}
           </div>
+          {isMobile || STATIC_DEPLOY ? null : <MapFocusButton />}
           {STATIC_DEPLOY ? null : (
             <button
               type="button"
