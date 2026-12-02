@@ -86,6 +86,7 @@ import { estacaoDoMunicipio, matchMunicipioGeo, nomesNaCalha, parseSharedBacia, 
 import { formatAmazonDateTime, cn } from "@/lib/utils";
 import { MapLegendCard } from "@/components/shared/MapLegendCard";
 import { SalaSituacao } from "@/components/shared/SalaSituacao";
+import { TvFicha } from "@/components/alerts/TvFicha";
 import { useSalaMultirisco } from "@/components/alerts/useRiscosGerais";
 import { SituationStrip } from "@/components/shared/SituationStrip";
 import { useDebouncedValue, startVisiblePoll } from "@/lib/client-hooks";
@@ -2669,9 +2670,10 @@ export function AlertsWorkbench() {
                 </p>
               ) : null}
               {selectedRow && !paintArmed && !drawMode && !eraseMode ? (
-                  <div
+                  <TvFicha
+                    ajustar={!isMobile && !zonaAtiva}
                     className={cn(
-                      "tv-zoom pointer-events-auto absolute z-[1200] flex min-h-0 flex-col",
+                      "pointer-events-auto absolute z-[1200] flex min-h-0 flex-col",
                       isMobile
                         ? zonaAtiva || bairroFicha
                           ? "inset-x-1.5 top-10 max-h-24"
@@ -2703,7 +2705,7 @@ export function AlertsWorkbench() {
                     auditoria={admin}
                     onClose={() => setQuery({ municipio: null })}
                   />
-                </div>
+                </TvFicha>
               ) : null}
               {mapFocus && tipo !== "INCENDIO" && tipo !== "ALAGAMENTO" && !((tipo === "MOVIMENTO" || tipo === "EROSAO") && showSetores) && !(tipo === "CHUVA" && avisoInmet) && semLeitura <= 0 ? null : (
               <MapLegendCard
