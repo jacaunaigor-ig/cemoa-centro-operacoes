@@ -79,12 +79,14 @@ export function MeteorologiaWorkbench() {
   const [painel, setPainel] = useState<Painel>(
     painelDaUrl === "chuva" || painelDaUrl === "temperatura" || painelDaUrl === "radar" ? painelDaUrl : "previsao",
   );
+  const [tempVista, setTempVista] = useState<"previsao" | "agora">("previsao");
   // O rodízio automático troca o painel pela URL (?painel=...) sem remontar a página.
   const [urlAnterior, setUrlAnterior] = useState(painelDaUrl);
   if (urlAnterior !== painelDaUrl) {
     setUrlAnterior(painelDaUrl);
     if (painelDaUrl === "chuva" || painelDaUrl === "temperatura" || painelDaUrl === "radar" || painelDaUrl === "previsao") {
       setPainel(painelDaUrl);
+      if (painelDaUrl === "temperatura") setTempVista("previsao");
     }
   }
   const [temp, setTemp] = useState<TemperaturaPayload | null>(null);
@@ -92,7 +94,6 @@ export function MeteorologiaWorkbench() {
   const [exportando, setExportando] = useState<"mm1h" | "mm24h" | null>(null);
   const [buscaChuva, setBuscaChuva] = useState("");
   const [estacaoTemp, setEstacaoTemp] = useState<string | null>(null);
-  const [tempVista, setTempVista] = useState<"previsao" | "agora">("previsao");
   const [avisoAberto, setAvisoAberto] = useState(false);
   const sala = mapFocus && !isMobile && (painel === "previsao" || (painel === "temperatura" && tempVista === "previsao"));
 

@@ -20,6 +20,7 @@ export const CENAS: readonly Cena[] = [
   { href: "/meteorologia?painel=previsao", rotulo: "Meteorologia · Previsão CEMOA", detalhe: "ECMWF + ICON, sete dias", peso: 1.1 },
   { href: "/meteorologia?painel=radar", rotulo: "Meteorologia · Radar Manaus", detalhe: "Quadros do radar e pluviômetros", peso: 0.8 },
   { href: "/meteorologia?painel=chuva", rotulo: "Meteorologia · Chuva observada", detalhe: "Acumulados medidos agora", peso: 0.9 },
+  { href: "/meteorologia?painel=temperatura", rotulo: "Meteorologia · Temperatura", detalhe: "Máximas previstas e possível onda de calor", peso: 0.9 },
   { href: "/risco", rotulo: "Gestão de risco", detalhe: "Áreas de risco e logística", peso: 1.1 },
 ];
 
