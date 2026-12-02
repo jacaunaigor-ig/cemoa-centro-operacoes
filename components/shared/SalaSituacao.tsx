@@ -157,7 +157,7 @@ export function SalaSituacao({
     onSelecionarRef.current = onSelecionar;
   });
 
-  const [passoRodizio, setPassoRodizio] = useState<{ atual: number; total: number } | null>(null);
+  const [passoRodizio, setPassoRodizio] = useState<{ atual: number; total: number; inicio: number } | null>(null);
   const pausadoRef = useRef<() => boolean>(() => false);
   useEffect(() => {
     pausadoRef.current = () => Boolean(estadoRodizio && Date.now() < estadoRodizio.pausaAte);
@@ -181,7 +181,7 @@ export function SalaSituacao({
       }
       const cena = cenasRef.current[passo]!;
       passo += 1;
-      setPassoRodizio({ atual: passo, total });
+      setPassoRodizio({ atual: passo, total, inicio: Date.now() });
       onSelecionarRef.current(cena.nome, cena.tipo);
     };
     abrir();
@@ -302,6 +302,15 @@ export function SalaSituacao({
           {aberto ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
         </button>
       </div>
+
+      {rodizio && emSala && passoRodizio && nowTs ? (
+        <div className="h-1 bg-border/60" role="progressbar" aria-label="Tempo até a próxima ficha" aria-valuemin={0} aria-valuemax={100}>
+          <div
+            className="h-full bg-brand transition-[width] duration-1000 ease-linear"
+            style={{ width: `${Math.min(100, Math.max(0, ((nowTs - passoRodizio.inicio) / (Math.max(10, baseRodizio) * 1000)) * 100))}%` }}
+          />
+        </div>
+      ) : null}
 
       {aberto ? (
         <>

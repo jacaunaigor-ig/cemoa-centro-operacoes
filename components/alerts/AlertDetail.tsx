@@ -17,6 +17,8 @@ import { ClassificacaoHistorico } from "@/components/alerts/ClassificacaoHistori
 import { FichaTerritorio } from "@/components/shared/FichaTerritorio";
 import { ClassificacaoTrail } from "@/components/alerts/ClassificacaoTrail";
 import { useWeatherForecast, WeatherForecastPanel } from "@/components/alerts/WeatherForecastPanel";
+import { FichaTvRisco } from "@/components/alerts/FichaTvRisco";
+import { useEscalaTv } from "@/lib/modo-tv";
 
 export function AlertDetail({
   municipioId,
@@ -58,6 +60,7 @@ export function AlertDetail({
   onClose: () => void;
 }) {
   const { isMobile } = useOpsMode();
+  const escalaTv = useEscalaTv();
   const weather = useWeatherForecast(municipioId);
   const calha = hydro?.calha ?? null;
   const briefing = buildAlertBriefing({
@@ -79,6 +82,29 @@ export function AlertDetail({
     expiresAt: alert?.expiresAt ?? expiresAt,
     tempC: weather.data?.station?.tempNow ?? null,
   });
+
+  // Modo TV: só o que decide o risco em foco; o card completo segue no modo normal.
+  if (overlay && !isMobile && escalaTv > 1) {
+    return (
+      <FichaTvRisco
+        municipioId={municipioId}
+        nome={nome}
+        bacia={bacia}
+        risco={risco}
+        fonte={fonte}
+        classifiedBy={classifiedBy}
+        expiresAt={alert?.expiresAt ?? expiresAt}
+        hydro={hydro}
+        rain={rain}
+        air={air}
+        productLabel={productLabel}
+        tipo={tipo}
+        headline={briefing.headline}
+        riscos={briefing.risks}
+        onClose={onClose}
+      />
+    );
+  }
 
   return (
     <section
