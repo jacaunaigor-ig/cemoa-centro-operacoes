@@ -7,6 +7,7 @@ import { fetchJson } from "@/lib/client";
 import { useNow } from "@/lib/client-hooks";
 import { STATIC_DEPLOY } from "@/lib/site";
 import type { PrevisaoLote, PrevisaoPonto } from "@/lib/open-meteo";
+import { rainHeatColor } from "@/lib/rainfall-display";
 import { cn } from "@/lib/utils";
 import { definirEscalaTv, fatorTela, proximaEscalaTv, useEscalaTv } from "@/lib/modo-tv";
 import {
@@ -91,6 +92,7 @@ export function SalaSituacao({
   observacao,
   atualizadoEm,
   vazio = "Nenhum município em atenção.",
+  semPrevisao = false,
   className,
 }: {
   titulo: string;
@@ -103,11 +105,14 @@ export function SalaSituacao({
   observacao?: SalaObservacao | null;
   atualizadoEm?: number | null;
   vazio?: string;
+  /** Esconde a aba "Previsão CEMOA" (a própria tela já é a previsão). */
+  semPrevisao?: boolean;
   className?: string;
 }) {
   const now = useNow();
   const [aberto, setAberto] = useState(true);
-  const [aba, setAba] = useState<"atencao" | "previsao">("atencao");
+  const [abaEscolhida, setAba] = useState<"atencao" | "previsao">("atencao");
+  const aba = semPrevisao ? "atencao" : abaEscolhida;
   const router = useRouter();
   const asideRef = useRef<HTMLElement>(null);
   const estadoRodizio = useRodizioEstado();
@@ -214,7 +219,7 @@ export function SalaSituacao({
     return lote.municipios
       .map((ponto) => ({ ponto, dia: ponto.dias?.[indiceHoje] }))
       .filter((item): item is { ponto: PrevisaoPonto; dia: NonNullable<typeof item.dia> } => Boolean(item.dia))
-      .sort((a, b) => b.dia.chuvaP90 - a.dia.chuvaP90 || b.dia.prob - a.dia.prob)
+      .sort((a, b) => b.dia.chuvaP50 - a.dia.chuvaP50 || b.dia.chuvaP90 - a.dia.chuvaP90)
       .slice(0, MAX_PREVISAO);
   }, [lote, vigente, indiceHoje]);
 
@@ -344,7 +349,7 @@ export function SalaSituacao({
             {(
               [
                 ["atencao", `Em atenção · ${itens.length}`],
-                ["previsao", "Previsão CEMOA"],
+                ...(semPrevisao ? [] : [["previsao", "Previsão CEMOA"] as const]),
               ] as const
             ).map(([id, rotulo]) => (
               <button
@@ -499,7 +504,7 @@ export function SalaSituacao({
                   </div>
                 ) : null}
                 <p className="flex items-center gap-1 px-0.5 text-[11px] font-bold tracking-wide text-text-mute uppercase">
-                  <CloudRain className="size-3" /> Maior chuva prevista hoje
+                  <CloudRain className="size-3" /> Chuva mais provável hoje
                 </p>
                 <ol className="grid gap-0.5">
                   {previsaoHoje.map(({ ponto, dia }) => (
@@ -513,8 +518,10 @@ export function SalaSituacao({
                           selecionado === ponto.nome && "bg-hover ring-1 ring-border-strong",
                         )}
                       >
+                        <span className="h-5 w-1.5 shrink-0 rounded-full" style={{ background: rainHeatColor(dia.chuvaP50) }} />
                         <span className="min-w-0 flex-1 truncate text-[13px] font-bold">{ponto.nome}</span>
-                        <span className="font-mono text-[12px] tabular-nums">{mm(dia.chuvaP90)} mm</span>
+                        <span className="font-mono text-[12px] font-bold tabular-nums">{mm(dia.chuvaP50)} mm</span>
+                        <span className="font-mono text-[11px] text-text-mute tabular-nums">até {mm(dia.chuvaP90)}</span>
                         <span className="w-9 text-right font-mono text-[11px] text-text-mute tabular-nums">{dia.prob}%</span>
                       </button>
                     </li>
