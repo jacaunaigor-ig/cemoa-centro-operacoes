@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { CloudRain, CloudSun, Droplets, FileText, Gauge, Siren, ThermometerSun } from "lucide-react";
+import Link from "next/link";
+import { CloudRain, CloudSun, Droplets, FileText, Flame, Gauge, Siren, ThermometerSun } from "lucide-react";
 import { BoletimDia } from "@/components/meteorologia/BoletimDia";
 import { CemoaMeteograma } from "@/components/meteorologia/CemoaMeteograma";
 import { PrevisaoMap } from "@/components/meteorologia/PrevisaoMap";
@@ -34,6 +35,7 @@ import {
   type PrevisaoPonto,
 } from "@/lib/open-meteo";
 import { formatMm, formatMmShort, rainHeatColor } from "@/lib/rainfall-display";
+import { municipiosEmCalor } from "@/lib/onda-calor";
 import { RISK_COLORS, RISK_LABELS } from "@/lib/risk";
 import { useOpsMode } from "@/components/shared/OpsMode";
 import { STATIC_DEPLOY } from "@/lib/site";
@@ -163,6 +165,7 @@ export function PrevisaoPainel() {
     });
   }, [diaAtual, lote?.ciclo, lote?.modelo, lote?.diaOperacional, chuva, pontosConsenso]);
 
+  const candidatosCalor = useMemo(() => municipiosEmCalor(lote?.municipios ?? []).filter((item) => item.candidato), [lote]);
   const fila = useMemo(() => filaEmissao(boletim?.destaques ?? []), [boletim]);
   const nomesEmissao = useMemo(() => new Set((boletim?.destaques ?? []).map((item) => item.nome)), [boletim]);
 
@@ -514,6 +517,21 @@ export function PrevisaoPainel() {
           }}
         />
       </div>
+
+      {candidatosCalor.length && !isMobile ? (
+        <Link
+          href="/meteorologia?painel=temperatura"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-red-500/50 bg-red-500/10 px-3 py-2 text-[12px] hover:bg-red-500/15"
+        >
+          <Flame className="size-4 shrink-0 text-red-600" />
+          <strong>Possível onda de calor em {candidatosCalor.length} {candidatosCalor.length === 1 ? "município" : "municípios"}</strong>
+          <span className="min-w-0 flex-1 truncate text-text-mute">
+            {candidatosCalor.slice(0, 6).map((item) => item.nome).join(", ")}
+            {candidatosCalor.length > 6 ? "…" : ""}
+          </span>
+          <span className="font-bold text-red-700 dark:text-red-300">Ver na aba Temperatura →</span>
+        </Link>
+      ) : null}
 
       {STATIC_DEPLOY ? (
         <p className="rounded-xl border border-border bg-panel p-4 text-sm text-text-mute">

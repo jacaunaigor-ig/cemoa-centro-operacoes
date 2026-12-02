@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CloudSun, Droplets, ImageDown, Radar, RefreshCw, Thermometer } from "lucide-react";
+import { CloudSun, Droplets, ImageDown, Radar, RefreshCw, Thermometer, TriangleAlert } from "lucide-react";
 import { PrevisaoPainel } from "@/components/meteorologia/PrevisaoPainel";
+import { TemperaturaPrevisao } from "@/components/meteorologia/TemperaturaPrevisao";
 import { RadarManaus } from "@/components/meteorologia/RadarManaus";
 import { TemperaturaMap } from "@/components/meteorologia/TemperaturaMap";
 import { corTemperatura, type TemperaturaPayload } from "@/lib/inmet-temperatura";
@@ -91,7 +92,9 @@ export function MeteorologiaWorkbench() {
   const [exportando, setExportando] = useState<"mm1h" | "mm24h" | null>(null);
   const [buscaChuva, setBuscaChuva] = useState("");
   const [estacaoTemp, setEstacaoTemp] = useState<string | null>(null);
-  const sala = mapFocus && !isMobile && painel === "previsao";
+  const [tempVista, setTempVista] = useState<"previsao" | "agora">("previsao");
+  const [avisoAberto, setAvisoAberto] = useState(false);
+  const sala = mapFocus && !isMobile && (painel === "previsao" || (painel === "temperatura" && tempVista === "previsao"));
 
   const loadGoes = useCallback(async (refresh = false) => {
     if (STATIC_DEPLOY) return;
@@ -287,7 +290,21 @@ export function MeteorologiaWorkbench() {
       rainAt={rain?.generatedAt}
     >
       <div className={cn("flex min-h-0 w-full min-w-0 flex-1 flex-col gap-1.5 p-2", sala && "gap-0 overflow-hidden p-0", isMobile && painel === "previsao" ? "overflow-hidden" : "overflow-y-auto")}>
-        {isMobile || sala ? null : <MeteoAvisoDutyCard />}
+        {isMobile || sala ? null : (
+          <div className="shrink-0">
+            <button
+              type="button"
+              aria-expanded={avisoAberto}
+              onClick={() => setAvisoAberto((valor) => !valor)}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-panel px-2.5 text-[12px] font-bold text-text-dim hover:bg-hover"
+            >
+              <TriangleAlert className="size-3.5" />
+              Aviso meteorológico
+              <span className="text-text-mute">{avisoAberto ? "▴ ocultar" : "▾ mostrar"}</span>
+            </button>
+            {avisoAberto ? <div className="mt-1.5"><MeteoAvisoDutyCard /></div> : null}
+          </div>
+        )}
 
         <div className={cn("flex min-w-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-1", sala && "px-2 py-1.5")}>
           {isMobile || sala ? null : <h2 className="text-base font-black tracking-tight">Meteorologia</h2>}
@@ -300,7 +317,7 @@ export function MeteorologiaWorkbench() {
               ["previsao", "Previsão CEMOA", <CloudSun key="p" className="size-4" />],
               ["radar", "Radar Manaus", <Radar key="r" className="size-4" />],
               ["chuva", "Chuva observada", <Droplets key="c" className="size-4" />],
-              ["temperatura", "Temperatura agora", <Thermometer key="t" className="size-4" />],
+              ["temperatura", "Temperatura", <Thermometer key="t" className="size-4" />],
             ] as const).map(([id, label, icone]) => (
               <button
                 key={id}
@@ -551,12 +568,32 @@ export function MeteorologiaWorkbench() {
         </div>
 
         {painel === "previsao" ? <PrevisaoPainel /> : null}
+        {painel === "temperatura" && !STATIC_DEPLOY ? (
+          <div className={cn("flex shrink-0 gap-1 rounded-xl border border-border bg-hover p-1", !isMobile && "w-fit", sala && "mx-2")} role="tablist" aria-label="Vista da temperatura">
+            {([
+              ["previsao", "Previsão CEMOA"],
+              ["agora", "Agora · INMET"],
+            ] as const).map(([id, rotulo]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tempVista === id}
+                onClick={() => setTempVista(id)}
+                className={cn("min-h-8 rounded-lg px-3 text-[12px] font-bold", tempVista === id ? "bg-orange-600 text-white shadow-sm" : "text-text-dim hover:bg-panel hover:text-text")}
+              >
+                {rotulo}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {painel === "temperatura" && tempVista === "previsao" ? <TemperaturaPrevisao isMobile={isMobile} mapFocus={mapFocus} /> : null}
         {painel === "radar" ? <RadarManaus ativo mobile={isMobile} chuva={rain} /> : null}
 
 
-        <section className={cn("grid gap-3 xl:grid-cols-[minmax(0,1fr)_20rem]", painel !== "temperatura" && "hidden")}>
+        <section className={cn("grid gap-3 xl:grid-cols-[minmax(0,1fr)_20rem]", (painel !== "temperatura" || tempVista !== "agora") && "hidden")}>
           <div>
-            <h3 className="text-sm font-black">Temperatura · estações operando</h3>
+            <h3 className="text-sm font-black">Temperatura agora · estações INMET operando</h3>
             {isMobile ? null : (
               <p className="mt-1 max-w-3xl text-[12px] text-text-mute">
                 Temperatura instantânea só onde a estação INMET está transmitindo. Não há classificação de onda de calor para o estado: faltam estações para cobrir todos os municípios.
