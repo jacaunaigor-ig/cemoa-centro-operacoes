@@ -98,6 +98,14 @@ export function FichaOrigem({
           <dt className="font-bold text-text">Fator de alerta usado</dt>
           <dd>{vivos.join(" · ")}. Sem alerta mantém o fator 0,3 e não representa risco zero.</dd>
         </div>
+        {row.ivsQar ? (
+          <div>
+            <dt className="font-bold text-text">Saúde · IVS_QAr (qualidade do ar)</dt>
+            <dd>
+              IVS {row.ivsQar.ivs0a100.toLocaleString("pt-BR")}/100 · FE_QAr {row.ivsQar.feQar.toLocaleString("pt-BR")} · prevalência de 1+ sintoma {row.ivsQar.prev1MaisPct.toLocaleString("pt-BR")}% (2+: {row.ivsQar.prev2MaisPct.toLocaleString("pt-BR")}%). Confiabilidade: {row.ivsQar.confiabilidade}.
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt className="font-bold text-text">Chuva</dt>
           <dd>

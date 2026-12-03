@@ -1,0 +1,640 @@
+{
+  "indice": "IVS_QAr — Índice de Vulnerabilidade em Saúde para Incêndio/QAr (perfil metabólico + cardiorrespiratório/renal/oncológico)",
+  "condicoes_incluidas_pns2019": [
+    "Diabetes mellitus (Q03001)",
+    "Hipertensão arterial (Q00201)",
+    "Obesidade IMC>=30 (P00104/P00404)",
+    "Colesterol alto (Q060)",
+    "Doenças cardiovasculares/coração e AVC (Q06306, Q068)",
+    "Doença renal crônica (Q124)",
+    "Doenças pulmonares crônicas/asma e DPOC (Q074, Q11604)",
+    "Câncer (Q120)"
+  ],
+  "lacunas_pns2019_modulo_q": [
+    "Doenças hepáticas crônicas",
+    "Imunossupressão"
+  ],
+  "formula_ivs_qar": "min_max(0.40 * mm(prev_qar_1_mais) + 0.30 * mm(prev_qar_2_mais) + 0.30 * mm(pct_idosos + pct_criancas))",
+  "municipios": {
+    "1302603": {
+      "municipio": "Manaus",
+      "ivs_qar_0_1": 1.0,
+      "ivs_qar_0_100": 100.0,
+      "e_qar_proposto": 1.0,
+      "fe_qar_proposto": 1.5,
+      "prev_qar_1_mais_pct": 32.07,
+      "prev_qar_2_mais_pct": 12.04,
+      "confiabilidade": "Alta"
+    },
+    "1303569": {
+      "municipio": "Rio Preto da Eva",
+      "ivs_qar_0_1": 0.8343,
+      "ivs_qar_0_100": 83.4,
+      "e_qar_proposto": 0.5317,
+      "fe_qar_proposto": 1.2659,
+      "prev_qar_1_mais_pct": 28.3,
+      "prev_qar_2_mais_pct": 10.51,
+      "confiabilidade": "Média"
+    },
+    "1301852": {
+      "municipio": "Iranduba",
+      "ivs_qar_0_1": 0.8225,
+      "ivs_qar_0_100": 82.2,
+      "e_qar_proposto": 0.653,
+      "fe_qar_proposto": 1.3265,
+      "prev_qar_1_mais_pct": 29.05,
+      "prev_qar_2_mais_pct": 10.71,
+      "confiabilidade": "Média"
+    },
+    "1301100": {
+      "municipio": "Careiro",
+      "ivs_qar_0_1": 0.8039,
+      "ivs_qar_0_100": 80.4,
+      "e_qar_proposto": 0.538,
+      "fe_qar_proposto": 1.269,
+      "prev_qar_1_mais_pct": 27.4,
+      "prev_qar_2_mais_pct": 10.18,
+      "confiabilidade": "Média"
+    },
+    "1303403": {
+      "municipio": "Parintins",
+      "ivs_qar_0_1": 0.7366,
+      "ivs_qar_0_100": 73.7,
+      "e_qar_proposto": 0.6226,
+      "fe_qar_proposto": 1.3113,
+      "prev_qar_1_mais_pct": 28.33,
+      "prev_qar_2_mais_pct": 10.34,
+      "confiabilidade": "Alta"
+    },
+    "1302009": {
+      "municipio": "Itapiranga",
+      "ivs_qar_0_1": 0.7247,
+      "ivs_qar_0_100": 72.5,
+      "e_qar_proposto": 0.4133,
+      "fe_qar_proposto": 1.2066,
+      "prev_qar_1_mais_pct": 27.85,
+      "prev_qar_2_mais_pct": 10.14,
+      "confiabilidade": "Alta"
+    },
+    "1303205": {
+      "municipio": "Novo Airão",
+      "ivs_qar_0_1": 0.7025,
+      "ivs_qar_0_100": 70.2,
+      "e_qar_proposto": 0.355,
+      "fe_qar_proposto": 1.1775,
+      "prev_qar_1_mais_pct": 26.75,
+      "prev_qar_2_mais_pct": 9.68,
+      "confiabilidade": "Alta"
+    },
+    "1304302": {
+      "municipio": "Urucará",
+      "ivs_qar_0_1": 0.6919,
+      "ivs_qar_0_100": 69.2,
+      "e_qar_proposto": 0.3799,
+      "fe_qar_proposto": 1.19,
+      "prev_qar_1_mais_pct": 27.89,
+      "prev_qar_2_mais_pct": 10.13,
+      "confiabilidade": "Alta"
+    },
+    "1301902": {
+      "municipio": "Itacoatiara",
+      "ivs_qar_0_1": 0.6571,
+      "ivs_qar_0_100": 65.7,
+      "e_qar_proposto": 0.5816,
+      "fe_qar_proposto": 1.2908,
+      "prev_qar_1_mais_pct": 27.97,
+      "prev_qar_2_mais_pct": 10.16,
+      "confiabilidade": "Alta"
+    },
+    "1303536": {
+      "municipio": "Presidente Figueiredo",
+      "ivs_qar_0_1": 0.6563,
+      "ivs_qar_0_100": 65.6,
+      "e_qar_proposto": 0.4188,
+      "fe_qar_proposto": 1.2094,
+      "prev_qar_1_mais_pct": 27.62,
+      "prev_qar_2_mais_pct": 10.09,
+      "confiabilidade": "Média"
+    },
+    "1302553": {
+      "municipio": "Manaquiri",
+      "ivs_qar_0_1": 0.6393,
+      "ivs_qar_0_100": 63.9,
+      "e_qar_proposto": 0.4326,
+      "fe_qar_proposto": 1.2163,
+      "prev_qar_1_mais_pct": 26.54,
+      "prev_qar_2_mais_pct": 9.7,
+      "confiabilidade": "Média"
+    },
+    "1300706": {
+      "municipio": "Boca do Acre",
+      "ivs_qar_0_1": 0.5767,
+      "ivs_qar_0_100": 57.7,
+      "e_qar_proposto": 0.4066,
+      "fe_qar_proposto": 1.2033,
+      "prev_qar_1_mais_pct": 27.58,
+      "prev_qar_2_mais_pct": 9.95,
+      "confiabilidade": "Média"
+    },
+    "1300904": {
+      "municipio": "Canutama",
+      "ivs_qar_0_1": 0.5507,
+      "ivs_qar_0_100": 55.1,
+      "e_qar_proposto": 0.3058,
+      "fe_qar_proposto": 1.1529,
+      "prev_qar_1_mais_pct": 27.58,
+      "prev_qar_2_mais_pct": 9.9,
+      "confiabilidade": "Média"
+    },
+    "1302504": {
+      "municipio": "Manacapuru",
+      "ivs_qar_0_1": 0.5391,
+      "ivs_qar_0_100": 53.9,
+      "e_qar_proposto": 0.5409,
+      "fe_qar_proposto": 1.2705,
+      "prev_qar_1_mais_pct": 26.91,
+      "prev_qar_2_mais_pct": 9.66,
+      "confiabilidade": "Alta"
+    },
+    "1300144": {
+      "municipio": "Apuí",
+      "ivs_qar_0_1": 0.5377,
+      "ivs_qar_0_100": 53.8,
+      "e_qar_proposto": 0.3005,
+      "fe_qar_proposto": 1.1503,
+      "prev_qar_1_mais_pct": 27.83,
+      "prev_qar_2_mais_pct": 10.0,
+      "confiabilidade": "Média"
+    },
+    "1303957": {
+      "municipio": "São Sebastião do Uatumã",
+      "ivs_qar_0_1": 0.5365,
+      "ivs_qar_0_100": 53.6,
+      "e_qar_proposto": 0.3127,
+      "fe_qar_proposto": 1.1563,
+      "prev_qar_1_mais_pct": 26.42,
+      "prev_qar_2_mais_pct": 9.3,
+      "confiabilidade": "Alta"
+    },
+    "1301159": {
+      "municipio": "Careiro da Várzea",
+      "ivs_qar_0_1": 0.5195,
+      "ivs_qar_0_100": 52.0,
+      "e_qar_proposto": 0.4157,
+      "fe_qar_proposto": 1.2078,
+      "prev_qar_1_mais_pct": 26.22,
+      "prev_qar_2_mais_pct": 9.57,
+      "confiabilidade": "Baixa"
+    },
+    "1303304": {
+      "municipio": "Novo Aripuanã",
+      "ivs_qar_0_1": 0.5051,
+      "ivs_qar_0_100": 50.5,
+      "e_qar_proposto": 0.3124,
+      "fe_qar_proposto": 1.1562,
+      "prev_qar_1_mais_pct": 26.69,
+      "prev_qar_2_mais_pct": 9.44,
+      "confiabilidade": "Alta"
+    },
+    "1301704": {
+      "municipio": "Humaitá",
+      "ivs_qar_0_1": 0.5022,
+      "ivs_qar_0_100": 50.2,
+      "e_qar_proposto": 0.4065,
+      "fe_qar_proposto": 1.2032,
+      "prev_qar_1_mais_pct": 27.09,
+      "prev_qar_2_mais_pct": 9.61,
+      "confiabilidade": "Média"
+    },
+    "1301308": {
+      "municipio": "Codajás",
+      "ivs_qar_0_1": 0.5006,
+      "ivs_qar_0_100": 50.1,
+      "e_qar_proposto": 0.3424,
+      "fe_qar_proposto": 1.1712,
+      "prev_qar_1_mais_pct": 26.21,
+      "prev_qar_2_mais_pct": 9.26,
+      "confiabilidade": "Alta"
+    },
+    "1304005": {
+      "municipio": "Silves",
+      "ivs_qar_0_1": 0.4795,
+      "ivs_qar_0_100": 48.0,
+      "e_qar_proposto": 0.3338,
+      "fe_qar_proposto": 1.1669,
+      "prev_qar_1_mais_pct": 24.61,
+      "prev_qar_2_mais_pct": 8.76,
+      "confiabilidade": "Média"
+    },
+    "1301209": {
+      "municipio": "Coari",
+      "ivs_qar_0_1": 0.4747,
+      "ivs_qar_0_100": 47.5,
+      "e_qar_proposto": 0.3919,
+      "fe_qar_proposto": 1.1959,
+      "prev_qar_1_mais_pct": 26.05,
+      "prev_qar_2_mais_pct": 9.19,
+      "confiabilidade": "Alta"
+    },
+    "1301407": {
+      "municipio": "Eirunepé",
+      "ivs_qar_0_1": 0.4672,
+      "ivs_qar_0_100": 46.7,
+      "e_qar_proposto": 0.372,
+      "fe_qar_proposto": 1.186,
+      "prev_qar_1_mais_pct": 25.45,
+      "prev_qar_2_mais_pct": 8.94,
+      "confiabilidade": "Média"
+    },
+    "1304062": {
+      "municipio": "Tabatinga",
+      "ivs_qar_0_1": 0.4472,
+      "ivs_qar_0_100": 44.7,
+      "e_qar_proposto": 0.497,
+      "fe_qar_proposto": 1.2485,
+      "prev_qar_1_mais_pct": 24.96,
+      "prev_qar_2_mais_pct": 8.68,
+      "confiabilidade": "Média"
+    },
+    "1300805": {
+      "municipio": "Borba",
+      "ivs_qar_0_1": 0.4431,
+      "ivs_qar_0_100": 44.3,
+      "e_qar_proposto": 0.3164,
+      "fe_qar_proposto": 1.1582,
+      "prev_qar_1_mais_pct": 25.2,
+      "prev_qar_2_mais_pct": 8.9,
+      "confiabilidade": "Alta"
+    },
+    "1303106": {
+      "municipio": "Nova Olinda do Norte",
+      "ivs_qar_0_1": 0.4417,
+      "ivs_qar_0_100": 44.2,
+      "e_qar_proposto": 0.3844,
+      "fe_qar_proposto": 1.1922,
+      "prev_qar_1_mais_pct": 24.68,
+      "prev_qar_2_mais_pct": 8.69,
+      "confiabilidade": "Alta"
+    },
+    "1300607": {
+      "municipio": "Benjamin Constant",
+      "ivs_qar_0_1": 0.4337,
+      "ivs_qar_0_100": 43.4,
+      "e_qar_proposto": 0.3926,
+      "fe_qar_proposto": 1.1963,
+      "prev_qar_1_mais_pct": 24.04,
+      "prev_qar_2_mais_pct": 8.34,
+      "confiabilidade": "Média"
+    },
+    "1300102": {
+      "municipio": "Anori",
+      "ivs_qar_0_1": 0.4192,
+      "ivs_qar_0_100": 41.9,
+      "e_qar_proposto": 0.3275,
+      "fe_qar_proposto": 1.1637,
+      "prev_qar_1_mais_pct": 25.89,
+      "prev_qar_2_mais_pct": 9.12,
+      "confiabilidade": "Alta"
+    },
+    "1301001": {
+      "municipio": "Carauari",
+      "ivs_qar_0_1": 0.418,
+      "ivs_qar_0_100": 41.8,
+      "e_qar_proposto": 0.3159,
+      "fe_qar_proposto": 1.158,
+      "prev_qar_1_mais_pct": 25.76,
+      "prev_qar_2_mais_pct": 8.99,
+      "confiabilidade": "Média"
+    },
+    "1304401": {
+      "municipio": "Urucurituba",
+      "ivs_qar_0_1": 0.4143,
+      "ivs_qar_0_100": 41.4,
+      "e_qar_proposto": 0.3892,
+      "fe_qar_proposto": 1.1946,
+      "prev_qar_1_mais_pct": 27.04,
+      "prev_qar_2_mais_pct": 9.53,
+      "confiabilidade": "Alta"
+    },
+    "1300300": {
+      "municipio": "Autazes",
+      "ivs_qar_0_1": 0.4121,
+      "ivs_qar_0_100": 41.2,
+      "e_qar_proposto": 0.4014,
+      "fe_qar_proposto": 1.2007,
+      "prev_qar_1_mais_pct": 24.73,
+      "prev_qar_2_mais_pct": 8.74,
+      "confiabilidade": "Média"
+    },
+    "1303007": {
+      "municipio": "Nhamundá",
+      "ivs_qar_0_1": 0.4085,
+      "ivs_qar_0_100": 40.9,
+      "e_qar_proposto": 0.3031,
+      "fe_qar_proposto": 1.1515,
+      "prev_qar_1_mais_pct": 25.17,
+      "prev_qar_2_mais_pct": 8.96,
+      "confiabilidade": "Média"
+    },
+    "1300409": {
+      "municipio": "Barcelos",
+      "ivs_qar_0_1": 0.4078,
+      "ivs_qar_0_100": 40.8,
+      "e_qar_proposto": 0.2046,
+      "fe_qar_proposto": 1.1023,
+      "prev_qar_1_mais_pct": 23.88,
+      "prev_qar_2_mais_pct": 8.35,
+      "confiabilidade": "Média"
+    },
+    "1304203": {
+      "municipio": "Tefé",
+      "ivs_qar_0_1": 0.406,
+      "ivs_qar_0_100": 40.6,
+      "e_qar_proposto": 0.4061,
+      "fe_qar_proposto": 1.203,
+      "prev_qar_1_mais_pct": 25.57,
+      "prev_qar_2_mais_pct": 8.89,
+      "confiabilidade": "Média"
+    },
+    "1300680": {
+      "municipio": "Boa Vista do Ramos",
+      "ivs_qar_0_1": 0.4025,
+      "ivs_qar_0_100": 40.3,
+      "e_qar_proposto": 0.3882,
+      "fe_qar_proposto": 1.1941,
+      "prev_qar_1_mais_pct": 24.88,
+      "prev_qar_2_mais_pct": 8.77,
+      "confiabilidade": "Baixa"
+    },
+    "1302900": {
+      "municipio": "Maués",
+      "ivs_qar_0_1": 0.4001,
+      "ivs_qar_0_100": 40.0,
+      "e_qar_proposto": 0.3638,
+      "fe_qar_proposto": 1.1819,
+      "prev_qar_1_mais_pct": 23.78,
+      "prev_qar_2_mais_pct": 8.35,
+      "confiabilidade": "Média"
+    },
+    "1300060": {
+      "municipio": "Amaturá",
+      "ivs_qar_0_1": 0.3815,
+      "ivs_qar_0_100": 38.2,
+      "e_qar_proposto": 0.2786,
+      "fe_qar_proposto": 1.1393,
+      "prev_qar_1_mais_pct": 23.47,
+      "prev_qar_2_mais_pct": 8.07,
+      "confiabilidade": "Média"
+    },
+    "1302702": {
+      "municipio": "Manicoré",
+      "ivs_qar_0_1": 0.3812,
+      "ivs_qar_0_100": 38.1,
+      "e_qar_proposto": 0.3357,
+      "fe_qar_proposto": 1.1679,
+      "prev_qar_1_mais_pct": 25.28,
+      "prev_qar_2_mais_pct": 8.87,
+      "confiabilidade": "Média"
+    },
+    "1303809": {
+      "municipio": "São Gabriel da Cachoeira",
+      "ivs_qar_0_1": 0.3567,
+      "ivs_qar_0_100": 35.7,
+      "e_qar_proposto": 0.2878,
+      "fe_qar_proposto": 1.1439,
+      "prev_qar_1_mais_pct": 23.39,
+      "prev_qar_2_mais_pct": 8.16,
+      "confiabilidade": "Baixa"
+    },
+    "1300508": {
+      "municipio": "Barreirinha",
+      "ivs_qar_0_1": 0.3415,
+      "ivs_qar_0_100": 34.1,
+      "e_qar_proposto": 0.3571,
+      "fe_qar_proposto": 1.1785,
+      "prev_qar_1_mais_pct": 23.87,
+      "prev_qar_2_mais_pct": 8.3,
+      "confiabilidade": "Média"
+    },
+    "1301654": {
+      "municipio": "Guajará",
+      "ivs_qar_0_1": 0.3346,
+      "ivs_qar_0_100": 33.5,
+      "e_qar_proposto": 0.2639,
+      "fe_qar_proposto": 1.132,
+      "prev_qar_1_mais_pct": 25.22,
+      "prev_qar_2_mais_pct": 8.77,
+      "confiabilidade": "Média"
+    },
+    "1303908": {
+      "municipio": "São Paulo de Olivença",
+      "ivs_qar_0_1": 0.3314,
+      "ivs_qar_0_100": 33.1,
+      "e_qar_proposto": 0.3062,
+      "fe_qar_proposto": 1.1531,
+      "prev_qar_1_mais_pct": 22.36,
+      "prev_qar_2_mais_pct": 7.59,
+      "confiabilidade": "Média"
+    },
+    "1303601": {
+      "municipio": "Santa Isabel do Rio Negro",
+      "ivs_qar_0_1": 0.3189,
+      "ivs_qar_0_100": 31.9,
+      "e_qar_proposto": 0.1698,
+      "fe_qar_proposto": 1.0849,
+      "prev_qar_1_mais_pct": 22.62,
+      "prev_qar_2_mais_pct": 7.81,
+      "confiabilidade": "Média"
+    },
+    "1301605": {
+      "municipio": "Fonte Boa",
+      "ivs_qar_0_1": 0.3159,
+      "ivs_qar_0_100": 31.6,
+      "e_qar_proposto": 0.2966,
+      "fe_qar_proposto": 1.1483,
+      "prev_qar_1_mais_pct": 24.57,
+      "prev_qar_2_mais_pct": 8.46,
+      "confiabilidade": "Média"
+    },
+    "1302405": {
+      "municipio": "Lábrea",
+      "ivs_qar_0_1": 0.3007,
+      "ivs_qar_0_100": 30.1,
+      "e_qar_proposto": 0.2723,
+      "fe_qar_proposto": 1.1361,
+      "prev_qar_1_mais_pct": 25.31,
+      "prev_qar_2_mais_pct": 8.8,
+      "confiabilidade": "Média"
+    },
+    "1303700": {
+      "municipio": "Santo Antônio do Içá",
+      "ivs_qar_0_1": 0.292,
+      "ivs_qar_0_100": 29.2,
+      "e_qar_proposto": 0.2944,
+      "fe_qar_proposto": 1.1472,
+      "prev_qar_1_mais_pct": 22.67,
+      "prev_qar_2_mais_pct": 7.64,
+      "confiabilidade": "Média"
+    },
+    "1301506": {
+      "municipio": "Envira",
+      "ivs_qar_0_1": 0.2901,
+      "ivs_qar_0_100": 29.0,
+      "e_qar_proposto": 0.2674,
+      "fe_qar_proposto": 1.1337,
+      "prev_qar_1_mais_pct": 24.75,
+      "prev_qar_2_mais_pct": 8.5,
+      "confiabilidade": "Média"
+    },
+    "1304104": {
+      "municipio": "Tapauá",
+      "ivs_qar_0_1": 0.273,
+      "ivs_qar_0_100": 27.3,
+      "e_qar_proposto": 0.1702,
+      "fe_qar_proposto": 1.0851,
+      "prev_qar_1_mais_pct": 24.64,
+      "prev_qar_2_mais_pct": 8.51,
+      "confiabilidade": "Média"
+    },
+    "1300839": {
+      "municipio": "Caapiranga",
+      "ivs_qar_0_1": 0.2192,
+      "ivs_qar_0_100": 21.9,
+      "e_qar_proposto": 0.2038,
+      "fe_qar_proposto": 1.1019,
+      "prev_qar_1_mais_pct": 24.73,
+      "prev_qar_2_mais_pct": 8.54,
+      "confiabilidade": "Média"
+    },
+    "1300631": {
+      "municipio": "Beruri",
+      "ivs_qar_0_1": 0.2079,
+      "ivs_qar_0_100": 20.8,
+      "e_qar_proposto": 0.2166,
+      "fe_qar_proposto": 1.1083,
+      "prev_qar_1_mais_pct": 22.8,
+      "prev_qar_2_mais_pct": 7.72,
+      "confiabilidade": "Média"
+    },
+    "1302207": {
+      "municipio": "Juruá",
+      "ivs_qar_0_1": 0.1751,
+      "ivs_qar_0_100": 17.5,
+      "e_qar_proposto": 0.1351,
+      "fe_qar_proposto": 1.0676,
+      "prev_qar_1_mais_pct": 24.15,
+      "prev_qar_2_mais_pct": 8.18,
+      "confiabilidade": "Média"
+    },
+    "1300201": {
+      "municipio": "Atalaia do Norte",
+      "ivs_qar_0_1": 0.1603,
+      "ivs_qar_0_100": 16.0,
+      "e_qar_proposto": 0.1055,
+      "fe_qar_proposto": 1.0528,
+      "prev_qar_1_mais_pct": 21.53,
+      "prev_qar_2_mais_pct": 7.2,
+      "confiabilidade": "Média"
+    },
+    "1300029": {
+      "municipio": "Alvarães",
+      "ivs_qar_0_1": 0.1577,
+      "ivs_qar_0_100": 15.8,
+      "e_qar_proposto": 0.2159,
+      "fe_qar_proposto": 1.108,
+      "prev_qar_1_mais_pct": 22.71,
+      "prev_qar_2_mais_pct": 7.65,
+      "confiabilidade": "Média"
+    },
+    "1303502": {
+      "municipio": "Pauini",
+      "ivs_qar_0_1": 0.1406,
+      "ivs_qar_0_100": 14.1,
+      "e_qar_proposto": 0.1462,
+      "fe_qar_proposto": 1.0731,
+      "prev_qar_1_mais_pct": 23.36,
+      "prev_qar_2_mais_pct": 7.87,
+      "confiabilidade": "Média"
+    },
+    "1300086": {
+      "municipio": "Anamã",
+      "ivs_qar_0_1": 0.1283,
+      "ivs_qar_0_100": 12.8,
+      "e_qar_proposto": 0.1977,
+      "fe_qar_proposto": 1.0988,
+      "prev_qar_1_mais_pct": 23.96,
+      "prev_qar_2_mais_pct": 8.16,
+      "confiabilidade": "Média"
+    },
+    "1301951": {
+      "municipio": "Itamarati",
+      "ivs_qar_0_1": 0.1248,
+      "ivs_qar_0_100": 12.5,
+      "e_qar_proposto": 0.105,
+      "fe_qar_proposto": 1.0525,
+      "prev_qar_1_mais_pct": 22.31,
+      "prev_qar_2_mais_pct": 7.39,
+      "confiabilidade": "Média"
+    },
+    "1304260": {
+      "municipio": "Uarini",
+      "ivs_qar_0_1": 0.1245,
+      "ivs_qar_0_100": 12.5,
+      "e_qar_proposto": 0.1702,
+      "fe_qar_proposto": 1.0851,
+      "prev_qar_1_mais_pct": 23.31,
+      "prev_qar_2_mais_pct": 7.77,
+      "confiabilidade": "Média"
+    },
+    "1302306": {
+      "municipio": "Jutaí",
+      "ivs_qar_0_1": 0.1254,
+      "ivs_qar_0_100": 12.5,
+      "e_qar_proposto": 0.1442,
+      "fe_qar_proposto": 1.0721,
+      "prev_qar_1_mais_pct": 21.46,
+      "prev_qar_2_mais_pct": 7.08,
+      "confiabilidade": "Média"
+    },
+    "1304237": {
+      "municipio": "Tonantins",
+      "ivs_qar_0_1": 0.118,
+      "ivs_qar_0_100": 11.8,
+      "e_qar_proposto": 0.2163,
+      "fe_qar_proposto": 1.1082,
+      "prev_qar_1_mais_pct": 21.85,
+      "prev_qar_2_mais_pct": 7.26,
+      "confiabilidade": "Média"
+    },
+    "1301803": {
+      "municipio": "Ipixuna",
+      "ivs_qar_0_1": 0.0792,
+      "ivs_qar_0_100": 7.9,
+      "e_qar_proposto": 0.1949,
+      "fe_qar_proposto": 1.0975,
+      "prev_qar_1_mais_pct": 22.91,
+      "prev_qar_2_mais_pct": 7.57,
+      "confiabilidade": "Média"
+    },
+    "1302108": {
+      "municipio": "Japurá",
+      "ivs_qar_0_1": 0.0034,
+      "ivs_qar_0_100": 0.3,
+      "e_qar_proposto": 0.0026,
+      "fe_qar_proposto": 1.0013,
+      "prev_qar_1_mais_pct": 21.45,
+      "prev_qar_2_mais_pct": 6.98,
+      "confiabilidade": "Média"
+    },
+    "1302801": {
+      "municipio": "Maraã",
+      "ivs_qar_0_1": 0.0,
+      "ivs_qar_0_100": 0.0,
+      "e_qar_proposto": 0.1069,
+      "fe_qar_proposto": 1.0534,
+      "prev_qar_1_mais_pct": 21.26,
+      "prev_qar_2_mais_pct": 6.95,
+      "confiabilidade": "Média"
+    }
+  }
+}

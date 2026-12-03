@@ -236,3 +236,15 @@ test("agregação dos 62 municípios permanece dentro do teto e sem IRG nulo", (
     deNovo.municipios.map((row) => [row.codigo, row.irg, row.prioridade]),
   );
 });
+
+test("integração IVS_QAr aplica FE_QAr epidemiológico nos 62 municípios", () => {
+  const payload = buildMetodologiaPayload(1_700_000_000_000);
+  const manaus = payload.municipios.find((m) => m.codigo === "1302603");
+  assert.ok(manaus);
+  assert.equal(manaus.fePorEvento["Incêndio/QAr"], 1.5);
+  assert.equal(manaus.ivsQar?.ivs0a100, 100);
+  for (const row of payload.municipios) {
+    assert.ok(row.ivsQar != null);
+    assert.ok(row.fePorEvento["Incêndio/QAr"] >= 1.0 && row.fePorEvento["Incêndio/QAr"] <= 1.5);
+  }
+});
