@@ -104,6 +104,8 @@ const TRACO_RAIO: Record<TomRaio, string> = { moderado: "10 8", alto: "6 5", sev
 
 export type AlertsMapHandle = {
   fitAmazonas: () => void;
+  /** Enquadra os pontos (lat, lon); um único ponto vira zoom de cidade. */
+  focusPoints: (points: Array<[number, number]>, maxZoom?: number) => void;
   finishPolygon: () => boolean;
   cancelDraw: () => void;
 };
@@ -588,6 +590,18 @@ export const AlertsMap = forwardRef<
     fitAmazonas: () => {
       const map = mapRef.current;
       if (map) fitMapToAmazonas(map, true);
+    },
+    focusPoints: (points, maxZoom = 11) => {
+      const map = mapRef.current;
+      if (!map || !points.length) return;
+      map.invalidateSize();
+      if (points.length === 1) {
+        map.flyTo(points[0], maxZoom, { duration: 0.8 });
+        return;
+      }
+      const L = leafletRef.current;
+      if (!L) return;
+      map.flyToBounds(L.latLngBounds(points), { padding: [64, 64], maxZoom, duration: 0.8 });
     },
     finishPolygon,
     cancelDraw: clearDraw,
