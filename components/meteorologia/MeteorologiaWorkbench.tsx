@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CloudSun, Droplets, ImageDown, Radar, RefreshCw, Thermometer } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { CloudSun, Droplets, ImageDown, Radar, RefreshCw, Thermometer, TriangleAlert } from "lucide-react";
 import { PrevisaoPainel } from "@/components/meteorologia/PrevisaoPainel";
+import { TemperaturaPrevisao } from "@/components/meteorologia/TemperaturaPrevisao";
 import { RadarManaus } from "@/components/meteorologia/RadarManaus";
 import { TemperaturaMap } from "@/components/meteorologia/TemperaturaMap";
 import { corTemperatura, type TemperaturaPayload } from "@/lib/inmet-temperatura";
@@ -60,7 +62,7 @@ type GoesFrame = {
 };
 
 export function MeteorologiaWorkbench() {
-  const { isMobile } = useOpsMode();
+  const { isMobile, mapFocus } = useOpsMode();
   const [rain, setRain] = useState<RainfallPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [janela, setJanela] = useState<Janela>("mm24h");
@@ -72,12 +74,28 @@ export function MeteorologiaWorkbench() {
   const [goesFrames, setGoesFrames] = useState<GoesFrame[]>([]);
   const [goesFrameIdx, setGoesFrameIdx] = useState(-1);
   const [goesPlaying, setGoesPlaying] = useState(false);
-  const [painel, setPainel] = useState<"chuva" | "temperatura" | "previsao" | "radar">("previsao");
+  type Painel = "chuva" | "temperatura" | "previsao" | "radar";
+  const painelDaUrl = useSearchParams().get("painel");
+  const [painel, setPainel] = useState<Painel>(
+    painelDaUrl === "chuva" || painelDaUrl === "temperatura" || painelDaUrl === "radar" ? painelDaUrl : "previsao",
+  );
+  const [tempVista, setTempVista] = useState<"previsao" | "agora">("previsao");
+  // O rodízio automático troca o painel pela URL (?painel=...) sem remontar a página.
+  const [urlAnterior, setUrlAnterior] = useState(painelDaUrl);
+  if (urlAnterior !== painelDaUrl) {
+    setUrlAnterior(painelDaUrl);
+    if (painelDaUrl === "chuva" || painelDaUrl === "temperatura" || painelDaUrl === "radar" || painelDaUrl === "previsao") {
+      setPainel(painelDaUrl);
+      if (painelDaUrl === "temperatura") setTempVista("previsao");
+    }
+  }
   const [temp, setTemp] = useState<TemperaturaPayload | null>(null);
   const [tempErro, setTempErro] = useState<string | null>(null);
   const [exportando, setExportando] = useState<"mm1h" | "mm24h" | null>(null);
   const [buscaChuva, setBuscaChuva] = useState("");
   const [estacaoTemp, setEstacaoTemp] = useState<string | null>(null);
+  const [avisoAberto, setAvisoAberto] = useState(false);
+  const sala = mapFocus && !isMobile && (painel === "previsao" || (painel === "temperatura" && tempVista === "previsao"));
 
   const loadGoes = useCallback(async (refresh = false) => {
     if (STATIC_DEPLOY) return;
@@ -182,6 +200,7 @@ export function MeteorologiaWorkbench() {
 
   const comChuva = rows.filter((row) => (row.mm ?? 0) > 0.1).length;
   const pico = rows[0];
+  const topoLista = Math.max(10, ...rows.map((row) => row.mm ?? 0));
   const lista = useMemo(() => {
     const base =
       recorte === "chuva"
@@ -271,11 +290,25 @@ export function MeteorologiaWorkbench() {
       updatedAt={rain?.generatedAt}
       rainAt={rain?.generatedAt}
     >
-      <div className={cn("flex min-h-0 w-full min-w-0 flex-1 flex-col gap-1.5 p-2", isMobile && painel === "previsao" ? "overflow-hidden" : "overflow-y-auto")}>
-        {isMobile ? null : <MeteoAvisoDutyCard />}
+      <div className={cn("flex min-h-0 w-full min-w-0 flex-1 flex-col gap-1.5 p-2", sala && "gap-0 overflow-hidden p-0", isMobile && painel === "previsao" ? "overflow-hidden" : "overflow-y-auto")}>
+        {isMobile || sala ? null : (
+          <div className="shrink-0">
+            <button
+              type="button"
+              aria-expanded={avisoAberto}
+              onClick={() => setAvisoAberto((valor) => !valor)}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border bg-panel px-2.5 text-[12px] font-bold text-text-dim hover:bg-hover"
+            >
+              <TriangleAlert className="size-3.5" />
+              Aviso meteorológico
+              <span className="text-text-mute">{avisoAberto ? "▴ ocultar" : "▾ mostrar"}</span>
+            </button>
+            {avisoAberto ? <div className="mt-1.5"><MeteoAvisoDutyCard /></div> : null}
+          </div>
+        )}
 
-        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
-          {isMobile ? null : <h2 className="text-base font-black tracking-tight">Meteorologia</h2>}
+        <div className={cn("flex min-w-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-1", sala && "px-2 py-1.5")}>
+          {isMobile || sala ? null : <h2 className="text-base font-black tracking-tight">Meteorologia</h2>}
           <div
             className="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-border bg-hover p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
@@ -285,7 +318,7 @@ export function MeteorologiaWorkbench() {
               ["previsao", "Previsão CEMOA", <CloudSun key="p" className="size-4" />],
               ["radar", "Radar Manaus", <Radar key="r" className="size-4" />],
               ["chuva", "Chuva observada", <Droplets key="c" className="size-4" />],
-              ["temperatura", "Temperatura agora", <Thermometer key="t" className="size-4" />],
+              ["temperatura", "Temperatura", <Thermometer key="t" className="size-4" />],
             ] as const).map(([id, label, icone]) => (
               <button
                 key={id}
@@ -382,47 +415,62 @@ export function MeteorologiaWorkbench() {
           </div>
 
           <div className="grid content-start gap-2">
-            <aside className={cn("meteo-lista flex flex-col rounded-xl border border-border bg-panel", !isMobile && "max-h-[min(70vh,40rem)]")}>
-              <div className="border-b border-border px-3 py-2">
-                <h3 className="text-[11px] font-bold tracking-wide text-text-mute uppercase">Acumulado</h3>
-                <label className="mt-2 grid gap-1 text-[11px] font-bold text-text-mute">
-                  Buscar município ou estação
-                  <input
-                    value={buscaChuva}
-                    onChange={(event) => setBuscaChuva(event.target.value)}
-                    placeholder="Ex.: Manaus, Puraquequara"
-                    className="min-h-11 rounded-lg border border-border bg-bg px-2 text-[13px] font-semibold text-text"
-                  />
-                </label>
-                {foco ? <Foco item={foco} janela={janela} onJanela={setJanela} /> : <p className="mt-1 text-[12px] text-text-mute">Toque um município no mapa ou na lista.</p>}
+            <aside className={cn("meteo-lista flex flex-col overflow-hidden rounded-xl border border-border bg-panel", !isMobile && "max-h-[min(78vh,46rem)]! min-h-[24rem]")}>
+              <div className="shrink-0 border-b border-border px-3 py-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-[11px] font-bold tracking-wide text-text-mute uppercase">
+                    Acumulado · {JANELAS.find((item) => item.id === janela)?.label}
+                  </h3>
+                  <span className="text-[11px] text-text-mute">
+                    {rain ? `${comChuva} com chuva · ${rain.coverage.comLeitura} com leitura` : "lendo…"}
+                  </span>
+                </div>
+                <input
+                  value={buscaChuva}
+                  onChange={(event) => setBuscaChuva(event.target.value)}
+                  placeholder="Buscar município ou estação"
+                  aria-label="Buscar município ou estação"
+                  className="mt-1.5 min-h-9 w-full rounded-lg border border-border bg-bg px-2 text-[13px] font-semibold text-text"
+                />
                 {buscaChuva && lista.length === 0 ? <p className="mt-1 text-[12px] text-text-mute">Nenhum município com esse nome.</p> : null}
               </div>
+              {foco ? (
+                <Foco item={foco} janela={janela} onJanela={setJanela} onFechar={() => setSelected(null)} />
+              ) : (
+                <p className="shrink-0 border-b border-border px-3 py-2 text-[12px] text-text-mute">Toque um município no mapa ou na lista.</p>
+              )}
               <ul className="min-h-0 flex-1 overflow-auto">
-                {lista.map(({ item, mm }) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelected(item.nome)}
-                      className={cn(
-                        "flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-hover",
-                        selected === item.nome && "bg-hover font-bold",
-                      )}
-                    >
-                      <span
-                        className="size-2.5 shrink-0 rounded-sm"
-                        style={{ background: rainHeatColor(mm, { temEstacao: item.estacoes.length > 0 }) }}
-                      />
-                      <span className="min-w-0 flex-1 break-words">{item.nome}</span>
-                      <span className="shrink-0 text-right font-mono text-[12px] tabular-nums">
-                        {item.estacoes.length
-                          ? mm == null
-                            ? "sem leitura"
-                            : formatMm(mm)
-                          : "sem estação"}
-                      </span>
-                    </button>
-                  </li>
-                ))}
+                {lista.map(({ item, mm }, index) => {
+                  const temEstacao = item.estacoes.length > 0;
+                  const cor = rainHeatColor(mm, { temEstacao });
+                  const largura = temEstacao && mm != null && mm > 0 ? Math.max(3, Math.min(100, (mm / topoLista) * 100)) : 0;
+                  const intenso = (item.mm1h ?? 0) >= 20;
+                  return (
+                    <li key={item.id} className="border-b border-border/50 last:border-b-0">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(selected === item.nome ? null : item.nome)}
+                        className={cn(
+                          "relative grid min-h-11 w-full gap-0.5 px-3 py-1.5 text-left text-[13px] hover:bg-hover",
+                          selected === item.nome && "bg-hover",
+                          !temEstacao && "opacity-60",
+                        )}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="w-5 shrink-0 text-right font-mono text-[10px] text-text-mute tabular-nums">{index + 1}</span>
+                          <span className={cn("min-w-0 flex-1 truncate", selected === item.nome && "font-bold")}>{item.nome}</span>
+                          {intenso ? <span className="shrink-0 rounded bg-rose-600 px-1 text-[10px] font-bold text-white">Intenso 1 h</span> : null}
+                          <span className="shrink-0 text-right font-mono text-[12px] font-bold tabular-nums">
+                            {temEstacao ? (mm == null ? "sem leitura" : formatMm(mm)) : "sem estação"}
+                          </span>
+                        </span>
+                        <span className="ml-7 h-1 overflow-hidden rounded-full bg-hover">
+                          <span className="block h-full rounded-full" style={{ width: `${largura}%`, background: cor }} />
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </aside>
 
@@ -521,12 +569,32 @@ export function MeteorologiaWorkbench() {
         </div>
 
         {painel === "previsao" ? <PrevisaoPainel /> : null}
+        {painel === "temperatura" && !STATIC_DEPLOY ? (
+          <div className={cn("flex shrink-0 gap-1 rounded-xl border border-border bg-hover p-1", !isMobile && "w-fit", sala && "mx-2")} role="tablist" aria-label="Vista da temperatura">
+            {([
+              ["previsao", "Previsão CEMOA"],
+              ["agora", "Agora · INMET"],
+            ] as const).map(([id, rotulo]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tempVista === id}
+                onClick={() => setTempVista(id)}
+                className={cn("min-h-8 rounded-lg px-3 text-[12px] font-bold", tempVista === id ? "bg-orange-600 text-white shadow-sm" : "text-text-dim hover:bg-panel hover:text-text")}
+              >
+                {rotulo}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {painel === "temperatura" && tempVista === "previsao" ? <TemperaturaPrevisao isMobile={isMobile} mapFocus={mapFocus} /> : null}
         {painel === "radar" ? <RadarManaus ativo mobile={isMobile} chuva={rain} /> : null}
 
 
-        <section className={cn("grid gap-3 xl:grid-cols-[minmax(0,1fr)_20rem]", painel !== "temperatura" && "hidden")}>
+        <section className={cn("grid gap-3 xl:grid-cols-[minmax(0,1fr)_20rem]", (painel !== "temperatura" || tempVista !== "agora") && "hidden")}>
           <div>
-            <h3 className="text-sm font-black">Temperatura · estações operando</h3>
+            <h3 className="text-sm font-black">Temperatura agora · estações INMET operando</h3>
             {isMobile ? null : (
               <p className="mt-1 max-w-3xl text-[12px] text-text-mute">
                 Temperatura instantânea só onde a estação INMET está transmitindo. Não há classificação de onda de calor para o estado: faltam estações para cobrir todos os municípios.
@@ -652,47 +720,86 @@ function estacaoFoco(temp: TemperaturaPayload | null, codigo: string | null) {
   );
 }
 
-function Foco({ item, janela, onJanela }: { item: RainfallMunicipio; janela: Janela; onJanela: (id: Janela) => void }) {
-  const valores = [
-    ["1 h", item.mm1h],
-    ["6 h", item.mm6h],
-    ["24 h", item.mm24h],
-    ["72 h", item.mm72h],
-  ] as const;
+function Foco({
+  item,
+  janela,
+  onJanela,
+  onFechar,
+}: {
+  item: RainfallMunicipio;
+  janela: Janela;
+  onJanela: (id: Janela) => void;
+  onFechar: () => void;
+}) {
+  const atual = item[janela];
+  const rotuloAtual = JANELAS.find((opcao) => opcao.id === janela)?.label;
+  const temEstacao = item.estacoes.length > 0;
+  const estacoes = [...item.estacoes].sort((a, b) => (b[janela] ?? -1) - (a[janela] ?? -1) || a.nome.localeCompare(b.nome, "pt-BR"));
+  const topo = Math.max(10, ...JANELAS.map((opcao) => item[opcao.id] ?? 0));
   return (
-    <div className="mt-1">
-      <strong className="text-[13px] break-words">{item.nome}</strong>
-      {item.estacoes.length ? (
-        <p className="text-[11px] text-text-mute">
-          {item.estacoes.map((estacao) => estacao.nome).join(" · ")}
-        </p>
-      ) : (
-        <p className="text-[11px] text-text-mute">Sem pluviômetro neste município.</p>
-      )}
-      {item.estacoes.length ? (
-        <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
-          {item.estacoes.map((estacao) => (
-            <li key={estacao.id} className="flex items-center gap-2 text-[11px]">
-              <span className="min-w-0 flex-1 truncate">{estacao.nome}</span>
-              <span className="font-mono tabular-nums">
-                {estacao[janela] == null ? "sem leitura" : formatMm(estacao[janela])}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <div className="mt-1 grid grid-cols-4 gap-1">
-        {valores.map(([label, mm]) => {
-          const id = JANELAS.find((opcao) => opcao.label === label)?.id;
-          const ativo = JANELAS.find((opcao) => opcao.id === janela)?.label === label;
-          return (
-            <button key={label} type="button" onClick={() => { if (id) onJanela(id); }} className={cn("rounded-md px-1 py-0.5 text-left hover:bg-hover", ativo && "bg-hover")}>
-              <span className="block text-[10px] text-text-mute">{label}</span>
-              <span className="font-mono text-[12px] tabular-nums">{mm == null ? "sem leitura" : formatMm(mm)}</span>
-            </button>
-          );
-        })}
+    <div className="shrink-0 border-b border-border bg-hover/40 px-3 py-2">
+      <div className="flex items-start gap-2">
+        <span className="mt-0.5 h-10 w-1.5 shrink-0 rounded-full" style={{ background: rainHeatColor(atual, { temEstacao }) }} />
+        <div className="min-w-0 flex-1">
+          <strong className="block text-sm leading-tight break-words">{item.nome}</strong>
+          <p className="text-[11px] text-text-mute">
+            {item.bacia}
+            {item.observedAt ? ` · leitura ${formatAmazonDateTime(item.observedAt)}` : ""}
+          </p>
+        </div>
+        <div className="text-right">
+          <span className="block font-mono text-lg leading-none font-black tabular-nums">
+            {temEstacao ? (atual == null ? "—" : formatMm(atual)) : "—"}
+          </span>
+          <span className="text-[10px] text-text-mute">em {rotuloAtual}</span>
+        </div>
+        <button type="button" onClick={onFechar} aria-label="Fechar município" className="grid size-7 shrink-0 place-items-center rounded-md text-text-mute hover:bg-hover">
+          ×
+        </button>
       </div>
+      {temEstacao ? (
+        <div className="mt-2 grid grid-cols-4 gap-1" role="tablist" aria-label="Janela do acumulado">
+          {JANELAS.map((opcao) => {
+            const mm = item[opcao.id];
+            const ativo = opcao.id === janela;
+            return (
+              <button
+                key={opcao.id}
+                type="button"
+                role="tab"
+                aria-selected={ativo}
+                onClick={() => onJanela(opcao.id)}
+                className={cn("grid gap-0.5 rounded-lg border px-1.5 py-1 text-left", ativo ? "border-brand bg-panel shadow-sm" : "border-border bg-panel/60 hover:bg-panel")}
+              >
+                <span className="text-[10px] font-bold text-text-mute">{opcao.label}</span>
+                <span className="font-mono text-[12px] font-bold tabular-nums">{mm == null ? "—" : formatMm(mm)}</span>
+                <span className="h-1 overflow-hidden rounded-full bg-hover">
+                  <span className="block h-full rounded-full" style={{ width: `${mm ? Math.max(4, Math.min(100, (mm / topo) * 100)) : 0}%`, background: rainHeatColor(mm) }} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="mt-1 text-[12px] text-text-mute">Sem pluviômetro neste município.</p>
+      )}
+      {temEstacao ? (
+        <>
+          <p className="mt-2 text-[10px] font-bold tracking-wide text-text-mute uppercase">
+            {estacoes.length} {estacoes.length === 1 ? "estação" : "estações"} · {rotuloAtual}
+          </p>
+          <ul className="mt-1 max-h-32 space-y-0.5 overflow-y-auto">
+            {estacoes.map((estacao) => (
+              <li key={estacao.id} className="flex items-center gap-2 text-[12px]">
+                <span className="size-2 shrink-0 rounded-sm" style={{ background: rainHeatColor(estacao[janela]) }} />
+                <span className="min-w-0 flex-1 truncate">{estacao.nome}</span>
+                {estacao.observedAt ? <span className="shrink-0 text-[10px] text-text-mute">{formatAmazonDateTime(estacao.observedAt).slice(-5)}</span> : null}
+                <span className="shrink-0 font-mono font-bold tabular-nums">{estacao[janela] == null ? "sem leitura" : formatMm(estacao[janela])}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </div>
   );
 }

@@ -86,6 +86,8 @@ import { estacaoDoMunicipio, matchMunicipioGeo, nomesNaCalha, parseSharedBacia, 
 import { formatAmazonDateTime, cn } from "@/lib/utils";
 import { MapLegendCard } from "@/components/shared/MapLegendCard";
 import { SalaSituacao } from "@/components/shared/SalaSituacao";
+import { TvFicha } from "@/components/alerts/TvFicha";
+import { useSalaMultirisco } from "@/components/alerts/useRiscosGerais";
 import { SituationStrip } from "@/components/shared/SituationStrip";
 import { useDebouncedValue, startVisiblePoll } from "@/lib/client-hooks";
 import { focoFill, focoPontoCor, periodoFocosTexto, type FocosReferencia } from "@/lib/focos-display";
@@ -117,8 +119,8 @@ import {
   parseAirFilter,
 } from "@/lib/air-quality-display";
 import { AlertsMap, type AlertsMapHandle } from "@/components/alerts/AlertsMap";
-import { FocoChuvaMapa } from "@/components/alerts/FocoChuva";
 import { MUNICIPALITIES } from "@/lib/municipalities";
+import { FocoChuvaMapa } from "@/components/alerts/FocoChuva";
 import { BairroManausFicha, type BairroFichaDados } from "@/components/alerts/BairroManausFicha";
 import { ViaEscoamentoFicha } from "@/components/alerts/ViaEscoamentoFicha";
 import { ZonaAdministrativaFicha } from "@/components/alerts/ZonaAdministrativaFicha";
@@ -1255,6 +1257,24 @@ export function AlertsWorkbench() {
       );
   }, [catalog, tipo]);
 
+  const sala = useSalaMultirisco({
+    ativo: mapFocus && !isMobile,
+    tipoAtual: tipo,
+    catalogoAtual: catalog,
+    rain,
+    air,
+  });
+
+  const observacaoChuva = useMemo(() => {
+    if (!rain) return null;
+    const linhas = Object.values(rain.byId)
+      .filter((m) => (m.mm24h ?? 0) > 0)
+      .sort((a, b) => (b.mm24h ?? 0) - (a.mm24h ?? 0))
+      .slice(0, 5)
+      .map((m) => ({ nome: m.nome, valor: `${(m.mm24h ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mm` }));
+    return linhas.length ? { titulo: "Maiores chuvas em 24 h", linhas } : null;
+  }, [rain]);
+
   const plantaoCounts = useMemo(
     () =>
       countPlantao(
@@ -2354,7 +2374,7 @@ export function AlertsWorkbench() {
                 </Popover>
             </MapChromeBar>
             {mapFocus && !isMobile ? (
-              <div className="pointer-events-none absolute inset-x-2 top-1.5 z-[2200] flex max-w-[calc(100%-20rem)]">
+              <div className="tv-zoom pointer-events-none absolute inset-x-2 top-1.5 z-[2200] flex max-w-[calc(100%-20rem)]" style={{ maxWidth: "calc((100vw - 24rem) / var(--tv-zoom, 1))" }}>
                 <SituationStrip
                   className="pointer-events-auto min-w-0 border-0 bg-transparent px-0 py-0"
                   items={product.levels.map((level) => ({
@@ -2391,24 +2411,21 @@ export function AlertsWorkbench() {
               {mapFocus && !isMobile ? (
                 <SalaSituacao
                   className="absolute top-[5.4rem] left-2 z-[1100]"
-                  titulo={tipo === "INCENDIO" ? "Qualidade do ar" : "Risco por município"}
+                  titulo="Municípios em risco · todos os produtos"
                   atualizadoEm={data?.generatedAt ?? null}
                   selecionado={selected}
-                  onSelecionar={(nome) => setQuery({ municipio: nome, ...(nome ? { risco: null } : {}) })}
-                  vazio="Nenhum município em grau ativo."
-                  itens={criticos.map((m) => {
-                    const leitura = rain?.byId[m.id];
-                    return {
-                      id: m.id,
-                      nome: m.nome,
-                      rotulo: LEVEL_LABELS[m.risco] ?? m.risco,
-                      cor: LEVEL_COLORS[m.risco] ?? "#7c8fab",
-                      detalhe:
-                        tipo !== "INCENDIO" && leitura?.mm24h != null
-                          ? `${leitura.mm24h.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mm em 24 h`
-                          : undefined,
-                    };
-                  })}
+                  tipoAtivo={tipo}
+                  resumo={sala.resumo}
+                  observacao={observacaoChuva}
+                  onSelecionar={(nome, tipoAlvo) =>
+                    setQuery({
+                      municipio: nome,
+                      ...(nome ? { risco: null } : {}),
+                      ...(tipoAlvo && tipoAlvo !== tipo ? { tipo: tipoAlvo, chuva: null, ar: null } : {}),
+                    })
+                  }
+                  vazio="Nenhum município em grau ativo em nenhum produto."
+                  itens={sala.itens}
                 />
               ) : null}
               {ready && data ? (
@@ -2679,7 +2696,8 @@ export function AlertsWorkbench() {
                 </p>
               ) : null}
               {selectedRow && !paintArmed && !drawMode && !eraseMode ? (
-                  <div
+                  <TvFicha
+                    ajustar={!isMobile && !zonaAtiva}
                     className={cn(
                       "pointer-events-auto absolute z-[1200] flex min-h-0 flex-col",
                       isMobile
@@ -2713,7 +2731,7 @@ export function AlertsWorkbench() {
                     auditoria={admin}
                     onClose={() => setQuery({ municipio: null })}
                   />
-                </div>
+                </TvFicha>
               ) : null}
               {mapFocus && tipo !== "INCENDIO" && tipo !== "ALAGAMENTO" && !((tipo === "MOVIMENTO" || tipo === "EROSAO") && showSetores) && !(tipo === "CHUVA" && avisoInmet) && semLeitura <= 0 ? null : (
               <MapLegendCard

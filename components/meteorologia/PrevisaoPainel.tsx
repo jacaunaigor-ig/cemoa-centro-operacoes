@@ -2,10 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { CloudRain, CloudSun, Droplets, FileText, Gauge, Siren, ThermometerSun } from "lucide-react";
+import Link from "next/link";
+import { CloudRain, CloudSun, Droplets, FileText, Flame, Gauge, Siren, ThermometerSun } from "lucide-react";
 import { BoletimDia } from "@/components/meteorologia/BoletimDia";
 import { CemoaMeteograma } from "@/components/meteorologia/CemoaMeteograma";
 import { PrevisaoMap } from "@/components/meteorologia/PrevisaoMap";
+import { MapChromeBar } from "@/components/shared/MapChromeBar";
+import { MapFocusButton } from "@/components/shared/MapFocusButton";
+import { SalaSituacao, type SalaItem } from "@/components/shared/SalaSituacao";
+import { TvFicha } from "@/components/alerts/TvFicha";
 import { fetchJson } from "@/lib/client";
 import { startVisiblePoll } from "@/lib/client-hooks";
 import {
@@ -29,7 +34,8 @@ import {
   type PrevisaoMetrica,
   type PrevisaoPonto,
 } from "@/lib/open-meteo";
-import { formatMm, formatMmShort } from "@/lib/rainfall-display";
+import { formatMm, formatMmShort, rainHeatColor } from "@/lib/rainfall-display";
+import { municipiosEmCalor } from "@/lib/onda-calor";
 import { RISK_COLORS, RISK_LABELS } from "@/lib/risk";
 import { useOpsMode } from "@/components/shared/OpsMode";
 import { STATIC_DEPLOY } from "@/lib/site";
@@ -46,7 +52,7 @@ const ICONE_METRICA = {
 } as const;
 
 export function PrevisaoPainel() {
-  const { isMobile } = useOpsMode();
+  const { isMobile, mapFocus } = useOpsMode();
   const [lote, setLote] = useState<PrevisaoLote | null>(null);
   const [chuva, setChuva] = useState<RainfallPayload | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -159,6 +165,7 @@ export function PrevisaoPainel() {
     });
   }, [diaAtual, lote?.ciclo, lote?.modelo, lote?.diaOperacional, chuva, pontosConsenso]);
 
+  const candidatosCalor = useMemo(() => municipiosEmCalor(lote?.municipios ?? []).filter((item) => item.candidato), [lote]);
   const fila = useMemo(() => filaEmissao(boletim?.destaques ?? []), [boletim]);
   const nomesEmissao = useMemo(() => new Set((boletim?.destaques ?? []).map((item) => item.nome)), [boletim]);
 
@@ -205,6 +212,115 @@ export function PrevisaoPainel() {
     };
   }, [modelos.length, pontos]);
 
+  // Sala de situação: mapa em tela cheia, painel dos municípios com chuva relevante e ficha do município.
+  if (mapFocus && !isMobile && !STATIC_DEPLOY) {
+    const itensSala: SalaItem[] = pontos
+      .filter((ponto) => (ponto.precip24hMm ?? 0) >= 10 || nomesEmissao.has(ponto.nome))
+      .sort((a, b) => (b.chuvaP90 ?? b.precip24hMm ?? 0) - (a.chuvaP90 ?? a.precip24hMm ?? 0) || a.nome.localeCompare(b.nome, "pt-BR"))
+      .map((ponto) => {
+        const sinal = indicativoChuva(ponto);
+        return {
+          id: ponto.id,
+          nome: ponto.nome,
+          rotulo: sinal ? RISK_LABELS[sinal.nivel] : "Chuva",
+          cor: rainHeatColor(ponto.precip24hMm),
+          detalhe: `${formatMmShort(ponto.precip24hMm)} mm · até ${formatMmShort(ponto.chuvaP90)} mm`,
+        };
+      });
+    return (
+      <section className="relative flex min-h-0 w-full min-w-0 flex-1">
+        {pontos.length ? (
+          <PrevisaoMap
+            pontos={pontos}
+            metrica={metrica}
+            camada={camada}
+            selected={selected}
+            onSelect={setSelected}
+            className="absolute! inset-0 h-full! min-h-0! rounded-none! border-0!"
+          />
+        ) : (
+          <div className="grid flex-1 place-items-center px-6 text-center text-sm text-text-mute">
+            {erro ?? "Lendo a rodada dos 62 municípios…"}
+          </div>
+        )}
+        <MapChromeBar
+          mapFocus
+          status={
+            <span className="font-semibold text-text">
+              Previsão CEMOA · {diaAtual ? dataPainel(diaAtual) : "—"}
+              {lote?.ciclo ? ` · rodada ${lote.ciclo}` : ""}
+            </span>
+          }
+        >
+          <div className="flex gap-1" role="tablist" aria-label="Dia da rodada">
+            {dias.map((dia, index) => (
+              <button
+                key={dia.data}
+                type="button"
+                role="tab"
+                aria-selected={offset === index}
+                onClick={() => setOffset(index)}
+                className={cn(
+                  "min-h-8 rounded-lg border px-2 text-[11px] font-bold",
+                  offset === index ? "border-sky-600 bg-sky-700 text-white" : "border-border bg-bg/40",
+                )}
+              >
+                {dia.data === lote?.diaOperacional && lote?.vigente !== false ? "Hoje" : dia.rotulo}
+              </button>
+            ))}
+          </div>
+          <MapFocusButton />
+        </MapChromeBar>
+        <div className="pointer-events-none absolute bottom-6 left-2 z-[1100] rounded-xl border border-border bg-panel/90 px-2.5 py-2 text-[11px] shadow-[var(--shadow-card)] backdrop-blur-md">
+          <p className="mb-1 font-bold">Chuva mais provável em 24 h</p>
+          <ul className="grid gap-0.5">
+            {([
+              ["≥ 50 mm", 50],
+              ["25 a 50 mm", 25],
+              ["12,5 a 25 mm", 12.5],
+              ["5 a 12,5 mm", 5],
+              ["< 5 mm", 1],
+            ] as const).map(([rotulo, mm]) => (
+              <li key={rotulo} className="flex items-center gap-1.5">
+                <span className="size-3 rounded-sm border border-black/10" style={{ background: rainHeatColor(mm) }} />
+                {rotulo}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-text-mute">Mais escuro = mais chuva</p>
+        </div>
+        <SalaSituacao
+          className="absolute top-2 left-2 z-[1100]"
+          titulo="Previsão CEMOA"
+          atualizadoEm={null}
+          semPrevisao
+          selecionado={selected}
+          onSelecionar={(nome) => setSelected(nome)}
+          vazio={lote?.vigente === false ? "Rodada vencida: rode o ECMWF e o ICON." : "Nenhum município com chuva relevante prevista."}
+          itens={itensSala}
+        />
+        {foco ? (
+          <TvFicha className="pointer-events-auto absolute top-14 right-2 bottom-2 z-[1200] flex min-h-0 w-[min(calc(100%-1rem),28rem)] flex-col">
+            <section className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-border bg-panel p-3 shadow-[var(--shadow-card)] backdrop-blur-md">
+              <Foco
+                key={foco.nome}
+                ponto={foco}
+                chuva={chuva}
+                dia={diaAtual}
+                fonte={fonte}
+                onFonte={setFonte}
+                onFechar={() => setSelected(null)}
+                onDia={setOffset}
+                onMetrica={setMetrica}
+                rotuloFechar="Fechar"
+              />
+            </section>
+          </TvFicha>
+        ) : null}
+      </section>
+    );
+  }
+
   return (
     <section className={cn("grid gap-2", isMobile && "flex min-h-0 w-full min-w-0 flex-1 flex-col gap-1.5 overflow-hidden")}>
       <header className={cn("grid gap-2 rounded-2xl border border-border bg-panel px-3 py-2 shadow-[var(--shadow-card)]", isMobile && "min-w-0 shrink-0 gap-1.5 py-1.5")}>
@@ -242,6 +358,7 @@ export function PrevisaoPainel() {
               </p>
             ) : null}
           </div>
+          {isMobile || STATIC_DEPLOY ? null : <MapFocusButton />}
           {STATIC_DEPLOY ? null : (
             <button
               type="button"
@@ -400,6 +517,21 @@ export function PrevisaoPainel() {
           }}
         />
       </div>
+
+      {candidatosCalor.length && !isMobile ? (
+        <Link
+          href="/meteorologia?painel=temperatura"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-red-500/50 bg-red-500/10 px-3 py-2 text-[12px] hover:bg-red-500/15"
+        >
+          <Flame className="size-4 shrink-0 text-red-600" />
+          <strong>Possível onda de calor em {candidatosCalor.length} {candidatosCalor.length === 1 ? "município" : "municípios"}</strong>
+          <span className="min-w-0 flex-1 truncate text-text-mute">
+            {candidatosCalor.slice(0, 6).map((item) => item.nome).join(", ")}
+            {candidatosCalor.length > 6 ? "…" : ""}
+          </span>
+          <span className="font-bold text-red-700 dark:text-red-300">Ver na aba Temperatura →</span>
+        </Link>
+      ) : null}
 
       {STATIC_DEPLOY ? (
         <p className="rounded-xl border border-border bg-panel p-4 text-sm text-text-mute">

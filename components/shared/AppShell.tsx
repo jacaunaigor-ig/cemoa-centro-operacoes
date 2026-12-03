@@ -31,6 +31,7 @@ import { MeteoAvisoProvider } from "@/components/alerts/MeteoAvisoWatch";
 import { AvisoGraficoProvider } from "@/components/alerts/AvisoGrafico";
 import { ChuvaSeveraSound, PlantaoSoundButton, PlantaoSoundUnlock } from "@/components/alerts/PlantaoSound";
 import { OpsFooter } from "@/components/shared/OpsFooter";
+import { AtalhosTv, RodizioAutomatico } from "@/components/shared/Rodizio";
 import { situacaoConsulta, textoConsulta } from "@/lib/consulta-rotulo";
 import { STATIC_DEPLOY } from "@/lib/site";
 import { loadMunicipalMesh } from "@/lib/stain-clip";
@@ -97,6 +98,8 @@ export function AppShell({
     <MeteoAvisoProvider>
       <AvisoGraficoProvider>
       <PlantaoSoundUnlock />
+      <RodizioAutomatico />
+      <AtalhosTv />
       <ChuvaSeveraSound />
       <div
         className={cn(
@@ -359,7 +362,7 @@ export function AppShell({
           !mapFocus && "pb-[env(safe-area-inset-bottom)]",
         )}
       >
-        {children}
+        <div className={cn("flex min-h-0 flex-1 flex-col", pathname !== "/" && "tv-pagina")}>{children}</div>
       </div>
       {mapFocus || isMobile ? null : (
       <OpsFooter

@@ -40,6 +40,7 @@ import {
   muniStroke,
   observeAmazonasResize,
   panToIfNeeded,
+  centralizarNaFaixaLivre,
   scheduleAmazonasFit,
 } from "@/lib/map";
 import { useOpsMode } from "@/components/shared/OpsMode";
@@ -872,7 +873,12 @@ export const AlertsMap = forwardRef<
     prevSelectedRef.current = selected;
     if (!selected || adminMode || !map || selected === prev || zonaSelecionada) return;
     const m = stateRef.current.municipios.find((item) => item.nome === selected);
-    if (m) panToIfNeeded(map, m.lat, m.lon);
+    if (!m) return;
+    // Modo TV: espera a ficha assentar o tamanho e centraliza o município na faixa livre do mapa.
+    const timer = window.setTimeout(() => {
+      if (!centralizarNaFaixaLivre(map, m.lat, m.lon)) panToIfNeeded(map, m.lat, m.lon);
+    }, document.documentElement.dataset.tv === "1" ? 450 : 0);
+    return () => window.clearTimeout(timer);
   }, [selected, adminMode, zonaSelecionada]);
 
   useEffect(() => {

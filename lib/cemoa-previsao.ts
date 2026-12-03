@@ -3,6 +3,7 @@ import path from "node:path";
 import { consensoDaRodada, modelosDaRodada } from "@/lib/boletim-chuva";
 import { MUNICIPALITIES } from "@/lib/municipalities";
 import { PREVISAO_TTL_MS } from "@/lib/open-meteo";
+import { lerUltimaRodada } from "@/lib/previsao-store";
 import type { CemoaDia, ModeloChuva, PrevisaoLote, PrevisaoPonto } from "@/lib/open-meteo";
 
 type DiaRow = {
@@ -226,31 +227,43 @@ export async function lerPrevisaoCemoa(now = Date.now()): Promise<PrevisaoLote> 
       )
       .all(rodada.id) as DiaRow[];
 
+    return montarLote({ modelo: rodada.modelo ?? null, ciclo: rodada.ciclo_referencia ?? null, execucao: rodada.data_execucao }, rows, now);
+  } finally {
+    db.close();
+  }
+}
+
+function montarLote(
+  rodada: { modelo: string | null; ciclo: string | null; execucao: unknown },
+  rows: DiaRow[],
+  now: number,
+): PrevisaoLote {
+  {
     const porCodigo = new Map<string, CemoaDia[]>();
     for (const row of rows) {
       const codigo = codigoOficialIbge(String(row.codigo_ibge));
       const lista = porCodigo.get(codigo) ?? [];
-      lista.push(diaDe(row, rodada.modelo ?? null));
+      lista.push(diaDe(row, rodada.modelo));
       porCodigo.set(codigo, lista);
     }
     const hoje = dataManaus(now);
-    const diaRodada = diaDaExecucao(rodada.data_execucao, hoje);
+    const diaRodada = diaDaExecucao(rodada.execucao, hoje);
     const bruto = porCodigo.values().next().value as CemoaDia[] | undefined;
     // Rodada vencida mantém as datas reais: não se reaproveita previsão antiga como se fosse de hoje.
     const amostra = { dias: desdeARodada(bruto ?? [], diaRodada), ajustado: false };
     const indiceHoje = amostra.dias.findIndex((dia) => dia.data === hoje);
     const indice = indiceHoje >= 0 ? indiceHoje : 0;
     const diaOperacional = amostra.dias[indice]?.data ?? null;
-    const selo = consensoDaRodada(rodada.modelo ?? null, "", null);
+    const selo = consensoDaRodada(rodada.modelo, "", null);
     const seloUnico = selo.texto;
 
     return {
       generatedAt: now,
-      source: fonteDaRodada(rodada.modelo ?? null),
+      source: fonteDaRodada(rodada.modelo),
       timezone: "America/Manaus",
       cache: "MISS",
       error: null,
-      ciclo: texto(rodada.ciclo_referencia) || null,
+      ciclo: texto(rodada.ciclo) || null,
       modelo: texto(rodada.modelo) || null,
       diaOperacional,
       diaRodada,
@@ -265,9 +278,21 @@ export async function lerPrevisaoCemoa(now = Date.now()): Promise<PrevisaoLote> 
         ),
       ),
     };
-  } finally {
-    db.close();
   }
+}
+
+/** Sem banco local (Vercel): usa a última rodada gravada pelo botão "Rodar". */
+async function lerPrevisaoRemota(now: number): Promise<PrevisaoLote | null> {
+  const rodada = await lerUltimaRodada();
+  if (!rodada) return null;
+  const rows = [...rodada.dias].sort(
+    (a, b) => a.codigo_ibge.localeCompare(b.codigo_ibge) || a.data_previsao.localeCompare(b.data_previsao),
+  ) as DiaRow[];
+  return montarLote({ modelo: rodada.modelo, ciclo: rodada.ciclo, execucao: dataManaus(Date.parse(rodada.criadoEm) || now) }, rows, now);
+}
+
+export function invalidarPrevisaoCemoa() {
+  memo = null;
 }
 
 async function cicloNoDisco() {
@@ -294,10 +319,12 @@ async function cicloNoDisco() {
 
 export async function getPrevisaoMunicipios(now = Date.now()): Promise<PrevisaoLote> {
   const ciclo = await cicloNoDisco();
-  if (memo && memo.ciclo === ciclo && now - memo.at < PREVISAO_TTL_MS) {
+  if (memo && (ciclo === null || memo.ciclo === ciclo) && now - memo.at < PREVISAO_TTL_MS) {
     return { ...memo.data, cache: "HIT" };
   }
-  const lote = await lerPrevisaoCemoa(now);
+  const arquivo = caminhoBancoCemoa();
+  const remoto = !arquivo || !fs.existsSync(arquivo) ? await lerPrevisaoRemota(now) : null;
+  const lote = remoto ?? (await lerPrevisaoCemoa(now));
   if (temLeitura(lote)) memo = { at: now, ciclo: lote.ciclo ?? null, data: lote };
   else if (memo) return { ...memo.data, cache: "HIT", error: lote.error ?? "Rodada CEMOA sem leitura; último lote." };
   return lote;
