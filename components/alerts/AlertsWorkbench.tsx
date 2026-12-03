@@ -119,6 +119,8 @@ import {
   parseAirFilter,
 } from "@/lib/air-quality-display";
 import { AlertsMap, type AlertsMapHandle } from "@/components/alerts/AlertsMap";
+import { MUNICIPALITIES } from "@/lib/municipalities";
+import { FocoChuvaMapa } from "@/components/alerts/FocoChuva";
 import { BairroManausFicha, type BairroFichaDados } from "@/components/alerts/BairroManausFicha";
 import { ViaEscoamentoFicha } from "@/components/alerts/ViaEscoamentoFicha";
 import { ZonaAdministrativaFicha } from "@/components/alerts/ZonaAdministrativaFicha";
@@ -2546,6 +2548,19 @@ export function AlertsWorkbench() {
                   onPolygonComplete={(pts) => void applyPolygon(pts)}
                   onStainClick={(stain) => void deleteStain(stain)}
                   onGeoError={setGeoError}
+                />
+              ) : null}
+              {ready && data && tipo !== "INCENDIO" ? (
+                <FocoChuvaMapa
+                  className="absolute top-2 right-[7.5rem] left-[11.5rem] z-[1000]"
+                  rain={rain}
+                  alvos={MUNICIPALITIES}
+                  bloqueado={Boolean(selected) || admin || drawMode || eraseMode}
+                  onPontos={(pontos, zoom) => mapApi.current?.focusPoints(pontos, zoom)}
+                  onAbrir={(nome) => {
+                    const m = catalog.find((item) => item.nome === nome);
+                    if (m) setQuery(geoForNome(m.nome, m.bacia));
+                  }}
                 />
               ) : null}
               {zonaAtiva ? (
