@@ -29,6 +29,7 @@ import { MunicipioChoropleth } from "@/components/shared/MunicipioChoropleth";
 import { decretoFill, decretosEstiagem, decretosInundacao } from "@/lib/decretos";
 import { STATIC_DEPLOY } from "@/lib/site";
 import type { HydrologyPayload, RainfallMunicipio, RainfallPayload } from "@/lib/types";
+import { GraficosRisco } from "@/components/risco/GraficosRisco";
 import { cn, hexParaRgb } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -571,7 +572,7 @@ export function RiscoWorkbench() {
           </div>
         ) : null}
 
-        {aba === "analise" ? <Analise rows={filtered} /> : null}
+        {aba === "analise" ? <GraficosRisco rows={filtered} onPick={pick} /> : null}
         {aba === "territorio" ? <Territorio rows={rows} onPick={pick} /> : null}
         {aba === "logistica" ? <LogisticaMapa rows={rows} onPick={pick} /> : null}
         {aba === "decretos" ? <Decretos rows={rows} onPick={pick} /> : null}
@@ -747,83 +748,12 @@ function Ficha({
   );
 }
 
-function Analise({ rows }: { rows: MetodologiaRow[] }) {
-  const porNivel = MET_NIVEIS.map((nivel) => ({
-    label: `N${nivel.n} ${nivel.nome}`,
-    cor: nivel.cor,
-    qtd: rows.filter((row) => row.nivel === nivel.n).length,
-  }));
-  const porPrio = (["P1", "P2", "P3", "P4"] as const).map((id) => ({
-    label: id,
-    cor: id === "P1" ? "#9f1239" : id === "P2" ? "#dc2626" : id === "P3" ? "#ea580c" : "#166534",
-    qtd: rows.filter((row) => row.prioridade === id).length,
-  }));
-  const top = [...rows].sort((a, b) => b.irg - a.irg).slice(0, 15);
-  const maxIr = Math.max(1, ...top.map((row) => row.irg));
-
-  const porEvento = EVENTOS_ORDEM.map((evento) => ({
-    label: evento,
-    cor: evento === "Estiagem" ? "#b91c1c" : evento === "Inundação" ? "#1d4ed8" : evento === "Erosão" ? "#b45309" : evento === "Incêndio/QAr" ? "#ea580c" : evento === "Mov. Massa" ? "#7c3aed" : "#0f766e",
-    qtd: rows.filter((row) => row.eventoCritico === evento).length,
-  }));
-
-  return (
-    <div className="grid gap-2 lg:grid-cols-2">
-      <Bloco titulo="Nível — pizza">
-        <Pizza itens={porNivel} />
-      </Bloco>
-      <Bloco titulo="Prioridade — pizza">
-        <Pizza itens={porPrio} />
-      </Bloco>
-      <Bloco titulo="Evento crítico — pizza" className="lg:col-span-2">
-        <Pizza itens={porEvento} />
-      </Bloco>
-      <Bloco titulo="Distribuição por nível">
-        <Barras itens={porNivel} />
-      </Bloco>
-      <Bloco titulo="Distribuição por prioridade">
-        <Barras itens={porPrio} />
-      </Bloco>
-      <Bloco titulo="Top 15 — IRG" className="lg:col-span-2">
-        <ul className="grid gap-1.5">
-          {top.map((row) => (
-            <li key={row.codigo} className="grid grid-cols-[9rem_1fr_3rem] items-center gap-2 text-[12px]">
-              <span className="font-semibold break-words">{row.nome}</span>
-              <span className="h-2 overflow-hidden rounded-full bg-border">
-                <span className="block h-full rounded-full" style={{ width: `${(row.irg / maxIr) * 100}%`, background: row.cor }} />
-              </span>
-              <span className="text-right font-mono tabular-nums">{fmt(row.irg)}</span>
-            </li>
-          ))}
-        </ul>
-      </Bloco>
-    </div>
-  );
-}
-
 function Stat({ k, v }: { k: string; v: string }) {
   return (
     <div>
       <dt className="text-[10px] font-bold tracking-wide text-text-mute uppercase">{k}</dt>
       <dd className="font-mono tabular-nums">{v}</dd>
     </div>
-  );
-}
-
-function Barras({ itens }: { itens: Array<{ label: string; cor: string; qtd: number }> }) {
-  const max = Math.max(1, ...itens.map((item) => item.qtd));
-  return (
-    <ul className="grid gap-1.5">
-      {itens.map((item) => (
-        <li key={item.label} className="grid grid-cols-[7.5rem_1fr_2rem] items-center gap-2 text-[12px]">
-          <span className="truncate">{item.label}</span>
-          <span className="h-2 overflow-hidden rounded-full bg-border">
-            <span className="block h-full rounded-full" style={{ width: `${(item.qtd / max) * 100}%`, background: item.cor }} />
-          </span>
-          <span className="text-right font-mono tabular-nums">{item.qtd}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
