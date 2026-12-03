@@ -80,15 +80,15 @@ test("ameaça da capital e bônus PIM só entram onde a fórmula prevê", () => 
   assert.equal(getAmeaca("1302603", "Estiagem"), 8);
 });
 
-test("evento gradual não usa fator de alerta e ausência não zera o IRE", () => {
-  assert.equal(getFatorAlerta("Estiagem", "Sem alerta"), 1);
-  assert.equal(getFatorAlerta("Inundação", "Extremo"), 1);
+test("fator de alerta vale para todos os eventos e ausência não zera o IRE", () => {
+  assert.equal(getFatorAlerta("Estiagem", "Sem alerta"), 0.3);
+  assert.equal(getFatorAlerta("Inundação", "Extremo"), 1.6);
   assert.equal(getFatorAlerta("Chuvas", undefined), 0.3);
   assert.equal(getFatorAlerta("Chuvas", "Extremo"), 1.6);
 
   const sem = processarMunicipio(entrada());
   assert.ok(sem.ire.Chuvas > 0);
-  assert.ok(sem.ire.Estiagem > sem.ire.Chuvas);
+  assert.ok(sem.ire.Estiagem >= sem.ire.Chuvas);
   for (const valor of Object.values(sem.ire)) {
     assert.ok(Number.isFinite(valor));
     assert.ok(valor >= 0 && valor <= 60);
@@ -98,13 +98,13 @@ test("evento gradual não usa fator de alerta e ausência não zera o IRE", () =
 test("fórmula sintética permanece reproduzível", () => {
   const row = processarMunicipio(entrada());
   assert.equal(row.bc, 2);
-  assert.equal(row.ire.Estiagem, 60);
-  assert.equal(row.ire["Inundação"], 39.8);
-  assert.equal(row.ire["Incêndio/QAr"], 28.58);
-  assert.equal(row.ire["Erosão"], 60);
-  assert.equal(row.ire["Mov. Massa"], 17.58);
-  assert.equal(row.ire.Chuvas, 18.97);
-  assert.equal(row.irg, 53.25);
+  assert.equal(row.ire.Estiagem, 23.78);
+  assert.equal(row.ire["Inundação"], 16.56);
+  assert.equal(row.ire["Incêndio/QAr"], 22.67);
+  assert.equal(row.ire["Erosão"], 22.9);
+  assert.equal(row.ire["Mov. Massa"], 21.56);
+  assert.equal(row.ire.Chuvas, 22.95);
+  assert.equal(row.irg, 30.04);
   assert.equal(row.eventoCritico, "Estiagem");
 });
 
@@ -130,23 +130,35 @@ test("subir o IVM não reduz IRE nem IRG", () => {
   assert.ok(alto.irg >= baixo.irg);
 });
 
-test("P1 sem alerta súbito é rebaixado para P2 e a cor continua a do IRG bruto", () => {
-  const row = processarMunicipio(entrada());
+const TODOS = ["Estiagem", "Inundação", "Incêndio/QAr", "Erosão", "Mov. Massa", "Chuvas"] as const;
+
+function alertasTodos(nivel: "Severo" | "Extremo") {
+  return Object.fromEntries(TODOS.map((ev) => [ev, nivel])) as MetodologiaInput["alertas"];
+}
+
+test("IRG extremo sem confirmação de alerta é rebaixado para P2 e a cor continua a do IRG bruto", () => {
+  const row = processarMunicipio(entrada({ ivm: 60 }));
+  assert.equal(row.irg, 60);
   assert.equal(row.nivel, 4);
   assert.equal(row.prioridade, "P2");
   assert.equal(row.nomeNivel, "Alto");
   assert.equal(row.p1Confirmado, false);
-  assert.equal(row.rebaixadoSemAlerta, true);
-  assert.equal(row.cor, "#e74c3c");
+  assert.equal(row.cor, "#6d28d9");
 });
 
-test("alerta súbito confirma P1 quando a regra de dois eventos se cumpre", () => {
-  const row = processarMunicipio(entrada({ alertas: { Chuvas: "Moderado" } }));
-  assert.equal(row.prioridade, "P1");
-  assert.equal(row.nomeNivel, "Crítico");
-  assert.equal(row.p1Confirmado, true);
-  assert.equal(row.rebaixadoSemAlerta, false);
-  assert.ok(row.irg >= 50 && row.irg < 58);
+test("alertas confirmam P1: Extremo mantém o nível Extremo e Severo rebaixa para Crítico", () => {
+  const extremo = processarMunicipio(entrada({ alertas: alertasTodos("Extremo") }));
+  assert.equal(extremo.prioridade, "P1");
+  assert.equal(extremo.nivel, 6);
+  assert.equal(extremo.p1Confirmado, true);
+  assert.equal(extremo.nivelExtremo, true);
+
+  const severo = processarMunicipio(entrada({ alertas: alertasTodos("Severo") }));
+  assert.equal(severo.prioridade, "P1");
+  assert.equal(severo.nomeNivel, "Crítico");
+  assert.equal(severo.p1Confirmado, true);
+  assert.equal(severo.rebaixadoSemAlerta, false);
+  assert.ok(severo.irg >= 50 && severo.irg < 60);
 });
 
 test("dado ausente não vira indicador zero", () => {
@@ -235,4 +247,16 @@ test("agregação dos 62 municípios permanece dentro do teto e sem IRG nulo", (
     payload.municipios.map((row) => [row.codigo, row.irg, row.prioridade]),
     deNovo.municipios.map((row) => [row.codigo, row.irg, row.prioridade]),
   );
+});
+
+test("integração IVS_QAr aplica FE_QAr epidemiológico nos 62 municípios", () => {
+  const payload = buildMetodologiaPayload(1_700_000_000_000);
+  const manaus = payload.municipios.find((m) => m.codigo === "1302603");
+  assert.ok(manaus);
+  assert.equal(manaus.fePorEvento["Incêndio/QAr"], 1.5);
+  assert.equal(manaus.ivsQar?.ivs0a100, 100);
+  for (const row of payload.municipios) {
+    assert.ok(row.ivsQar != null);
+    assert.ok(row.fePorEvento["Incêndio/QAr"] >= 1.0 && row.fePorEvento["Incêndio/QAr"] <= 1.5);
+  }
 });

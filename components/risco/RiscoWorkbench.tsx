@@ -29,6 +29,7 @@ import { MunicipioChoropleth } from "@/components/shared/MunicipioChoropleth";
 import { decretoFill, decretosEstiagem, decretosInundacao } from "@/lib/decretos";
 import { STATIC_DEPLOY } from "@/lib/site";
 import type { HydrologyPayload, RainfallMunicipio, RainfallPayload } from "@/lib/types";
+import { GraficosRisco } from "@/components/risco/GraficosRisco";
 import { cn, hexParaRgb } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -37,7 +38,7 @@ const AREA = new Map(MUNICIPALITIES.map((item) => [item.id, item.areaKm2]));
 
 type Aba = "operacao" | "analise" | "territorio" | "logistica" | "decretos" | "dados";
 type Recorte = "todos" | "n6" | "n5" | "p1" | "rebaixados";
-type SortKey = "irg" | "ivm" | "nivel" | "nome" | "pop";
+type SortKey = "irg" | "ivm" | "nivel" | "nome" | "pop" | "ivsQar";
 
 const ABAS: Array<{ id: Aba; label: string }> = [
   { id: "operacao", label: "Operação" },
@@ -571,7 +572,7 @@ export function RiscoWorkbench() {
           </div>
         ) : null}
 
-        {aba === "analise" ? <Analise rows={filtered} /> : null}
+        {aba === "analise" ? <GraficosRisco rows={filtered} onPick={pick} /> : null}
         {aba === "territorio" ? <Territorio rows={rows} onPick={pick} /> : null}
         {aba === "logistica" ? <LogisticaMapa rows={rows} onPick={pick} /> : null}
         {aba === "decretos" ? <Decretos rows={rows} onPick={pick} /> : null}
@@ -747,83 +748,12 @@ function Ficha({
   );
 }
 
-function Analise({ rows }: { rows: MetodologiaRow[] }) {
-  const porNivel = MET_NIVEIS.map((nivel) => ({
-    label: `N${nivel.n} ${nivel.nome}`,
-    cor: nivel.cor,
-    qtd: rows.filter((row) => row.nivel === nivel.n).length,
-  }));
-  const porPrio = (["P1", "P2", "P3", "P4"] as const).map((id) => ({
-    label: id,
-    cor: id === "P1" ? "#9f1239" : id === "P2" ? "#dc2626" : id === "P3" ? "#ea580c" : "#166534",
-    qtd: rows.filter((row) => row.prioridade === id).length,
-  }));
-  const top = [...rows].sort((a, b) => b.irg - a.irg).slice(0, 15);
-  const maxIr = Math.max(1, ...top.map((row) => row.irg));
-
-  const porEvento = EVENTOS_ORDEM.map((evento) => ({
-    label: evento,
-    cor: evento === "Estiagem" ? "#b91c1c" : evento === "Inundação" ? "#1d4ed8" : evento === "Erosão" ? "#b45309" : evento === "Incêndio/QAr" ? "#ea580c" : evento === "Mov. Massa" ? "#7c3aed" : "#0f766e",
-    qtd: rows.filter((row) => row.eventoCritico === evento).length,
-  }));
-
-  return (
-    <div className="grid gap-2 lg:grid-cols-2">
-      <Bloco titulo="Nível — pizza">
-        <Pizza itens={porNivel} />
-      </Bloco>
-      <Bloco titulo="Prioridade — pizza">
-        <Pizza itens={porPrio} />
-      </Bloco>
-      <Bloco titulo="Evento crítico — pizza" className="lg:col-span-2">
-        <Pizza itens={porEvento} />
-      </Bloco>
-      <Bloco titulo="Distribuição por nível">
-        <Barras itens={porNivel} />
-      </Bloco>
-      <Bloco titulo="Distribuição por prioridade">
-        <Barras itens={porPrio} />
-      </Bloco>
-      <Bloco titulo="Top 15 — IRG" className="lg:col-span-2">
-        <ul className="grid gap-1.5">
-          {top.map((row) => (
-            <li key={row.codigo} className="grid grid-cols-[9rem_1fr_3rem] items-center gap-2 text-[12px]">
-              <span className="font-semibold break-words">{row.nome}</span>
-              <span className="h-2 overflow-hidden rounded-full bg-border">
-                <span className="block h-full rounded-full" style={{ width: `${(row.irg / maxIr) * 100}%`, background: row.cor }} />
-              </span>
-              <span className="text-right font-mono tabular-nums">{fmt(row.irg)}</span>
-            </li>
-          ))}
-        </ul>
-      </Bloco>
-    </div>
-  );
-}
-
 function Stat({ k, v }: { k: string; v: string }) {
   return (
     <div>
       <dt className="text-[10px] font-bold tracking-wide text-text-mute uppercase">{k}</dt>
       <dd className="font-mono tabular-nums">{v}</dd>
     </div>
-  );
-}
-
-function Barras({ itens }: { itens: Array<{ label: string; cor: string; qtd: number }> }) {
-  const max = Math.max(1, ...itens.map((item) => item.qtd));
-  return (
-    <ul className="grid gap-1.5">
-      {itens.map((item) => (
-        <li key={item.label} className="grid grid-cols-[7.5rem_1fr_2rem] items-center gap-2 text-[12px]">
-          <span className="truncate">{item.label}</span>
-          <span className="h-2 overflow-hidden rounded-full bg-border">
-            <span className="block h-full rounded-full" style={{ width: `${(item.qtd / max) * 100}%`, background: item.cor }} />
-          </span>
-          <span className="text-right font-mono tabular-nums">{item.qtd}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -966,13 +896,14 @@ function Dados({
   const sorted = [...rows].sort((a, b) => {
     const dir = sortDesc ? -1 : 1;
     if (sortKey === "nome") return a.nome.localeCompare(b.nome, "pt-BR") * dir;
+    if (sortKey === "ivsQar") return ((a.ivsQar?.ivs0a100 ?? -1) - (b.ivsQar?.ivs0a100 ?? -1)) * dir;
     return ((a[sortKey] as number) - (b[sortKey] as number)) * dir;
   });
 
   function baixar() {
-    const header = ["Município", "Calha", "IVM", "Classe", "IRG", "Nível", "Prioridade", "Evento", "População"];
+    const header = ["Município", "Calha", "IVM", "Classe", "IRG", "Nível", "Prioridade", "Evento", "População", "IVS_QAr (0-100)", "FE_QAr", "Confiabilidade IVS_QAr"];
     const body = sorted.map((row) =>
-      [row.nome, row.calha, fmt(row.ivm), row.classe, fmt(row.irg), String(row.nivel), row.prioridade, row.eventoCritico, String(row.pop)].join(";"),
+      [row.nome, row.calha, fmt(row.ivm), row.classe, fmt(row.irg), String(row.nivel), row.prioridade, row.eventoCritico, String(row.pop), row.ivsQar ? fmt(row.ivsQar.ivs0a100) : "", row.ivsQar ? fmt(row.ivsQar.feQar) : "", row.ivsQar?.confiabilidade ?? ""].join(";"),
     );
     const blob = new Blob([`\uFEFF${[header.join(";"), ...body].join("\n")}`], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -990,6 +921,7 @@ function Dados({
     { key: "nivel", label: "Nível" },
     { key: "ivm", label: "IVM" },
     { key: "pop", label: "População" },
+    { key: "ivsQar", label: "IVS_QAr" },
   ];
 
   return (
@@ -1001,7 +933,7 @@ function Dados({
         </button>
       </div>
       <div className="max-h-[68vh] overflow-auto">
-        <table className="w-full min-w-[40rem] text-left text-[12px]">
+        <table className="w-full min-w-[46rem] text-left text-[12px]">
           <thead className="sticky top-0 bg-panel-2 text-[10px] tracking-wide text-text-mute uppercase">
             <tr>
               {cols.map((col) => (
@@ -1028,6 +960,9 @@ function Dados({
                 <td className="px-3 py-1.5">N{row.nivel} {row.nomeNivel}</td>
                 <td className="px-3 py-1.5 font-mono tabular-nums">{fmt(row.ivm)} {row.classe}</td>
                 <td className="px-3 py-1.5 tabular-nums">{row.pop.toLocaleString("pt-BR")}</td>
+                <td className="px-3 py-1.5 font-mono tabular-nums" title={row.ivsQar ? `FE_QAr ${fmt(row.ivsQar.feQar)} · confiabilidade ${row.ivsQar.confiabilidade}` : undefined}>
+                  {row.ivsQar ? fmt(row.ivsQar.ivs0a100) : "—"}
+                </td>
                 <td className="px-3 py-1.5">{row.prioridade}</td>
                 <td className="px-3 py-1.5">{row.eventoCritico}</td>
               </tr>

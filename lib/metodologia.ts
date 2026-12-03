@@ -21,10 +21,28 @@
 // -----------------------------------------------------------------------------
 
 // =============================================================================
-// Constantes (core/config.py do cemoa_app — inalteradas)
+// Constantes (core/config.py do cemoa_app — v10.2 com IVS_QAr)
 // =============================================================================
 
-export const METODOLOGIA_VERSAO = "Metodologia CEMOA · IRE/IRG (cemoa_app)";
+import ivsQarRaw from "@/data/ivs-saude-qar.json";
+
+export const W_FE_QAR = 0.5;
+
+export const IVS_QAR_MUNICIPIOS = ivsQarRaw.municipios as Record<
+  string,
+  {
+    municipio: string;
+    ivs_qar_0_1: number;
+    ivs_qar_0_100: number;
+    e_qar_proposto: number;
+    fe_qar_proposto: number;
+    prev_qar_1_mais_pct: number;
+    prev_qar_2_mais_pct: number;
+    confiabilidade: string;
+  }
+>;
+
+export const METODOLOGIA_VERSAO = "Metodologia CEMOA · IRE/IRG (cemoa_app v10.2)";
 
 export const MET_NIVEIS = [
   { n: 6, id: "P1", nome: "Extremo", piso: 58.0, cor: "#6d28d9" },
@@ -186,6 +204,14 @@ export type MetodologiaResultado = {
   p1Confirmado: boolean;
   nivelExtremo: boolean;
   rebaixadoSemAlerta: boolean;
+  ivsQar?: {
+    ivs0a100: number;
+    eQar: number;
+    feQar: number;
+    prev1MaisPct: number;
+    prev2MaisPct: number;
+    confiabilidade: string;
+  } | null;
 };
 
 // =============================================================================
@@ -258,6 +284,11 @@ export function calcularFe(
     );
   }
 
+  if (evento === "Incêndio/QAr") {
+    const ivs = IVS_QAR_MUNICIPIOS[codigo];
+    return ivs ? ivs.fe_qar_proposto : 1.0;
+  }
+
   if (!setores || setores.popR3R4 === 0 || pop === 0) return 1.0;
 
   const pctPop = (setores.popR3R4 / pop) * 100;
@@ -274,9 +305,6 @@ export function calcularFe(
   if (evento === "Mov. Massa" || evento === "Chuvas") {
     w1 = 0.3;
     w2 = 0.7;
-  } else if (evento === "Incêndio/QAr") {
-    w1 = 0.0;
-    w2 = 1.2;
   } else if (evento === "Erosão") {
     w1 = 0.3;
     w2 = 0.4;
@@ -393,6 +421,18 @@ export function processarMunicipio(
   const classe = classeIvm(ivm);
   const cor = nivelDe(irg).cor;
 
+  const ivsRaw = IVS_QAR_MUNICIPIOS[codigo];
+  const ivsQar = ivsRaw
+    ? {
+        ivs0a100: ivsRaw.ivs_qar_0_100,
+        eQar: ivsRaw.e_qar_proposto,
+        feQar: ivsRaw.fe_qar_proposto,
+        prev1MaisPct: ivsRaw.prev_qar_1_mais_pct,
+        prev2MaisPct: ivsRaw.prev_qar_2_mais_pct,
+        confiabilidade: ivsRaw.confiabilidade,
+      }
+    : null;
+
   return {
     codigo,
     nome,
@@ -414,5 +454,6 @@ export function processarMunicipio(
     p1Confirmado,
     nivelExtremo,
     rebaixadoSemAlerta,
+    ivsQar,
   };
 }
