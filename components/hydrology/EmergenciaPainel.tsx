@@ -30,6 +30,9 @@ export function EmergenciaPainel({
   const cenario = modo === "enchente" ? "inundacao" : "estiagem";
   const grupos = useMemo(() => separarPorSituacao(stations, cenario), [stations, cenario]);
   const info = fonteDoCenario(cenario);
+  const comDecreto = grupos.EMERGENCIA.filter((e) => e.emergenciaEstiagem?.decreto);
+  const semDecreto = grupos.EMERGENCIA.filter((e) => !e.emergenciaEstiagem?.decreto);
+  const outros = (["RISCO_ALTO", "RISCO_MODERADO", "RISCO_BAIXO"] as SituacaoOficial[]).filter((k) => grupos[k].length > 0);
   if (!cenarioComEmergencia(cenario)) return null;
   const termo = busca.trim().toLowerCase();
   const filtra = (lista: HydroStation[]) => (termo ? lista.filter((s) => s.municipio.toLowerCase().includes(termo)) : lista);
@@ -76,7 +79,7 @@ export function EmergenciaPainel({
         <div>
           <p className="text-xs font-bold text-text">Situação oficial · {cenario === "inundacao" ? "inundação" : "estiagem"}</p>
           <p className="text-[10px] text-text-mute">
-            {info.fonte}.{info.atualizadoEm ? ` Lido em ${dataBr(info.atualizadoEm)} (Manaus).` : ""} Alerta = risco alto, Atenção = risco moderado, Normalidade = risco baixo.
+            {info.fonte}.{info.atualizadoEm ? ` Lido em ${dataBr(info.atualizadoEm)} (Manaus).` : ""} Emergência é situação decretada e não é nível de risco: o risco (Baixo a Severo) segue no mapa.
           </p>
         </div>
         <input
@@ -87,9 +90,18 @@ export function EmergenciaPainel({
           aria-label="Buscar município na lista de situação oficial"
           className="w-full rounded-lg border border-border bg-panel-2 px-2 py-1 text-[12px]"
         />
-        {(["EMERGENCIA", "RISCO_ALTO", "RISCO_MODERADO", "RISCO_BAIXO"] as SituacaoOficial[])
-          .filter((k) => k === "EMERGENCIA" || grupos[k].length > 0)
-          .map((k) => <div key={k}>{grupo(SITUACAO_ROTULO[k], filtra(grupos[k]), SITUACAO_COR[k])}</div>)}
+        {grupo("Emergência com decreto reconhecido", filtra(comDecreto), "#a855f7")}
+        {grupo("Emergência, decreto ainda não reconhecido", filtra(semDecreto), "#c084fc")}
+        {outros.length ? (
+          <div className="border-t border-border pt-2">
+            <p className="mb-1.5 text-[10px] text-text-mute">Fora da emergência, o painel indica o risco do município (não é decreto):</p>
+            <div className="space-y-3">
+              {outros.map((k) => (
+                <div key={k}>{grupo(SITUACAO_ROTULO[k], filtra(grupos[k]), SITUACAO_COR[k])}</div>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

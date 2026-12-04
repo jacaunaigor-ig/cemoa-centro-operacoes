@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { HydroStatusBadge } from "@/components/hydrology/HydroStatusBadge";
+import { EMERGENCIA_CONTORNO } from "@/lib/situacao-emergencia";
 import { CotaChart } from "@/components/hydrology/CotaChart";
 import {
   HYDRO_STATUS_LABELS,
@@ -98,6 +99,7 @@ export function HydroDetail({
             alto={limites.alto}
             active
             slim
+            emergencia={modo === "vazante" ? station.emergenciaEstiagem : null}
           />
         </div>
 
@@ -237,6 +239,7 @@ export function HydroDetail({
           moderado={vazante.moderado}
           alto={vazante.alto}
           active={modo === "vazante"}
+          emergencia={station.emergenciaEstiagem}
         />
         <RiskCard
           title="Inundação"
@@ -509,6 +512,7 @@ function RiskCard({
   alto,
   active,
   slim = false,
+  emergencia = null,
 }: {
   title: string;
   status: HydroStation["statusVazante"];
@@ -517,6 +521,7 @@ function RiskCard({
   alto: number | null;
   active: boolean;
   slim?: boolean;
+  emergencia?: { decreto: boolean } | null;
 }) {
   return (
     <div
@@ -530,6 +535,14 @@ function RiskCard({
         <span className="text-xs font-bold">{title}</span>
         <HydroStatusBadge status={status} missing={missing} />
       </div>
+      {emergencia ? (
+        <p className="mt-1.5 rounded-md border border-dashed px-2 py-1 text-[11px] font-bold" style={{ borderColor: EMERGENCIA_CONTORNO, color: EMERGENCIA_CONTORNO }}>
+          Sob situação de emergência por estiagem
+          <span className="block text-[10px] font-semibold text-text-mute">
+            {emergencia.decreto ? "Decreto reconhecido no cadastro" : "Decreto ainda não reconhecido no cadastro"} · independe do risco acima
+          </span>
+        </p>
+      ) : null}
       {slim ? null : <p className="mt-1 text-[10px] text-text-mute">Grau · Defesa Civil AM</p>}
       <div className={cn("grid grid-cols-2 gap-2 text-[11px] text-text-mute", slim ? "mt-1.5" : "mt-2")}>
         <div>

@@ -1,3 +1,4 @@
+import { SITUACAO_ROTULO } from "@/lib/situacao-emergencia";
 import { formatManausStamp } from "@/lib/aviso-grafico";
 import {
   HYDRO_STATUS_LABELS,
@@ -103,6 +104,19 @@ export function FichaOrigem({
             <dt className="font-bold text-text">Saúde · IVS_QAr (qualidade do ar)</dt>
             <dd>
               IVS {row.ivsQar.ivs0a100.toLocaleString("pt-BR")}/100 · FE_QAr {row.ivsQar.feQar.toLocaleString("pt-BR")} · {row.ivsQar.prev1MaisPct.toLocaleString("pt-BR")}% da população com 1+ condição crônica (≈ {row.ivsQar.pessoas1Mais.toLocaleString("pt-BR")} pessoas) e {row.ivsQar.prev2MaisPct.toLocaleString("pt-BR")}% com 2+ (≈ {row.ivsQar.pessoas2Mais.toLocaleString("pt-BR")}), as mais sensíveis à fumaça e ao ar ruim. Estimativa PNS 2019 × população. Confiabilidade: {row.ivsQar.confiabilidade}.
+            </dd>
+          </div>
+        ) : null}
+        {row.situacaoEstiagem ? (
+          <div>
+            <dt className="font-bold text-text">Estiagem · situação oficial</dt>
+            <dd>
+              {SITUACAO_ROTULO[row.situacaoEstiagem.situacao]} (painel de estiagem).{" "}
+              {row.situacaoEstiagem.situacao === "EMERGENCIA"
+                ? row.situacaoEstiagem.decreto
+                  ? "Decreto reconhecido no cadastro: pesa como Severo no IRE."
+                  : "Sem decreto reconhecido no cadastro de decretos: pesa como Alto no IRE."
+                : `Pesa como ${row.situacaoEstiagem.alerta === "Sem alerta" ? "sem alerta" : row.situacaoEstiagem.alerta} no IRE.`}
             </dd>
           </div>
         ) : null}
