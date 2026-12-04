@@ -424,8 +424,11 @@ function SaudeRisco({ rows, onPick }: Props) {
           const p2 = row.ivsQar?.pessoas2Mais ?? 0;
           return (
             <li key={row.codigo} className="grid grid-cols-[8rem_1fr_4.4rem] items-center gap-2 text-[11px]">
-              <button type="button" onClick={() => onPick(row)} className="truncate text-left font-semibold hover:underline">
-                {row.nome}
+              <button type="button" onClick={() => onPick(row)} className="flex min-w-0 items-center gap-1.5 text-left font-semibold hover:underline">
+                <span className="truncate">{row.nome}</span>
+                <span className="shrink-0 rounded px-1 font-mono text-[9px] text-white" style={{ background: row.cor }} title={`N${row.nivel} ${row.nomeNivel} · IRG ${f1(row.irg)}`}>
+                  N{row.nivel}
+                </span>
               </button>
               <span className="relative h-3.5 rounded bg-border/50" title={`1+ condição: ${p1.toLocaleString("pt-BR")} · 2+: ${p2.toLocaleString("pt-BR")} · IRG ${f1(row.irg)}`}>
                 <span className="absolute inset-y-0 left-0 rounded opacity-40" style={{ background: row.cor, width: `${(p1 / max) * 100}%` }} />
@@ -437,7 +440,7 @@ function SaudeRisco({ rows, onPick }: Props) {
         })}
       </ul>
       <p className="mt-1.5 text-[11px] text-text-mute">
-        Municípios N3+ (Elevado ou pior), por pessoas com 1+ condição crônica (barra clara) e 2+ (escura). ≈ {f1(exp.pct)}% de todas as pessoas com comorbidade do recorte estão nesses municípios. Estimativa PNS 2019 × população.
+        Todos os municípios do recorte, por pessoas com 1+ condição crônica (barra clara) e 2+ (escura); a etiqueta mostra o nível de risco (N1 Baixo a N6 Extremo). {exp.lider ? `${exp.lider.nome} reúne ≈ ${f1(exp.pctLider)}% das pessoas com comorbidade do recorte${exp.lider.nivel < 3 ? `, mesmo com risco territorial ${exp.lider.nomeNivel.toLowerCase()} (IRG ${f1(exp.lider.irg)})` : ""}. ` : ""}≈ {f1(exp.pct)}% estão em municípios N3+ (Elevado ou pior). Estimativa PNS 2019 × população.
       </p>
     </div>
   );
@@ -509,7 +512,7 @@ export function GraficosRisco({ rows, onPick }: Props) {
         <Bloco titulo="IRG por calha" nota="Faixa mínimo–máximo e média (ponto). Entre parênteses, o número de municípios.">
           <PorCalha rows={rows} />
         </Bloco>
-        <Bloco titulo="Saúde × risco: pessoas com comorbidade" nota="Quem sofre mais com fumaça e ar ruim, nos municípios com risco Elevado ou pior.">
+        <Bloco titulo="Saúde × risco: pessoas com comorbidade" nota="Quem sofre mais com fumaça e ar ruim, onde estão as pessoas e qual o risco territorial do município.">
           <SaudeRisco rows={rows} onPick={onPick} />
         </Bloco>
       </div>

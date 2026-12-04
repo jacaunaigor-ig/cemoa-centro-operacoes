@@ -26,3 +26,13 @@ test("concentração N4+ e resumo por calha", () => {
   assert.equal(resumoPorCalha(rows)[0].calha, "B");
   assert.ok(leituras(rows).length >= 2);
 });
+
+test("saúde × risco: o maior número de pessoas aparece mesmo com risco baixo", async () => {
+  const { exposicaoComorbidade } = await import("./analise-risco.ts");
+  const q = (p1: number) => ({ ivs0a100: 50, pessoas1Mais: p1, pessoas2Mais: p1 / 3 });
+  const rows = [l("Capital", { nivel: 1, irg: 19.9, ivsQar: q(600000) }), l("Interior", { nivel: 4, irg: 45, ivsQar: q(20000) })];
+  const exp = exposicaoComorbidade(rows);
+  assert.equal(exp.ranking[0].nome, "Capital");
+  assert.equal(exp.lider?.nome, "Capital");
+  assert.ok(exp.pct < 5 && exp.pctLider > 95);
+});
