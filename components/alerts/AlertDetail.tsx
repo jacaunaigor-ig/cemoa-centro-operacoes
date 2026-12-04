@@ -180,6 +180,7 @@ export function AlertDetail({
           />
         </div>
       ) : null}
+      {tipo === "INCENDIO" ? <ComorbidadeCard codigo={municipioId} /> : null}
       {hydro ? (
         <p className="mt-2 text-[11px] text-text-dim">
           Cota {hydro.semLeitura ? "sem leitura" : `${hydro.cota?.toFixed(2)} m`}
@@ -188,17 +189,12 @@ export function AlertDetail({
       ) : null}
 
       {tipo === "INCENDIO" ? (
-        air === undefined ? (
-          <ComorbidadeCard codigo={municipioId} />
-        ) : air ? (
+        air === undefined ? null : air ? (
           <AirQualityPanel rec={air} />
         ) : (
-          <>
-            <p className="mt-3 text-[11px] text-text-mute">
-              Sem monitor PurpleAir externo neste município (MP2,5 ao vivo, dentro do polígono CEMOA).
-            </p>
-            <ComorbidadeCard codigo={municipioId} />
-          </>
+          <p className="mt-3 text-[11px] text-text-mute">
+            Sem monitor PurpleAir externo neste município (MP2,5 ao vivo, dentro do polígono CEMOA).
+          </p>
         )
       ) : rain === undefined ? null : rain ? (
         <CemadenRainPanel rain={rain} tipo={tipo} />
