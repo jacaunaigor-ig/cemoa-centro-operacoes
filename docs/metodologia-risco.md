@@ -103,6 +103,16 @@ O painel Gestão de Risco mostra, por município, a prevalência de 1+ e 2+ cond
 
 Limites: a PNS 2019 não cobre doenças hepáticas crônicas nem imunossupressão; o número de pessoas é estimativa e não substitui dado de atendimento do SUS.
 
+## Equivalência do PM2,5 em cigarros (comunicação de risco)
+
+A ficha de Incêndio/QAr traduz o PM2,5 em cigarros, só como ferramenta de comunicação. Fontes (únicas da base):
+
+- **Berkeley Earth (2015), Muller & Muller:** 22 µg/m³ de PM2,5 em média de 24 h ≈ 1 cigarro ativo por dia. Ativo = PM2,5 ÷ 22.
+- **Universidade de Utrecht (2016), Van der Zee et al.:** +10 µg/m³ de PM2,5 ≈ 5,5 cigarros passivos por dia. Passivo = (PM2,5 ÷ 10) × 5,5, tomando o aumento em relação ao ar limpo (0 µg/m³).
+- **Arden Pope et al. (2009/2011):** base dose-resposta cardiovascular, citada como contexto, sem número próprio.
+
+Regras: usa a média de 24 h quando existe; sem ela, a leitura atual do pior sensor entra como projeção ("mantida por 24 h"), dita na tela. Só PM2,5: o painel não mede NO₂ nem O₃ e não há fórmula para PM10, CO ou SO₂. Toda tela com a equivalência traz a ressalva de que não é equivalência química literal (sem nicotina nem compostos do tabaco industrializado).
+
 ## Decretos e situação de emergência por estiagem
 
 Duas coisas diferentes: o **risco** da estiagem (Baixo, Moderado, Alto, Severo) e estar **sob situação de emergência**. No Boletim o risco continua no mapa e a emergência é marcação à parte.
