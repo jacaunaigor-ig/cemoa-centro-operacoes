@@ -23,7 +23,7 @@ import {
   statusAtivo,
   statusMapa,
 } from "@/lib/hydrology";
-import { EMERGENCIA_CONTORNO } from "@/lib/situacao-emergencia";
+import { EMERGENCIA_CONTORNO, EMERGENCIA_VERMELHO } from "@/lib/situacao-emergencia";
 import { addAmazonasRiverFlow } from "@/lib/map-rivers";
 import {
   AMAZONAS_CENTER,
@@ -73,6 +73,8 @@ export const StationsMap = forwardRef<
     pluvio: PluvioStation[];
     onlyRisk: boolean;
     adminMode?: boolean;
+    /** Cor do preenchimento na estiagem: nível de risco ou município sob emergência. */
+    colorirPor?: "risco" | "emergencia";
     hovered?: string | null;
     onSelect: (station: HydroStation) => void;
     onHover?: (nome: string | null) => void;
@@ -94,6 +96,7 @@ export const StationsMap = forwardRef<
     pluvio,
     onlyRisk,
     adminMode = false,
+    colorirPor = "risco",
     hovered,
     onSelect,
     onHover,
@@ -128,6 +131,7 @@ export const StationsMap = forwardRef<
     modo,
     opacity,
     adminMode,
+    colorirPor,
     overlays,
     pluvio,
   });
@@ -147,6 +151,7 @@ export const StationsMap = forwardRef<
       modo,
       opacity,
       adminMode,
+      colorirPor,
       overlays,
       pluvio,
     };
@@ -160,6 +165,7 @@ export const StationsMap = forwardRef<
     modo,
     opacity,
     adminMode,
+    colorirPor,
     overlays,
     pluvio,
     onSelect,
@@ -192,13 +198,17 @@ export const StationsMap = forwardRef<
     const isHov = hov === nome;
     const fill = Math.max(0.12, Math.min(0.92, op / 100));
     // Emergência por estiagem não é nível de risco: vai como contorno tracejado, sem trocar a cor do risco.
-    const emergencia = m === "vazante" && Boolean(station?.emergenciaEstiagem) && match && !isSel && !isHov;
+    const pintaEmergencia = m === "vazante" && stateRef.current.colorirPor === "emergencia";
+    const emergencia = m === "vazante" && !pintaEmergencia && Boolean(station?.emergenciaEstiagem) && match && !isSel && !isHov;
+    // Pintando por emergência: sob emergência em vermelho; os demais seguem o risco (risco alto em laranja).
+    const fillColor =
+      pintaEmergencia && station?.emergenciaEstiagem ? EMERGENCIA_VERMELHO : HYDRO_STATUS_COLORS[st];
     return {
       color: emergencia ? EMERGENCIA_CONTORNO : muniStroke(isSel, isHov, match),
       dashArray: emergencia ? "5 3" : undefined,
       weight: isSel ? 2.8 : isHov ? 2.4 : emergencia ? 2.2 : match ? 1.05 : 0.7,
       opacity: match || isSel || isHov ? 1 : 0.28,
-      fillColor: HYDRO_STATUS_COLORS[st],
+      fillColor,
       fillOpacity: isSel
         ? Math.min(0.95, fill + 0.12)
         : isHov
@@ -362,13 +372,13 @@ export const StationsMap = forwardRef<
   }, []);
 
   const statusSig = stations
-    .map((s) => `${s.id}:${s.statusVazante}:${s.statusEnchente}`)
+    .map((s) => `${s.id}:${s.statusVazante}:${s.statusEnchente}:${s.emergenciaEstiagem ? 1 : 0}`)
     .join("|");
 
   useEffect(() => {
     layerRef.current?.setStyle((feature) => styleFor(feature));
     if (selected) layersByNameRef.current.get(selected)?.bringToFront();
-  }, [statusSig, selected, calha, bacia, status, modo, opacity, adminMode, theme]);
+  }, [statusSig, selected, calha, bacia, status, modo, opacity, adminMode, colorirPor, theme]);
 
   const prevSelectedRef = useRef<string | null>(null);
   useEffect(() => {
