@@ -1,7 +1,6 @@
 "use client";
 
 import { Droplets, X } from "lucide-react";
-import { CigarrosCard } from "@/components/alerts/CigarrosCard";
 import { ComorbidadeCard } from "@/components/alerts/ComorbidadeCard";
 import { AlertCountdown } from "@/components/alerts/AlertCountdown";
 import { RiskBadge } from "@/components/shared/RiskBadge";
@@ -275,12 +274,6 @@ export function FichaTvRisco({
               );
             })()}
           </Painel>
-        </div>
-      ) : null}
-
-      {tipo === "INCENDIO" && air ? (
-        <div className="mt-3">
-          <CigarrosCard air={air} tv />
         </div>
       ) : null}
 
