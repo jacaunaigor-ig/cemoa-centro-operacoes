@@ -5,6 +5,7 @@ import { EVENTOS_ORDEM, MET_NIVEIS, nivelDe } from "@/lib/metodologia";
 import type { MetodologiaRow } from "@/lib/metodologia-build";
 import { concentracaoPopulacional, desviosDaTendencia, exposicaoComorbidade, leituras, resumoPorCalha } from "@/lib/analise-risco";
 import { cn } from "@/lib/utils";
+import { QarAnalise } from "@/components/risco/QarAnalise";
 
 type Props = { rows: MetodologiaRow[]; onPick: (row: MetodologiaRow) => void };
 
@@ -534,6 +535,7 @@ export function GraficosRisco({ rows, onPick }: Props) {
         <Bloco titulo="Saúde × risco: pessoas com comorbidade" nota="Quem sofre mais com fumaça e ar ruim, onde estão as pessoas e qual o risco territorial do município.">
           <SaudeRisco rows={rows} onPick={onPick} />
         </Bloco>
+        <QarAnalise rows={rows} onPick={onPick} />
       </div>
     </div>
   );

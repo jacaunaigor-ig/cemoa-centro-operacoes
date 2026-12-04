@@ -36,7 +36,9 @@ import {
   type MetPrioridade,
   type SetoresR3R4,
 } from "@/lib/metodologia";
-import type { AirQualityPayload, AlertLevel, RainfallPayload } from "@/lib/types";
+import type { AirLevel, AirQualityMunicipio, AirQualityPayload, AlertLevel, RainfallPayload } from "@/lib/types";
+import { analisarMunicipio } from "@/lib/air-analise";
+import { nivel24h } from "@/lib/qar-faixas";
 
 const SOURCE = `${METODOLOGIA_VERSAO} · Censo 2022 · SGB/CPRM + Casa Civil NT 1/2023 · alagamento no IRE de chuvas · movimento de massa no IRE correspondente · SELVA e focos no IRE de incêndio`;
 
@@ -87,6 +89,10 @@ export type MetodologiaRow = MetodologiaResultado & {
   pmif: boolean;
   rank: number;
   alertasVivos: Partial<Record<MetodologiaEvento, NivelAlertaMet>>;
+  /** De onde veio o nível do ar no fator de risco: média de 24 h dos sensores operantes, leitura atual (sem 24 h) ou nada. */
+  arBase: "24h" | "agora" | null;
+  /** MP2,5 (µg/m³) que gerou esse nível. */
+  arValor: number | null;
   /** Situação oficial da estiagem e o peso que ela teve no IRE (emergência só pesa como Severo com decreto reconhecido). */
   situacaoEstiagem?: { situacao: SituacaoOficial; decreto: boolean; alerta: NivelAlertaMet } | null;
   fontesSetores: {
@@ -174,6 +180,23 @@ export function nivelAlertaMet(level: AlertLevel | undefined): NivelAlertaMet {
 // Construção
 // =============================================================================
 
+/**
+ * Qualidade do ar no fator de risco: média de 24 h dos sensores que operam bem (faixas de 24 h).
+ * Sem média de 24 h (sem chave do PurpleAir, ou nenhum sensor aprovado) cai na leitura atual do pior sensor.
+ */
+export function arParaRisco(rec: AirQualityMunicipio | undefined | null): {
+  level: AirLevel | null;
+  temMonitor: boolean;
+  base: "24h" | "agora" | null;
+  valor: number | null;
+} {
+  if (!rec) return { level: null, temMonitor: false, base: null, valor: null };
+  const dia = rec.sensors?.length ? analisarMunicipio(rec.sensors).media24h : null;
+  if (dia != null) return { level: nivel24h(dia), temMonitor: true, base: "24h", valor: dia };
+  if (rec.pm25 != null && rec.level) return { level: rec.level, temMonitor: true, base: "agora", valor: rec.pm25 };
+  return { level: null, temMonitor: false, base: null, valor: null };
+}
+
 export type MetodologiaAoVivo = {
   rain?: RainfallPayload | null;
   air?: AirQualityPayload | null;
@@ -235,6 +258,7 @@ export function buildMetodologiaPayload(
     const chuvaRec = live?.rain?.byId[m.id] ?? live?.rain?.byNome[m.nome];
     const arRec = live?.air?.byId[m.id] ?? live?.air?.byNome[m.nome];
     const onde = { id: m.id, nome: m.nome };
+    const arRisco = arParaRisco(arRec);
     const oficialEstiagem = alertaEstiagemOficial(m.nome, m.id);
     const alertasVivos: Partial<Record<MetodologiaEvento, NivelAlertaMet>> = {
       Estiagem: piorNivel(nivelHidro(hidroMap.get(m.id)), oficialEstiagem.alerta),
@@ -251,8 +275,8 @@ export function buildMetodologiaPayload(
       "Incêndio/QAr": nivelIncendio({
         operador: incendioMap.get(m.id)?.risco,
         operadorManual: incendioMap.get(m.id)?.fonte === "admin",
-        ar: arRec?.level,
-        temMonitor: Boolean(arRec && arRec.pm25 != null && arRec.level),
+        ar: arRisco.level,
+        temMonitor: arRisco.temMonitor,
         focos: live?.focos?.byId[m.id],
       }),
       "Inundação": "Sem alerta",
@@ -282,6 +306,8 @@ export function buildMetodologiaPayload(
       pmif: isPimf(m.id),
       rank: 0,
       alertasVivos,
+      arBase: arRisco.base,
+      arValor: arRisco.valor,
       situacaoEstiagem: oficialEstiagem.situacao
         ? { situacao: oficialEstiagem.situacao, decreto: oficialEstiagem.decreto, alerta: oficialEstiagem.alerta }
         : null,

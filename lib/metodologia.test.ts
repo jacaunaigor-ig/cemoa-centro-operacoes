@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   buildMetodologiaPayload,
   nivelDeFocos,
+  arParaRisco,
   nivelIncendio,
   piorNivel,
 } from "./metodologia-build.ts";
@@ -261,4 +262,18 @@ test("integração IVS_QAr aplica FE_QAr epidemiológico nos 62 municípios", ()
     assert.ok(row.ivsQar.pessoas2Mais <= row.ivsQar.pessoas1Mais);
     assert.ok(row.fePorEvento["Incêndio/QAr"] >= 1.0 && row.fePorEvento["Incêndio/QAr"] <= 1.5);
   }
+});
+
+test("o risco de Incêndio/QAr usa a média de 24 h dos sensores operantes e cai na leitura atual sem ela", () => {
+  const sensor = (name: string, pm25: number, pm25Day: number | null, qualidade = "ok") =>
+    ({ name, anomalous: false, pm25, pm25Day, qualidade }) as never;
+  // leitura atual 80 (Muito Ruim em tempo real), mas a média de 24 h é 20 (Moderada)
+  const com24 = arParaRisco({ pm25: 80, level: "MUITO_RUIM", sensors: [sensor("a", 80, 20)] } as never);
+  assert.equal(com24.base, "24h");
+  assert.equal(com24.level, "MODERADO");
+  // sensor reprovado não conta: volta à leitura atual
+  const reprovado = arParaRisco({ pm25: 80, level: "MUITO_RUIM", sensors: [sensor("a", 80, 20, "reprovado")] } as never);
+  assert.equal(reprovado.base, "agora");
+  assert.equal(reprovado.level, "MUITO_RUIM");
+  assert.equal(arParaRisco(undefined).base, null);
 });

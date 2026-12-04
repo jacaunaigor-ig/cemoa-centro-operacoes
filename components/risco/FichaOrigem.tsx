@@ -99,7 +99,14 @@ export function FichaOrigem({
         </div>
         <div>
           <dt className="font-bold text-text">Fator de alerta usado</dt>
-          <dd>{vivos.join(" · ")}. Sem alerta mantém o fator 0,3 e não representa risco zero.</dd>
+          <dd>
+            {vivos.join(" · ")}. Sem alerta mantém o fator 0,3 e não representa risco zero.
+            {row.arBase === "24h" && row.arValor != null
+              ? ` Incêndio/QAr usa a média de 24 h dos sensores operantes (${row.arValor.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} µg/m³).`
+              : row.arBase === "agora" && row.arValor != null
+                ? ` Incêndio/QAr usa a leitura atual do pior sensor (${row.arValor.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} µg/m³), porque não há média de 24 h de sensor aprovado.`
+                : ""}
+          </dd>
         </div>
         {row.ivsQar ? (
           <div>

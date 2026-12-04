@@ -65,3 +65,8 @@ export function dataBr(iso: string): string {
   const [a, m, d] = iso.slice(0, 10).split("-");
   return `${d}/${m}/${a}`;
 }
+
+/** Municípios com série histórica, na ordem do arquivo. */
+export function municipiosComHistorico(): Array<{ codigo: string; nome: string }> {
+  return Object.entries(MUNICIPIOS).map(([codigo, m]) => ({ codigo, nome: m.nome }));
+}
