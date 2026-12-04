@@ -2,7 +2,6 @@ import { linhasAcumuladoAlto, type AcumuladoLinha } from "@/lib/chuva-acumulada"
 import type { RainfallPayload, RiskLevel } from "@/lib/types";
 
 export const MANAUS_ID = "1302603";
-export const MANAUS_CENTRO: [number, number] = [-3.1, -60.02];
 
 export type FocoChuva = {
   id: string;
@@ -24,7 +23,6 @@ const PESO: Record<string, number> = { EXTREMO: 3, SEVERO: 2, ALTO: 1 };
 /**
  * Municípios com chuva intensa agora, ordenados por prioridade operacional:
  * nível da chuva primeiro, depois o IRG (potencial de desastre) e a lâmina.
- * Manaus entra na frente de qualquer município de mesmo nível por concentrar a maior exposição.
  */
 export function focosDeChuva(
   payload: RainfallPayload | null | undefined,
@@ -48,7 +46,7 @@ export function focosDeChuva(
       mm1h: rec?.mm1h ?? null,
       mm24h: rec?.mm24h ?? null,
       irg,
-      score: (PESO[pior.level] ?? 0) * 100 + (irg ?? 0) + (alvo.id === MANAUS_ID ? 5 : 0),
+      score: (PESO[pior.level] ?? 0) * 100 + (irg ?? 0),
     });
   }
   return focos.sort((a, b) => b.score - a.score || a.nome.localeCompare(b.nome, "pt-BR"));

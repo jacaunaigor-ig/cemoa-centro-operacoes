@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CloudRain, Crosshair, LocateFixed } from "lucide-react";
-import { assinaturaFocos, focoMudou, focosDeChuva, MANAUS_CENTRO, type FocoChuva } from "@/lib/foco-chuva";
+import { CloudRain, Crosshair } from "lucide-react";
+import { assinaturaFocos, focoMudou, focosDeChuva, type FocoChuva } from "@/lib/foco-chuva";
 import { buildMetodologiaPayload } from "@/lib/metodologia-build";
 import { RISK_LABELS } from "@/lib/risk";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ const COR: Record<string, string> = {
 /**
  * Faixa sobre o mapa: lista os municípios com chuva intensa (ordenados por nível e IRG),
  * leva o mapa até eles e, com o foco automático ligado, reenquadra sozinha quando surge
- * um foco novo ou mais grave. Manaus tem atalho próprio, com ou sem chuva.
+ * um foco novo ou mais grave.
  */
 export function FocoChuvaMapa({
   rain,
@@ -88,19 +88,10 @@ export function FocoChuvaMapa({
     if (proximo && focos.length) onPontos(focos.slice(0, 4).map((f) => [f.lat, f.lon]), 10);
   }
 
-  const manaus = alvos.find((a) => a.nome === "Manaus");
   const chips = focos.slice(0, MAX_CHIPS);
 
   return (
     <div className={cn("flex items-center gap-1.5 overflow-x-auto pb-1", className)}>
-      <button
-        type="button"
-        onClick={() => onPontos([manaus ? [manaus.lat, manaus.lon] : MANAUS_CENTRO], 11)}
-        title="Centralizar o mapa em Manaus"
-        className="inline-flex min-h-8 shrink-0 items-center whitespace-nowrap gap-1 rounded-lg border border-border bg-panel/95 px-2.5 text-[11px] font-bold shadow hover:bg-hover"
-      >
-        <LocateFixed className="size-3.5" aria-hidden /> Manaus
-      </button>
       {focos.length ? (
         <>
           <button

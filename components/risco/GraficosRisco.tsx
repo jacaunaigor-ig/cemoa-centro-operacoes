@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { EVENTOS_ORDEM, MET_NIVEIS, nivelDe } from "@/lib/metodologia";
 import type { MetodologiaRow } from "@/lib/metodologia-build";
+import { concentracaoPopulacional, desviosDaTendencia, exposicaoComorbidade, leituras, resumoPorCalha } from "@/lib/analise-risco";
 import { cn } from "@/lib/utils";
 
 type Props = { rows: MetodologiaRow[]; onPick: (row: MetodologiaRow) => void };
@@ -100,6 +101,7 @@ function Dispersao({ rows, onPick }: Props) {
   const ordenadas = [...rows].sort((a, b) => b.pop - a.pop);
   const mediaIvm = rows.reduce((s, r) => s + r.ivm, 0) / (rows.length || 1);
   const mediaIrg = rows.reduce((s, r) => s + r.irg, 0) / (rows.length || 1);
+  const reg = useMemo(() => desviosDaTendencia(rows).reg, [rows]);
   return (
     <div className="relative">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Dispersão entre IVM e IRG">
@@ -119,6 +121,19 @@ function Dispersao({ rows, onPick }: Props) {
         <text x={W - m.r} y={y(mediaIrg) - 3} textAnchor="end" fontSize={9} className="fill-current text-text-mute">
           média IRG {f1(mediaIrg)}
         </text>
+        {reg ? (
+          <line
+            x1={x(0)}
+            y1={y(Math.max(0, Math.min(60, reg.intercept)))}
+            x2={x(ivmMax)}
+            y2={y(Math.max(0, Math.min(60, reg.intercept + reg.slope * ivmMax)))}
+            stroke="currentColor"
+            strokeWidth={1.5}
+            opacity={0.55}
+          >
+            <title>{`Tendência: IRG = ${f1(reg.intercept)} + ${f1(reg.slope)} × IVM · r = ${reg.r.toFixed(2)}`}</title>
+          </line>
+        ) : null}
         {ordenadas.map((row) => (
           <circle
             key={row.codigo}
@@ -154,7 +169,7 @@ function Dispersao({ rows, onPick }: Props) {
       <p className="min-h-4 text-[11px] text-text-mute">
         {hover
           ? `${hover.nome} · IVM ${f1(hover.ivm)} · IRG ${f1(hover.irg)} · ${hover.pop.toLocaleString("pt-BR")} hab.`
-          : "Tamanho = população · cor = nível do IRG · linhas tracejadas = médias do recorte · clique para abrir a ficha."}
+          : "Tamanho = população · cor = nível do IRG · linha cheia = tendência (regressão) · tracejadas = médias do recorte · clique para abrir a ficha."}
       </p>
     </div>
   );
@@ -294,6 +309,140 @@ function EmpilhadoEvento({ rows }: { rows: MetodologiaRow[] }) {
   );
 }
 
+/** Resíduo do IRG contra a vulnerabilidade: quem está pior (ou melhor) do que o esperado. */
+function Desvios({ rows, onPick }: Props) {
+  const { reg, itens } = useMemo(() => desviosDaTendencia(rows), [rows]);
+  if (!reg) return <p className="text-[11px] text-text-mute">Recorte pequeno demais para estimar a tendência.</p>;
+  const exibir = [...itens.slice(0, 7), ...itens.slice(-3)].filter((it, i, arr) => arr.findIndex((o) => o.row.codigo === it.row.codigo) === i);
+  const max = Math.max(1, ...exibir.map((it) => Math.abs(it.residuo)));
+  return (
+    <div>
+      <ul className="grid gap-1">
+        {exibir.map(({ row, residuo, esperado }) => (
+          <li key={row.codigo} className="grid grid-cols-[8rem_1fr_3.6rem] items-center gap-2 text-[11px]">
+            <button type="button" onClick={() => onPick(row)} className="truncate text-left font-semibold hover:underline">
+              {row.nome}
+            </button>
+            <span className="relative h-3.5 rounded bg-border/50" title={`IRG ${f1(row.irg)} · esperado ${f1(esperado)} para IVM ${f1(row.ivm)}`}>
+              <span className="absolute inset-y-0 left-1/2 w-px bg-current opacity-30" />
+              <span
+                className="absolute inset-y-0 rounded"
+                style={{
+                  background: residuo >= 0 ? "#dc2626" : "#2563eb",
+                  width: `${(Math.abs(residuo) / max) * 50}%`,
+                  left: residuo >= 0 ? "50%" : `${50 - (Math.abs(residuo) / max) * 50}%`,
+                }}
+              />
+            </span>
+            <span className="text-right font-mono tabular-nums">{residuo > 0 ? "+" : ""}{f1(residuo)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 text-[11px] text-text-mute">
+        Vermelho = IRG acima do esperado para a vulnerabilidade (ameaça pesa mais que o perfil social); azul = abaixo. r = {reg.r.toFixed(2)}, R² = {f1(reg.r ** 2 * 100)}%.
+      </p>
+    </div>
+  );
+}
+
+/** Pareto da população em N4+: poucos municípios concentram a exposição. */
+function Concentracao({ rows, onPick }: Props) {
+  const { pontos, total, paraMetade } = useMemo(() => concentracaoPopulacional(rows), [rows]);
+  if (!total) return <p className="text-[11px] text-text-mute">Nenhum município em N4+ no recorte.</p>;
+  const mostrar = pontos.slice(0, 10);
+  return (
+    <div>
+      <ul className="grid gap-1">
+        {mostrar.map(({ row, acumuladoPct }) => (
+          <li key={row.codigo} className="grid grid-cols-[8rem_1fr_3.2rem] items-center gap-2 text-[11px]">
+            <button type="button" onClick={() => onPick(row)} className="truncate text-left font-semibold hover:underline">
+              {row.nome}
+            </button>
+            <span className="relative h-3.5 rounded bg-border/50" title={`${row.pop.toLocaleString("pt-BR")} hab. · acumulado ${f1(acumuladoPct)}%`}>
+              <span className="absolute inset-y-0 left-0 rounded opacity-35" style={{ background: row.cor, width: `${acumuladoPct}%` }} />
+              <span className="absolute inset-y-0 left-0 rounded" style={{ background: row.cor, width: `${(row.pop / total) * 100}%` }} />
+            </span>
+            <span className="text-right font-mono tabular-nums">{f1(acumuladoPct)}%</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 text-[11px] text-text-mute">
+        Barra escura = fatia do município; clara = acumulado. {paraMetade} município(s) passam de 50% das {total.toLocaleString("pt-BR")} pessoas em N4+.
+      </p>
+    </div>
+  );
+}
+
+/** Faixa mín–máx e média do IRG por calha. */
+function PorCalha({ rows }: { rows: MetodologiaRow[] }) {
+  const calhas = useMemo(() => resumoPorCalha(rows), [rows]);
+  const W = 520;
+  const l = 110;
+  const linha = 24;
+  const H = calhas.length * linha + 22;
+  const x = (v: number) => l + (v / 60) * (W - l - 16);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="IRG por calha: mínimo, média e máximo">
+      {[0, 20, 40, 58].map((t) => (
+        <g key={t}>
+          <line x1={x(t)} x2={x(t)} y1={0} y2={H - 16} stroke="currentColor" opacity={0.12} strokeDasharray="3 4" />
+          <text x={x(t)} y={H - 4} textAnchor="middle" fontSize={9} className="fill-current text-text-mute">{t}</text>
+        </g>
+      ))}
+      {calhas.map((c, i) => {
+        const cy = i * linha + 12;
+        return (
+          <g key={c.calha}>
+            <text x={l - 6} y={cy + 3} textAnchor="end" fontSize={10.5} className="fill-current font-semibold">
+              {c.calha.length > 16 ? `${c.calha.slice(0, 15)}…` : c.calha} ({c.n})
+            </text>
+            <line x1={x(c.irgMin)} x2={x(c.irgMax)} y1={cy} y2={cy} stroke="currentColor" opacity={0.4} strokeWidth={3} strokeLinecap="round">
+              <title>{`${c.calha}: IRG ${f1(c.irgMin)}–${f1(c.irgMax)} · ${c.emN4} em N4+ · pior: ${c.pior.nome}`}</title>
+            </line>
+            <circle cx={x(c.irgMedio)} cy={cy} r={5.5} fill={nivelDe(c.irgMedio).cor}>
+              <title>{`Média ${f1(c.irgMedio)}`}</title>
+            </circle>
+            <text x={x(c.irgMax) + 8} y={cy + 3} fontSize={10} className="fill-current font-mono text-text-dim">{f1(c.irgMedio)}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Saúde × risco: pessoas com comorbidade nos municípios de risco N3+. */
+function SaudeRisco({ rows, onPick }: Props) {
+  const exp = useMemo(() => exposicaoComorbidade(rows), [rows]);
+  if (!exp.totalPessoas) return <p className="text-[11px] text-text-mute">Sem dado de comorbidade no recorte.</p>;
+  const topo = exp.ranking.slice(0, 8);
+  const max = Math.max(1, ...topo.map((r) => r.ivsQar?.pessoas1Mais ?? 0));
+  return (
+    <div>
+      <ul className="grid gap-1">
+        {topo.map((row) => {
+          const p1 = row.ivsQar?.pessoas1Mais ?? 0;
+          const p2 = row.ivsQar?.pessoas2Mais ?? 0;
+          return (
+            <li key={row.codigo} className="grid grid-cols-[8rem_1fr_4.4rem] items-center gap-2 text-[11px]">
+              <button type="button" onClick={() => onPick(row)} className="truncate text-left font-semibold hover:underline">
+                {row.nome}
+              </button>
+              <span className="relative h-3.5 rounded bg-border/50" title={`1+ condição: ${p1.toLocaleString("pt-BR")} · 2+: ${p2.toLocaleString("pt-BR")} · IRG ${f1(row.irg)}`}>
+                <span className="absolute inset-y-0 left-0 rounded opacity-40" style={{ background: row.cor, width: `${(p1 / max) * 100}%` }} />
+                <span className="absolute inset-y-0 left-0 rounded" style={{ background: row.cor, width: `${(p2 / max) * 100}%` }} />
+              </span>
+              <span className="text-right font-mono tabular-nums">{p1.toLocaleString("pt-BR")}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-1.5 text-[11px] text-text-mute">
+        Municípios N3+ (Elevado ou pior), por pessoas com 1+ condição crônica (barra clara) e 2+ (escura). ≈ {f1(exp.pct)}% de todas as pessoas com comorbidade do recorte estão nesses municípios. Estimativa PNS 2019 × população.
+      </p>
+    </div>
+  );
+}
+
 export function GraficosRisco({ rows, onPick }: Props) {
   const resumo = useMemo(() => {
     const irgs = rows.map((r) => r.irg).sort((a, b) => a - b);
@@ -310,6 +459,8 @@ export function GraficosRisco({ rows, onPick }: Props) {
     };
   }, [rows]);
 
+  const frases = useMemo(() => leituras(rows), [rows]);
+
   if (!rows.length) return <p className="rounded-xl border border-border bg-panel p-4 text-[12px] text-text-mute">Nenhum município no recorte.</p>;
 
   return (
@@ -321,6 +472,18 @@ export function GraficosRisco({ rows, onPick }: Props) {
         <Kpi k="Em P1" v={String(resumo.p1)} sub="prioridade confirmada" />
         <Kpi k="População em N4+" v={`${f1(resumo.pctPop)}%`} sub="Alto, Crítico ou Extremo" />
       </div>
+      {frases.length ? (
+        <Bloco titulo="Leituras do recorte" nota="Resumo automático dos números abaixo; muda com os filtros.">
+          <ul className="grid gap-1 text-[12px] leading-snug text-text">
+            {frases.map((frase) => (
+              <li key={frase} className="flex gap-2">
+                <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brand" />
+                {frase}
+              </li>
+            ))}
+          </ul>
+        </Bloco>
+      ) : null}
       <div className="grid gap-2 lg:grid-cols-2">
         <Bloco titulo="IRG × IVM" nota="Quem está acima da tendência combina ameaça alta com vulnerabilidade — e o tamanho mostra quantas pessoas isso afeta.">
           <Dispersao rows={rows} onPick={onPick} />
@@ -336,6 +499,18 @@ export function GraficosRisco({ rows, onPick }: Props) {
         </Bloco>
         <Bloco titulo="Evento crítico por nível" nota="Composição de cada nível: qual evento sustenta o risco.">
           <EmpilhadoEvento rows={rows} />
+        </Bloco>
+        <Bloco titulo="Ameaça acima do esperado" nota="Distância do IRG até a reta de tendência com a vulnerabilidade. Aponta onde a ameaça, e não o perfil social, puxa o risco.">
+          <Desvios rows={rows} onPick={onPick} />
+        </Bloco>
+        <Bloco titulo="Concentração da população em N4+" nota="Quantos municípios reúnem a exposição Alto, Crítico ou Extremo.">
+          <Concentracao rows={rows} onPick={onPick} />
+        </Bloco>
+        <Bloco titulo="IRG por calha" nota="Faixa mínimo–máximo e média (ponto). Entre parênteses, o número de municípios.">
+          <PorCalha rows={rows} />
+        </Bloco>
+        <Bloco titulo="Saúde × risco: pessoas com comorbidade" nota="Quem sofre mais com fumaça e ar ruim, nos municípios com risco Elevado ou pior.">
+          <SaudeRisco rows={rows} onPick={onPick} />
         </Bloco>
       </div>
     </div>

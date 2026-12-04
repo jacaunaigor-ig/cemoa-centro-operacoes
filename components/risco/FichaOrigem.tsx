@@ -102,7 +102,7 @@ export function FichaOrigem({
           <div>
             <dt className="font-bold text-text">Saúde · IVS_QAr (qualidade do ar)</dt>
             <dd>
-              IVS {row.ivsQar.ivs0a100.toLocaleString("pt-BR")}/100 · FE_QAr {row.ivsQar.feQar.toLocaleString("pt-BR")} · prevalência de 1+ sintoma {row.ivsQar.prev1MaisPct.toLocaleString("pt-BR")}% (2+: {row.ivsQar.prev2MaisPct.toLocaleString("pt-BR")}%). Confiabilidade: {row.ivsQar.confiabilidade}.
+              IVS {row.ivsQar.ivs0a100.toLocaleString("pt-BR")}/100 · FE_QAr {row.ivsQar.feQar.toLocaleString("pt-BR")} · {row.ivsQar.prev1MaisPct.toLocaleString("pt-BR")}% da população com 1+ condição crônica (≈ {row.ivsQar.pessoas1Mais.toLocaleString("pt-BR")} pessoas) e {row.ivsQar.prev2MaisPct.toLocaleString("pt-BR")}% com 2+ (≈ {row.ivsQar.pessoas2Mais.toLocaleString("pt-BR")}), as mais sensíveis à fumaça e ao ar ruim. Estimativa PNS 2019 × população. Confiabilidade: {row.ivsQar.confiabilidade}.
             </dd>
           </div>
         ) : null}

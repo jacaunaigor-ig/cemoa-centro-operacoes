@@ -28,6 +28,10 @@ import ivsQarRaw from "@/data/ivs-saude-qar.json";
 
 export const W_FE_QAR = 0.5;
 
+/** Condições crônicas (PNS 2019) que compõem o IVS_QAr e as lacunas conhecidas da base. */
+export const CONDICOES_QAR = ivsQarRaw.condicoes_incluidas_pns2019.map((c: string) => c.replace(/\s*\(.*\)$/, ""));
+export const LACUNAS_QAR = ivsQarRaw.lacunas_pns2019_modulo_q as string[];
+
 export const IVS_QAR_MUNICIPIOS = ivsQarRaw.municipios as Record<
   string,
   {
@@ -210,6 +214,10 @@ export type MetodologiaResultado = {
     feQar: number;
     prev1MaisPct: number;
     prev2MaisPct: number;
+    /** Estimativa: população × prevalência de 1+ condição crônica (PNS 2019). */
+    pessoas1Mais: number;
+    /** Estimativa: população × prevalência de 2+ condições crônicas. */
+    pessoas2Mais: number;
     confiabilidade: string;
   } | null;
 };
@@ -429,6 +437,8 @@ export function processarMunicipio(
         feQar: ivsRaw.fe_qar_proposto,
         prev1MaisPct: ivsRaw.prev_qar_1_mais_pct,
         prev2MaisPct: ivsRaw.prev_qar_2_mais_pct,
+        pessoas1Mais: Math.round((pop * ivsRaw.prev_qar_1_mais_pct) / 100),
+        pessoas2Mais: Math.round((pop * ivsRaw.prev_qar_2_mais_pct) / 100),
         confiabilidade: ivsRaw.confiabilidade,
       }
     : null;

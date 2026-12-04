@@ -1,0 +1,28 @@
+{
+  "estiagem": {
+    "fonte": "Painel Power BI do Departamento das Regionais — Cenário atual de estiagem",
+    "atualizadoEm": "2026-12-04T08:34:58-04:00",
+    "observacao": "Painel: 55 em Emergência, 7 em Alerta, 0 em Atenção, 0 em Normalidade. No CEMOA: Alerta = risco alto, Atenção = risco moderado, Normalidade = risco baixo. Quem não está nas listas abaixo está em Emergência.",
+    "emergencia": "demais",
+    "riscoAlto": [
+      "Beruri",
+      "Canutama",
+      "Fonte Boa",
+      "Guajará",
+      "Manaus",
+      "São Sebastião do Uatumã",
+      "Tabatinga"
+    ],
+    "riscoModerado": [],
+    "riscoBaixo": []
+  },
+  "inundacao": {
+    "fonte": "Decretos de situação de emergência por inundação",
+    "atualizadoEm": null,
+    "observacao": "Sem decretos de inundação em vigor: o botão só aparece na aba Inundação quando houver municípios na lista de emergência. Preencher 'emergencia' (e as demais faixas) quando começarem os decretos.",
+    "emergencia": [],
+    "riscoAlto": [],
+    "riscoModerado": [],
+    "riscoBaixo": []
+  }
+}
