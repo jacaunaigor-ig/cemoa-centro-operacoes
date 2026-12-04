@@ -9,7 +9,7 @@ import type {
   AlertLevel,
 } from "@/lib/types";
 
-export const SELVA_URL = "https://www.appselva.com.br/";
+export const SELVA_URL = "https://appselva.com.br/";
 export const PURPLEAIR_MAP_URL = "https://map.purpleair.com/";
 
 export const AIR_NETWORK_LABELS: Record<AirNetwork, string> = {
