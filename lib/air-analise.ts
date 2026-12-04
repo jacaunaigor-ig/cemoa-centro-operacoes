@@ -1,4 +1,5 @@
-import { OMS_PM25_24H, faixaConama24h, type FaixaConama24h } from "@/lib/qar-faixas";
+import { AIR_LABELS, airLevelFromPm25, type AirLevel } from "@/lib/alert-types";
+import { OMS_PM25_24H, faixaConama24h, nivel24h, type FaixaConama24h } from "@/lib/qar-faixas";
 import type { QualidadeSensor } from "@/lib/sensor-qualidade";
 
 export type SensorParaAnalise = {
@@ -121,4 +122,23 @@ export function analisarPorZona(sensores: SensorParaAnalise[]): LinhaZona[] {
       };
     })
     .sort((a, b) => b.media24h - a.media24h);
+}
+
+export type DuasClassificacoes = {
+  /** Pior sensor agora (tempo real, faixas US AQI do painel). */
+  agora: { valor: number; nivel: AirLevel; rotulo: string; sensor: string } | null;
+  /** Média de 24 h dos sensores operantes (faixas de 24 h). */
+  dia: { valor: number; nivel: AirLevel; rotulo: string; sensores: number } | null;
+};
+
+/** As duas leituras do município, independentes do modo escolhido no painel. */
+export function duasClassificacoes(sensores: Array<SensorParaAnalise & { pm25: number }>): DuasClassificacoes {
+  const validos = sensores.filter((s) => !s.anomalous);
+  const pior = validos.reduce<(typeof validos)[number] | null>((a, s) => (a == null || s.pm25 > a.pm25 ? s : a), null);
+  const a = analisarMunicipio(sensores);
+  const agoraNivel = pior ? airLevelFromPm25(pior.pm25) : null;
+  return {
+    agora: pior && agoraNivel ? { valor: pior.pm25, nivel: agoraNivel, rotulo: AIR_LABELS[agoraNivel], sensor: pior.name } : null,
+    dia: a.media24h != null ? { valor: a.media24h, nivel: nivel24h(a.media24h), rotulo: AIR_LABELS[nivel24h(a.media24h)], sensores: a.usados } : null,
+  };
 }

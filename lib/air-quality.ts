@@ -660,14 +660,20 @@ export async function getAirQualityPayload(): Promise<AirQualityPayload> {
         try {
           let packet = await fetchSelvaPacket();
           const chave = purpleAirKey();
+          let nota24h: string | null = null;
           if (chave) {
             try {
               packet = mesclarPurpleAir(packet, await fetchPurpleAirPacket(chave));
-            } catch {
+            } catch (err) {
               /* sem os campos do PurpleAir: segue só com a leitura atual do SELVA */
+              nota24h = `Média de 24 h indisponível: o PurpleAir não respondeu (${err instanceof Error ? err.message : "erro"}).`;
             }
+          } else {
+            nota24h =
+              "Média de 24 h indisponível: falta a chave do PurpleAir no servidor (variável PURPLEAIR_API_KEY).";
           }
-          const data = buildFromPacket(packet, null, SOURCE_SELVA);
+          const data = { ...buildFromPacket(packet, null, SOURCE_SELVA), nota24h };
+          for (const rec of Object.values(data.byId)) rec.nota24h = nota24h;
           if (!data.sensors.length) {
             throw new Error(data.error ?? "App SELVA sem leitura no Amazonas.");
           }

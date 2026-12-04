@@ -1,28 +1,8 @@
 import { analisarMunicipio } from "@/lib/air-analise";
-import { FAIXAS_24H } from "@/lib/qar-faixas";
-import type { AirLevel } from "@/lib/alert-types";
+import { AIR_RANGES_24H, nivel24h } from "@/lib/qar-faixas";
 import type { AirQualityMunicipio, AirQualityPayload } from "@/lib/types";
 
-/** Faixas de 24 h (informe de referência CONAMA 2024) no vocabulário de níveis do painel. */
-const NIVEL_POR_FAIXA: Record<string, AirLevel> = {
-  Boa: "BOA",
-  Moderada: "MODERADO",
-  Ruim: "RUIM",
-  "Muito Ruim": "MUITO_RUIM",
-  Péssima: "PESSIMA",
-};
-
-export function nivel24h(media: number): AirLevel {
-  return NIVEL_POR_FAIXA[FAIXAS_24H.find((f) => media <= f.ate)!.nome]!;
-}
-
-export const AIR_RANGES_24H: Record<AirLevel, string> = {
-  BOA: "0–15 µg/m³",
-  MODERADO: "15,1–50 µg/m³",
-  RUIM: "50,1–75 µg/m³",
-  MUITO_RUIM: "75,1–125 µg/m³",
-  PESSIMA: ">125 µg/m³",
-};
+export { AIR_RANGES_24H, nivel24h };
 
 /** Só há visão de 24 h se algum sensor trouxe a média de 24 h (exige a chave do PurpleAir). */
 export function temDados24h(p: AirQualityPayload | null | undefined): boolean {
