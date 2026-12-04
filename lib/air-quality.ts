@@ -77,6 +77,7 @@ function numField(row: unknown[], fields: string[], names: string[]): number | n
   for (const name of names) {
     const i = fields.indexOf(name);
     if (i < 0) continue;
+    if (row[i] == null || row[i] === "") continue;
     const n = Number(row[i]);
     if (Number.isFinite(n) && n >= 0) return n;
   }
@@ -113,7 +114,6 @@ function purpleHeaders(key: string): Record<string, string> {
     Accept: "application/json",
     "User-Agent": UA,
     "X-API-Key": key,
-    "x-api-key": key,
   };
 }
 
@@ -161,8 +161,8 @@ function pm25DayFromRow(row: unknown[], fields: string[]): number | null {
 }
 
 const AREA_FIELDS =
-  "sensor_index,name,pm2.5,pm2.5_10minute,pm2.5_60minute,pm2.5_24hour,latitude,longitude,last_seen,stats";
-const ONE_FIELDS = "name,pm2.5,pm2.5_10minute,pm2.5_60minute,pm2.5_24hour,latitude,longitude,stats";
+  "sensor_index,name,pm2.5,pm2.5_10minute,pm2.5_60minute,pm2.5_24hour,latitude,longitude,last_seen";
+const ONE_FIELDS = "name,pm2.5,pm2.5_10minute,pm2.5_60minute,pm2.5_24hour,latitude,longitude";
 
 async function fetchPurpleAirPacket(key: string): Promise<SelvaPacket> {
   const params = new URLSearchParams({
@@ -301,6 +301,32 @@ async function fetchSelvaPacket(): Promise<SelvaPacket> {
   });
   if (!res.ok) throw new Error(`SELVA HTTP ${res.status}`);
   return packetFromSelvaGeoJson((await res.json()) as SelvaGeoJson);
+}
+
+/**
+ * Junta a média de 24 h (pm2.5_24hour, API oficial do PurpleAir) aos sensores do SELVA, pelo id do sensor.
+ * Só acrescenta o campo; a leitura atual continua sendo a do SELVA.
+ */
+export function mesclarMedia24h(selva: SelvaPacket, purple: SelvaPacket): SelvaPacket {
+  const fields = selva.fields ?? [];
+  const iId = fields.indexOf("sensor_index");
+  const pf = purple.fields ?? [];
+  const pId = pf.indexOf("sensor_index");
+  const pDay = pf.indexOf("pm2.5_24hour");
+  if (iId < 0 || pId < 0 || pDay < 0) return selva;
+  const dia = new Map<number, number>();
+  for (const row of purple.data ?? []) {
+    if (!Array.isArray(row)) continue;
+    const v = Number(row[pDay]);
+    if (Number.isFinite(v) && v >= 0) dia.set(Number(row[pId]), v);
+  }
+  return {
+    ...selva,
+    fields: [...fields, "pm2.5_24hour"],
+    data: (selva.data ?? []).map((row) =>
+      Array.isArray(row) ? [...row, dia.get(Number(row[iId])) ?? null] : row,
+    ),
+  };
 }
 
 function municipalMesh() {
@@ -482,7 +508,7 @@ function buildFromPacket(
     const pm25Cf1 = mean(valid.map((s) => s.pm25Cf1).filter((n): n is number => n != null));
     const pm25Atm = mean(valid.map((s) => s.pm25Atm).filter((n): n is number => n != null));
     const instantaneos = valid
-      .map((s) => s.pm25Hour ?? (s.pm25Day == null ? s.pm25 : null))
+      .map((s) => s.pm25Hour ?? s.pm25)
       .filter((n): n is number => n != null && Number.isFinite(n));
     const pm25 = instantaneos.length ? Math.max(...instantaneos) : pm25Day;
     const level = pm25 == null ? null : airLevelFromPm25(pm25);
@@ -563,7 +589,15 @@ export async function getAirQualityPayload(): Promise<AirQualityPayload> {
     inflight = (async () => {
       try {
         try {
-          const packet = await fetchSelvaPacket();
+          let packet = await fetchSelvaPacket();
+          const chave = purpleAirKey();
+          if (chave) {
+            try {
+              packet = mesclarMedia24h(packet, await fetchPurpleAirPacket(chave));
+            } catch {
+              /* sem a média de 24 h: segue só com a leitura atual do SELVA */
+            }
+          }
           const data = buildFromPacket(packet, null, SOURCE_SELVA);
           if (!data.sensors.length) {
             throw new Error(data.error ?? "App SELVA sem leitura no Amazonas.");
