@@ -274,6 +274,8 @@ export type AirQualitySensor = {
   confianca?: number | null;
   canalA?: number | null;
   canalB?: number | null;
+  /** "24h" quando pm25 é a média de 24 h do sensor (visão de 24 h). */
+  visao?: "24h";
   /** Só em Manaus: zona e bairro do sensor. */
   zona?: string | null;
   bairro?: string | null;
@@ -292,9 +294,13 @@ export type AirQualityMunicipio = {
   level: AirLevel | null;
   sensors: AirQualitySensor[];
   observedAt: number | null;
+  /** "24h" quando pm25/level são a média de 24 h dos sensores operantes (visão de 24 h). */
+  visao?: "24h";
 };
 
 export type AirQualityPayload = {
+  /** "24h" na visão derivada de 24 h. */
+  visao?: "24h";
   generatedAt: number;
   source: string;
   cache: "HIT" | "MISS";

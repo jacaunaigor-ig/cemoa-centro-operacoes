@@ -123,6 +123,8 @@ Na ficha de Incêndio/QAr, para **todo município com sensor operante**:
 - **Não muda a classificação do município.** A faixa em tempo real continua sendo a do pior sensor agora (faixas US AQI do PurpleAir). Quando esse pior sensor está fora da análise, a ficha avisa.
 - **Equivalência em cigarros** usa a média de 24 h dos sensores que operam bem.
 
+**Visão de 24 h no painel:** a faixa de qualidade do ar tem o alternador "Tempo real | 24 h" (parâmetro `ardados=24h`). Em 24 h, mapa, lista, contagens, filtros e fichas mostram a média de 24 h dos sensores operantes de cada município, com as faixas de 24 h (Boa até 15, Moderada até 50, Ruim até 75, Muito Ruim até 125, Péssima acima) e a média de 24 h de cada sensor no mapa; município sem média confiável fica sem leitura. O padrão continua sendo o tempo real (pior sensor agora). O botão 24 h só habilita com a chave do PurpleAir.
+
 **Histórico (pasta QAr_24h):** `node scripts/preparar-qar-24h.mjs` lê os CSV de MP2,5 e gera `data/qar-historico.json` (médias diárias, estatísticas, dias por faixa, pior dia, perfil horário, meses; Manaus por sensor, zona e bairro). Só dias com 20 h ou mais; leituras acima de 500 µg/m³ são descartadas; para os demais municípios valem os canais definidos em `estacoes.json`. É um arquivo do período indicado e não atualiza sozinho.
 
 ## Decretos e situação de emergência por estiagem

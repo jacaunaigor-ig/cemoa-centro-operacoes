@@ -89,6 +89,8 @@ type Muni = {
   hasRainStation?: boolean;
   pm25?: number | null;
   hasAirSensor?: boolean;
+  /** pm25 é a média de 24 h (visão de 24 h), não a leitura ao vivo. */
+  airMedia24h?: boolean;
   observacao?: "classificado" | "com-leitura" | "sem-leitura" | "nao-consultada";
 };
 
@@ -683,7 +685,7 @@ export const AlertsMap = forwardRef<
               const airTip =
                 stateRef.current.pointKind === "air"
                   ? m?.hasAirSensor
-                    ? ` · MP2,5 ${formatUg(m.pm25 ?? null)} (ao vivo)`
+                    ? ` · MP2,5 ${formatUg(m.pm25 ?? null)} (${m.airMedia24h ? "média 24 h" : "ao vivo"})`
                     : " · sem monitor"
                   : m?.hasRainStation
                     ? ` · 1/6/24 h ${formatWindowsCompact({

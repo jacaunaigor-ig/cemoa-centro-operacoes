@@ -50,8 +50,9 @@ export function matchesAirFilter(
   if (filter === "TODOS") return true;
   if (filter === "COM_SENSOR") return Boolean(rec?.sensors.length);
   if (!rec || rec.pm25 == null) return false;
-  if (filter === "ATENCAO") return rec.pm25 >= AIR_PM25.moderadoMin;
-  return rec.pm25 >= AIR_PM25.ruimMin;
+  const nivel = rec.level ?? airLevelFromPm25(rec.pm25);
+  if (filter === "ATENCAO") return nivel !== "BOA";
+  return nivel === "RUIM" || nivel === "MUITO_RUIM" || nivel === "PESSIMA";
 }
 
 export type AirApoio = { level: AirLevel; motivo: string };
@@ -60,7 +61,10 @@ export function airApoio(rec: AirQualityMunicipio | null | undefined): AirApoio 
   if (!rec || rec.pm25 == null || !rec.level || rec.level === "BOA") return null;
   return {
     level: rec.level,
-    motivo: `SELVA · pior sensor ${formatUg(rec.pm25)} — qualidade ${AIR_LABELS[rec.level].toLowerCase()}.`,
+    motivo:
+      rec.visao === "24h"
+        ? `Média de 24 h dos sensores operantes ${formatUg(rec.pm25)} — qualidade ${AIR_LABELS[rec.level].toLowerCase()}.`
+        : `SELVA · pior sensor ${formatUg(rec.pm25)} — qualidade ${AIR_LABELS[rec.level].toLowerCase()}.`,
   };
 }
 

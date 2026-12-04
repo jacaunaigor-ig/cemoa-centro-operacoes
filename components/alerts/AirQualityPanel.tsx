@@ -3,6 +3,7 @@
 import { ExternalLink, Wind } from "lucide-react";
 import { RiskBadge } from "@/components/shared/RiskBadge";
 import { AIR_LABELS, AIR_RANGES, airLevelFromPm25 } from "@/lib/alert-types";
+import { AIR_RANGES_24H } from "@/lib/air-visao";
 import {
   AIR_NETWORK_LABELS,
   airApoio,
@@ -46,11 +47,11 @@ export function AirQualityPanel({ rec }: { rec: AirQualityMunicipio }) {
       <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
         <div className="rounded-md border border-border bg-panel/60 px-2 py-1.5">
           <small className="block text-[9px] font-bold tracking-wide text-text-mute uppercase">
-            Tempo real
+            {rec.visao === "24h" ? "Média 24 h (operantes)" : "Tempo real"}
           </small>
           <strong className="font-mono text-sm tabular-nums">
             {formatUg(rec.pm25)}
-            {rec.pm25 != null ? ` · AQI ${pm25ToUsAqi(rec.pm25)}` : ""}
+            {rec.pm25 != null && rec.visao !== "24h" ? ` · AQI ${pm25ToUsAqi(rec.pm25)}` : ""}
           </strong>
         </div>
         <div className="rounded-md border border-border bg-panel/60 px-2 py-1.5">
@@ -68,13 +69,13 @@ export function AirQualityPanel({ rec }: { rec: AirQualityMunicipio }) {
       </div>
       <div className="mt-1.5 rounded-md border border-border bg-panel/60 px-2 py-1.5 text-center">
         <small className="block text-[9px] font-bold tracking-wide text-text-mute uppercase">
-          Faixa · pior sensor agora
+          {rec.visao === "24h" ? "Faixa · média de 24 h" : "Faixa · pior sensor agora"}
         </small>
         <strong className="text-sm">
           {level ? AIR_LABELS[level] : "—"}
           {level ? (
             <span className="ml-1 text-[10px] font-semibold text-text-mute">
-              {AIR_RANGES[level]}
+              {(rec.visao === "24h" ? AIR_RANGES_24H : AIR_RANGES)[level]}
             </span>
           ) : null}
         </strong>
