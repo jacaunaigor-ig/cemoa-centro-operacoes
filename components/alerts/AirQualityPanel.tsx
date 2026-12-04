@@ -12,7 +12,6 @@ import {
   purpleAirSensorUrl,
   SELVA_URL,
 } from "@/lib/air-quality-display";
-import { ComorbidadeCard } from "@/components/alerts/ComorbidadeCard";
 import { sensorDesconsiderado } from "@/lib/sensor-defeito";
 import type { AirQualityMunicipio } from "@/lib/types";
 import { formatAmazonDateTime, formatRelative } from "@/lib/utils";
@@ -92,8 +91,6 @@ export function AirQualityPanel({ rec }: { rec: AirQualityMunicipio }) {
           <p className="mt-1 text-xs leading-snug text-text-dim">{apoio.motivo}</p>
         </div>
       ) : null}
-
-      <ComorbidadeCard codigo={rec.id} />
 
       <p className="mt-2 text-[10px] leading-snug text-text-mute">
         O App SELVA pinta o município com o pior sensor em tempo real (10 min / atual / 1 h), sem média de 24 h. Faixas iguais ao PurpleAir (US AQI): Boa 0–12, Moderada 12,1–35,4, Ruim 35,5–55,4, Muito ruim 55,5–150,4 e Péssima &gt;150,4 µg/m³. Boa permanece sem cor. A classificação do operador prevalece. Horários em Manaus (UTC-4). Leitura de baixo custo, não substitui estação regulatória.
