@@ -76,7 +76,7 @@ import { SituationStrip } from "@/components/shared/SituationStrip";
 import { cn } from "@/lib/utils";
 import { useDebouncedValue, startVisiblePoll } from "@/lib/client-hooks";
 import { ensureOpsBoardReset } from "@/lib/ops-board";
-import { EMERGENCIA_CONTORNO } from "@/lib/situacao-emergencia";
+import { EMERGENCIA_CONTORNO, EMERGENCIA_VERMELHO } from "@/lib/situacao-emergencia";
 import { EmergenciaPainel } from "@/components/hydrology/EmergenciaPainel";
 import { boletimCsv, contarTendencia } from "@/lib/hydro-resumo";
 
@@ -139,6 +139,7 @@ export function HydrologyWorkbench() {
   const [busca, setBusca] = useState("");
   const buscaFiltro = useDebouncedValue(busca, 180);
   const [onlyRisk, setOnlyRisk] = useState(false);
+  const [colorirPor, setColorirPor] = useState<"risco" | "emergencia">("emergencia");
   const [showNames, setShowNames] = useState(false);
   const [showRivers, setShowRivers] = useState(true);
   const [overlays, setOverlays] = useState<TerritoryVisibility>(DEFAULT_OVERLAYS);
@@ -834,6 +835,25 @@ export function HydrologyWorkbench() {
                     </button>
                   </div>
                 ) : null}
+                {modo === "vazante" ? (
+                  <div className="flex rounded-lg border border-border bg-hover p-0.5" role="group" aria-label="Cor do mapa na estiagem">
+                    {(["emergencia", "risco"] as const).map((opcao) => (
+                      <button
+                        key={opcao}
+                        type="button"
+                        aria-pressed={colorirPor === opcao}
+                        onClick={() => setColorirPor(opcao)}
+                        title={opcao === "emergencia" ? "Pintar os municípios sob emergência em vermelho" : "Pintar pelo nível de risco"}
+                        className={cn(
+                          "rounded-md px-2 py-1 text-[11px] font-bold",
+                          colorirPor === opcao ? "bg-brand text-white" : "text-text-dim hover:text-text",
+                        )}
+                      >
+                        {opcao === "emergencia" ? "Emergência" : "Risco"}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
                 {data ? (
                   <EmergenciaPainel
                     modo={modo}
@@ -1084,6 +1104,7 @@ export function HydrologyWorkbench() {
                   overlays={overlayVis}
                   pluvio={[]}
                   onlyRisk={onlyRisk}
+                  colorirPor={colorirPor}
                   adminMode={admin && paintArmed}
                   onSelect={(s) => {
                     setHovered(null);
@@ -1145,14 +1166,18 @@ export function HydrologyWorkbench() {
                     label="Alto"
                     action={!isMobile ? HYDRO_ACTIONS.ALTO : undefined}
                   />
-                  <LegendDot
-                    color={HYDRO_STATUS_COLORS.SEVERO}
-                    label="Severo"
-                    action={!isMobile ? HYDRO_ACTIONS.SEVERO : undefined}
-                  />
+                  {modo === "vazante" && colorirPor === "emergencia" ? (
+                    <LegendDot color={EMERGENCIA_VERMELHO} label="Sob emergência" action={!isMobile ? "Decreto" : undefined} />
+                  ) : (
+                    <LegendDot
+                      color={HYDRO_STATUS_COLORS.SEVERO}
+                      label="Severo"
+                      action={!isMobile ? HYDRO_ACTIONS.SEVERO : undefined}
+                    />
+                  )}
                     </>
                   )}
-                  {modo === "vazante" && !mapFocus ? (
+                  {modo === "vazante" && !mapFocus && colorirPor === "risco" ? (
                     <li className="flex items-center gap-1.5 text-text">
                       <span className="size-2.5 rounded-sm border-2 border-dashed" style={{ borderColor: EMERGENCIA_CONTORNO }} />
                       Sob emergência

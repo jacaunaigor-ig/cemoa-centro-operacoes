@@ -90,8 +90,8 @@ export function EmergenciaPainel({
           aria-label="Buscar município na lista de situação oficial"
           className="w-full rounded-lg border border-border bg-panel-2 px-2 py-1 text-[12px]"
         />
-        {grupo("Emergência com decreto reconhecido", filtra(comDecreto), "#a855f7")}
-        {grupo("Emergência, decreto ainda não reconhecido", filtra(semDecreto), "#c084fc")}
+        {grupo("Emergência com decreto reconhecido", filtra(comDecreto), "#dc2626")}
+        {grupo("Emergência, decreto ainda não reconhecido", filtra(semDecreto), "#f87171")}
         {outros.length ? (
           <div className="border-t border-border pt-2">
             <p className="mb-1.5 text-[10px] text-text-mute">Fora da emergência, o painel indica o risco do município (não é decreto):</p>

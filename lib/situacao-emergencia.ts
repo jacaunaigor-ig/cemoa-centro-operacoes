@@ -14,7 +14,10 @@ export const SITUACAO_ROTULO: Record<SituacaoOficial, string> = {
 };
 
 /** Contorno do município sob emergência por estiagem no mapa do boletim (fora da paleta de risco). */
-export const EMERGENCIA_CONTORNO = "#a855f7";
+export const EMERGENCIA_CONTORNO = "#dc2626";
+
+/** Preenchimento do município sob emergência quando o mapa é pintado por emergência. */
+export const EMERGENCIA_VERMELHO = "#dc2626";
 
 export const SITUACAO_COR: Record<SituacaoOficial, string> = {
   EMERGENCIA: "#dc2626",
