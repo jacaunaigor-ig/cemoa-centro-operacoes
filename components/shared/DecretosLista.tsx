@@ -4,6 +4,13 @@ import { cn } from "@/lib/utils";
 
 const dataBr = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
 
+/** dd/mm no ano corrente; com o ano quando é outro. */
+function dataCurta(iso: string | null, hoje: string) {
+  if (!iso) return "—";
+  const [ano, mes, dia] = iso.split("-");
+  return ano === hoje.slice(0, 4) ? `${dia}/${mes}` : `${dia}/${mes}/${ano}`;
+}
+
 /** Decretos de 2026 do município (COP + reconhecimento estadual/federal), do mais recente ao mais antigo. */
 export function DecretosLista({
   codigo,
@@ -36,7 +43,15 @@ export function DecretosLista({
                 <span className="block text-text-mute">
                   <b className={cn(decretoReconhecido(d) ? "text-risco-baixo" : "text-risco-alto")}>{esferaTexto(d)}</b>
                   {" · "}
-                  {vig === "SEM DATA" ? "sem data de validade" : `${vig === "VENCIDO" ? "venceu" : "vale"} até ${dataBr(d.decretoMunicipal.validoAte)}${vig === "PRESTES A VENCER" ? " (prestes a vencer)" : ""}`}
+                  <b className={cn(vig === "VENCIDO" ? "text-risco-severo" : vig === "PRESTES A VENCER" ? "text-risco-alto" : "text-text")}>
+                    {vig === "SEM DATA"
+                      ? "sem data de validade"
+                      : vig === "VENCIDO"
+                        ? `vencido em ${dataCurta(d.decretoMunicipal.validoAte, hoje)}`
+                        : vig === "PRESTES A VENCER"
+                          ? `vence em ${dataCurta(d.decretoMunicipal.validoAte, hoje)}`
+                          : `vigente até ${dataCurta(d.decretoMunicipal.validoAte, hoje)}`}
+                  </b>
                 </span>
               </li>
             );

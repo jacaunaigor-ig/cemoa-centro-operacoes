@@ -20,7 +20,7 @@ import {
   hydroBoletimDiaIso,
 } from "@/lib/hydrology";
 import { massRiskDo } from "@/lib/mass-risk";
-import { aplicarSituacaoOficial } from "@/lib/situacao-emergencia";
+import { aplicarInundacaoBaixa, aplicarSituacaoOficial } from "@/lib/situacao-emergencia";
 import { meteoShiftAt } from "@/lib/meteo-aviso";
 import type {
   AlertLevel,
@@ -216,7 +216,8 @@ export function buildHydrologyPayload(
     .map((station) => applyAnaReading(station, ana?.byCode.get(station.estacao)))
     .map(applyHydroOverride)
     // Na estiagem, Alerta/Atenção/Normalidade do painel viram risco alto/moderado/baixo; emergência é marcação à parte.
-    .map(aplicarSituacaoOficial);
+    .map(aplicarSituacaoOficial)
+    .map(aplicarInundacaoBaixa);
   const automaticas = stations.filter((s) => /^\d{6,}$/.test(s.estacao)).length;
   const atualizadasAna = stations.filter((s) => s.cotaFonte === "ANA").length;
   const atualizadasFabric = stations.filter((s) => s.cotaFonte === "fabric").length;

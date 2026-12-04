@@ -19,10 +19,11 @@
   "inundacao": {
     "fonte": "Decretos de situação de emergência por inundação",
     "atualizadoEm": null,
-    "observacao": "Sem decretos de inundação em vigor: o botão só aparece na aba Inundação quando houver municípios na lista de emergência. Preencher 'emergencia' (e as demais faixas) quando começarem os decretos.",
+    "observacao": "Inundação: todos os municípios estão sob risco baixo (sem cheia em curso). Para voltar a classificar por município, troque 'todosRiscoBaixo' para false. O botão de emergência só aparece quando houver municípios em 'emergencia'.",
     "emergencia": [],
     "riscoAlto": [],
     "riscoModerado": [],
-    "riscoBaixo": []
+    "riscoBaixo": [],
+    "todosRiscoBaixo": true
   }
 }

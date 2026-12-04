@@ -34,6 +34,8 @@ type Cenario = {
   riscoAlto: string[];
   riscoModerado: string[];
   riscoBaixo: string[];
+  /** Todos os municípios sob risco baixo no cenário (ex.: inundação fora da cheia). */
+  todosRiscoBaixo?: boolean;
 };
 
 const CENARIOS = raw as unknown as Record<CenarioSituacao, Cenario>;
@@ -142,4 +144,9 @@ export function alertaEstiagemOficial(nome: string, codigo: string) {
   else if (situacao === "RISCO_ALTO") alerta = "Alto";
   else if (situacao === "RISCO_MODERADO") alerta = "Moderado";
   return { situacao, decreto, alerta };
+}
+
+/** Inundação fora da cheia: todo município fica em risco baixo, valendo por cima da classificação do operador. */
+export function aplicarInundacaoBaixa(station: HydroStation): HydroStation {
+  return CENARIOS.inundacao.todosRiscoBaixo ? { ...station, statusEnchente: "NORMAL" } : station;
 }
