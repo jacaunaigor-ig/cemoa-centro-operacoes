@@ -23,7 +23,7 @@ import {
   statusAtivo,
   statusMapa,
 } from "@/lib/hydrology";
-import { EMERGENCIA_CONTORNO, EMERGENCIA_VERMELHO } from "@/lib/situacao-emergencia";
+import { EMERGENCIA_VERMELHO } from "@/lib/situacao-emergencia";
 import { addAmazonasRiverFlow } from "@/lib/map-rivers";
 import {
   AMAZONAS_CENTER,
@@ -199,14 +199,12 @@ export const StationsMap = forwardRef<
     const fill = Math.max(0.12, Math.min(0.92, op / 100));
     // Emergência por estiagem não é nível de risco: vai como contorno tracejado, sem trocar a cor do risco.
     const pintaEmergencia = m === "vazante" && stateRef.current.colorirPor === "emergencia";
-    const emergencia = m === "vazante" && !pintaEmergencia && Boolean(station?.emergenciaEstiagem) && match && !isSel && !isHov;
     // Pintando por emergência: sob emergência em vermelho; os demais seguem o risco (risco alto em laranja).
     const fillColor =
       pintaEmergencia && station?.emergenciaEstiagem ? EMERGENCIA_VERMELHO : HYDRO_STATUS_COLORS[st];
     return {
-      color: emergencia ? EMERGENCIA_CONTORNO : muniStroke(isSel, isHov, match),
-      dashArray: emergencia ? "5 3" : undefined,
-      weight: isSel ? 2.8 : isHov ? 2.4 : emergencia ? 2.2 : match ? 1.05 : 0.7,
+      color: muniStroke(isSel, isHov, match),
+      weight: isSel ? 2.8 : isHov ? 2.4 : match ? 1.05 : 0.7,
       opacity: match || isSel || isHov ? 1 : 0.28,
       fillColor,
       fillOpacity: isSel

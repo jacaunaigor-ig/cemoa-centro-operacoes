@@ -9,6 +9,7 @@ import {
   Maximize2,
   Minimize2,
   RadioTower,
+  Siren,
   Settings2,
   Waves,
 } from "lucide-react";
@@ -76,7 +77,7 @@ import { SituationStrip } from "@/components/shared/SituationStrip";
 import { cn } from "@/lib/utils";
 import { useDebouncedValue, startVisiblePoll } from "@/lib/client-hooks";
 import { ensureOpsBoardReset } from "@/lib/ops-board";
-import { EMERGENCIA_CONTORNO, EMERGENCIA_VERMELHO } from "@/lib/situacao-emergencia";
+import { EMERGENCIA_VERMELHO } from "@/lib/situacao-emergencia";
 import { EmergenciaPainel } from "@/components/hydrology/EmergenciaPainel";
 import { boletimCsv, contarTendencia } from "@/lib/hydro-resumo";
 
@@ -835,25 +836,6 @@ export function HydrologyWorkbench() {
                     </button>
                   </div>
                 ) : null}
-                {modo === "vazante" ? (
-                  <div className="flex rounded-lg border border-border bg-hover p-0.5" role="group" aria-label="Cor do mapa na estiagem">
-                    {(["emergencia", "risco"] as const).map((opcao) => (
-                      <button
-                        key={opcao}
-                        type="button"
-                        aria-pressed={colorirPor === opcao}
-                        onClick={() => setColorirPor(opcao)}
-                        title={opcao === "emergencia" ? "Pintar os municípios sob emergência em vermelho" : "Pintar pelo nível de risco"}
-                        className={cn(
-                          "rounded-md px-2 py-1 text-[11px] font-bold",
-                          colorirPor === opcao ? "bg-brand text-white" : "text-text-dim hover:text-text",
-                        )}
-                      >
-                        {opcao === "emergencia" ? "Emergência" : "Risco"}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
                 {data ? (
                   <EmergenciaPainel
                     modo={modo}
@@ -948,6 +930,15 @@ export function HydrologyWorkbench() {
                     >
                       {mapFocus ? "Operação" : "Sala de situação"}
                     </MapToolButton>
+                    {modo === "vazante" ? (
+                      <MapToolButton
+                        active={colorirPor === "emergencia"}
+                        onClick={() => setColorirPor((v) => (v === "emergencia" ? "risco" : "emergencia"))}
+                        icon={<Siren className="size-3.5" />}
+                      >
+                        {colorirPor === "emergencia" ? "Ver por nível de risco" : "Ver municípios em emergência"}
+                      </MapToolButton>
+                    ) : null}
                     <MapToolButton
                       active={onlyRisk}
                       onClick={() => setOnlyRisk((v) => !v)}
@@ -1177,13 +1168,6 @@ export function HydrologyWorkbench() {
                   )}
                     </>
                   )}
-                  {modo === "vazante" && !mapFocus && colorirPor === "risco" ? (
-                    <li className="flex items-center gap-1.5 text-text">
-                      <span className="size-2.5 rounded-sm border-2 border-dashed" style={{ borderColor: EMERGENCIA_CONTORNO }} />
-                      Sob emergência
-                      <span className="ml-auto truncate text-[9px] font-semibold tracking-wide text-text-mute uppercase">contorno</span>
-                    </li>
-                  ) : null}
                   {status === "SL" ? (
                     <LegendDot color="#7c8fab" label="Sem leitura" />
                   ) : null}
