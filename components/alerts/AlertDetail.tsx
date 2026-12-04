@@ -208,7 +208,7 @@ export function AlertDetail({
         <ClassificacaoHistorico municipioId={municipioId} tipo={tipo} />
       ) : null}
 
-      {municipioId && tipo ? (
+      {municipioId && auditoria && tipo ? (
         <ClassificacaoTrail municipioId={municipioId} municipio={nome} tipo={tipo} />
       ) : null}
       {municipioId ? <FichaTerritorio municipioId={municipioId} tipo={tipo} /> : null}
