@@ -12,7 +12,7 @@ import {
   purpleAirSensorUrl,
   SELVA_URL,
 } from "@/lib/air-quality-display";
-import { comorbidadeDo, CONDICOES_QAR, LACUNAS_QAR } from "@/lib/comorbidade";
+import { ComorbidadeCard } from "@/components/alerts/ComorbidadeCard";
 import { sensorDesconsiderado } from "@/lib/sensor-defeito";
 import type { AirQualityMunicipio } from "@/lib/types";
 import { formatAmazonDateTime, formatRelative } from "@/lib/utils";
@@ -25,7 +25,6 @@ export function AirQualityPanel({ rec }: { rec: AirQualityMunicipio }) {
     return aFora - bFora || b.pm25 - a.pm25;
   });
   const apoio = airApoio(rec);
-  const comorb = comorbidadeDo(rec.id);
   const level = rec.level ?? (rec.pm25 != null ? airLevelFromPm25(rec.pm25) : null);
 
   return (
@@ -94,46 +93,7 @@ export function AirQualityPanel({ rec }: { rec: AirQualityMunicipio }) {
         </div>
       ) : null}
 
-      {comorb ? (
-        <div className="mt-2 rounded-md border border-border bg-panel/60 px-2 py-1.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-bold tracking-wide text-text-mute uppercase">
-              Saúde · quem sofre mais com o ar ruim
-            </span>
-            <span
-              className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${comorb.baixaConfiabilidade ? "bg-risco-alto/20 text-risco-alto" : "bg-hover text-text-mute"}`}
-              title="Confiabilidade da estimativa de prevalência no município"
-            >
-              Confiabilidade {comorb.confiabilidade.toLowerCase()}
-            </span>
-          </div>
-          <div className="mt-1.5 grid grid-cols-3 gap-1.5 text-center">
-            <div>
-              <small className="block text-[9px] font-bold tracking-wide text-text-mute uppercase">1+ condição</small>
-              <strong className="font-mono text-sm tabular-nums">{comorb.prev1MaisPct.toLocaleString("pt-BR")}%</strong>
-              {comorb.pessoas1Mais != null ? (
-                <span className="block text-[10px] text-text-mute">≈ {comorb.pessoas1Mais.toLocaleString("pt-BR")} pessoas</span>
-              ) : null}
-            </div>
-            <div>
-              <small className="block text-[9px] font-bold tracking-wide text-text-mute uppercase">2+ condições</small>
-              <strong className="font-mono text-sm tabular-nums">{comorb.prev2MaisPct.toLocaleString("pt-BR")}%</strong>
-              {comorb.pessoas2Mais != null ? (
-                <span className="block text-[10px] text-text-mute">≈ {comorb.pessoas2Mais.toLocaleString("pt-BR")} pessoas</span>
-              ) : null}
-            </div>
-            <div>
-              <small className="block text-[9px] font-bold tracking-wide text-text-mute uppercase">IVS_QAr</small>
-              <strong className="font-mono text-sm tabular-nums">{comorb.ivs.toLocaleString("pt-BR")}/100</strong>
-              <span className="block text-[10px] text-text-mute">FE_QAr {comorb.fe.toLocaleString("pt-BR")}</span>
-            </div>
-          </div>
-          <p className="mt-1.5 text-[10px] leading-snug text-text-mute">
-            {comorb.baixaConfiabilidade ? "Confiabilidade baixa: use como ordem de grandeza. " : ""}
-            Inclui {CONDICOES_QAR.join(", ").toLowerCase()}. Fora da base: {LACUNAS_QAR.join(" e ").toLowerCase()}. Estimativa PNS 2019 × população, não é contagem de pacientes.
-          </p>
-        </div>
-      ) : null}
+      <ComorbidadeCard codigo={rec.id} />
 
       <p className="mt-2 text-[10px] leading-snug text-text-mute">
         O App SELVA pinta o município com o pior sensor em tempo real (10 min / atual / 1 h), sem média de 24 h. Faixas iguais ao PurpleAir (US AQI): Boa 0–12, Moderada 12,1–35,4, Ruim 35,5–55,4, Muito ruim 55,5–150,4 e Péssima &gt;150,4 µg/m³. Boa permanece sem cor. A classificação do operador prevalece. Horários em Manaus (UTC-4). Leitura de baixo custo, não substitui estação regulatória.

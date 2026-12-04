@@ -13,6 +13,7 @@ import { cn, formatRelative } from "@/lib/utils";
 import { useOpsMode } from "@/components/shared/OpsMode";
 import { CemadenRainPanel } from "@/components/alerts/CemadenRainPanel";
 import { AirQualityPanel } from "@/components/alerts/AirQualityPanel";
+import { ComorbidadeCard } from "@/components/alerts/ComorbidadeCard";
 import { ClassificacaoHistorico } from "@/components/alerts/ClassificacaoHistorico";
 import { FichaTerritorio } from "@/components/shared/FichaTerritorio";
 import { ClassificacaoTrail } from "@/components/alerts/ClassificacaoTrail";
@@ -187,12 +188,17 @@ export function AlertDetail({
       ) : null}
 
       {tipo === "INCENDIO" ? (
-        air === undefined ? null : air ? (
+        air === undefined ? (
+          <ComorbidadeCard codigo={municipioId} />
+        ) : air ? (
           <AirQualityPanel rec={air} />
         ) : (
-          <p className="mt-3 text-[11px] text-text-mute">
-            Sem monitor PurpleAir externo neste município (MP2,5 ao vivo, dentro do polígono CEMOA).
-          </p>
+          <>
+            <p className="mt-3 text-[11px] text-text-mute">
+              Sem monitor PurpleAir externo neste município (MP2,5 ao vivo, dentro do polígono CEMOA).
+            </p>
+            <ComorbidadeCard codigo={municipioId} />
+          </>
         )
       ) : rain === undefined ? null : rain ? (
         <CemadenRainPanel rain={rain} tipo={tipo} />
