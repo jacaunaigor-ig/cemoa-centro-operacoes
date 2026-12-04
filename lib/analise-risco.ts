@@ -106,8 +106,19 @@ export function exposicaoComorbidade<T extends LinhaAnalise>(rows: T[], nivelMin
   const alvo = rows.filter((r) => r.ivsQar && r.nivel >= nivelMin);
   const pessoas = alvo.reduce((s, r) => s + (r.ivsQar?.pessoas1Mais ?? 0), 0);
   const totalPessoas = rows.reduce((s, r) => s + (r.ivsQar?.pessoas1Mais ?? 0), 0);
-  const ranking = [...alvo].sort((a, b) => (b.ivsQar?.pessoas1Mais ?? 0) - (a.ivsQar?.pessoas1Mais ?? 0));
-  return { pessoas, totalPessoas, pct: totalPessoas ? (pessoas / totalPessoas) * 100 : 0, ranking };
+  // O ranking não filtra por risco: quem concentra mais pessoas com comorbidade (ex.: Manaus) aparece mesmo com IRG baixo.
+  const ranking = rows
+    .filter((r) => r.ivsQar)
+    .sort((a, b) => (b.ivsQar?.pessoas1Mais ?? 0) - (a.ivsQar?.pessoas1Mais ?? 0));
+  const lider = ranking[0];
+  return {
+    pessoas,
+    totalPessoas,
+    pct: totalPessoas ? (pessoas / totalPessoas) * 100 : 0,
+    ranking,
+    lider,
+    pctLider: lider && totalPessoas ? ((lider.ivsQar?.pessoas1Mais ?? 0) / totalPessoas) * 100 : 0,
+  };
 }
 
 /** Frases curtas para quem lê o painel sem abrir os gráficos. */
