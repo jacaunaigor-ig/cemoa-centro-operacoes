@@ -20,3 +20,11 @@ test("municípios de confiabilidade baixa também retornam dados", () => {
   }
   assert.equal(comorbidadeDo("0000000"), null);
 });
+
+test("posição no ranking: Manaus lidera em pessoas e as posições são válidas", () => {
+  const m = comorbidadeDo("1302603");
+  assert.ok(m);
+  assert.equal(m.posicaoPessoas, 1);
+  assert.equal(m.totalMunicipios, 62);
+  assert.ok(m.posicaoIvs >= 1 && m.posicaoIvs <= 62);
+});

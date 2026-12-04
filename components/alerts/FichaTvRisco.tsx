@@ -1,6 +1,7 @@
 "use client";
 
 import { Droplets, X } from "lucide-react";
+import { ComorbidadeCard } from "@/components/alerts/ComorbidadeCard";
 import { AlertCountdown } from "@/components/alerts/AlertCountdown";
 import { RiskBadge } from "@/components/shared/RiskBadge";
 import { Button } from "@/components/ui/button";
@@ -225,6 +226,12 @@ export function FichaTvRisco({
               <p className="mt-1 text-sm font-semibold text-text-mute">Sem monitor de qualidade do ar neste município.</p>
             )}
           </Painel>
+        </div>
+      ) : null}
+
+      {tipo === "INCENDIO" && municipioId ? (
+        <div className="mt-3">
+          <ComorbidadeCard codigo={municipioId} tv />
         </div>
       ) : null}
     </section>
