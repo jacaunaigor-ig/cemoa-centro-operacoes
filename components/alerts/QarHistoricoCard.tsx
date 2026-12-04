@@ -16,11 +16,19 @@ function Spark({ dias }: { dias: DiaQar[] }) {
   const y = (v: number) => H - (Math.min(v, max) / max) * (H - 4) - 2;
   const linha = dias.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d.m).toFixed(1)}`).join(" ");
   return (
+    <>
     <svg viewBox={`0 0 ${W} ${H}`} className="mt-1 h-14 w-full" role="img" aria-label="Média diária de MP2,5 no período">
       <line x1="0" x2={W} y1={y(OMS_PM25_24H)} y2={y(OMS_PM25_24H)} stroke="currentColor" strokeDasharray="3 3" className="text-text-mute" opacity="0.6" />
       <path d={`${linha} L${W},${H} L0,${H} Z`} fill="currentColor" className="text-focus" opacity="0.12" />
       <path d={linha} fill="none" stroke="currentColor" strokeWidth="1.5" className="text-focus" />
+      <text x="2" y="9" className="fill-current text-text-mute" style={{ fontSize: 8 }}>{Math.round(max)} µg/m³</text>
     </svg>
+    <div className="flex justify-between text-[9px] text-text-mute">
+      <span>{dataBr(dias[0]!.d).slice(0, 5)}</span>
+      <span>data (dia/mês)</span>
+      <span>{dataBr(dias[dias.length - 1]!.d).slice(0, 5)}</span>
+    </div>
+    </>
   );
 }
 

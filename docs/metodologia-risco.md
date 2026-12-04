@@ -131,6 +131,10 @@ Na ficha de Incêndio/QAr, para **todo município com sensor operante**:
 
 Para o IRG, o nível do ar do município vem da **média de 24 h dos sensores que operam bem** (teste A/B do PurpleAir), nas faixas de 24 h (CONAMA 2024: 15 / 50 / 75 / 125 µg/m³). Se o município não tem média de 24 h (sem a chave `PURPLEAIR_API_KEY` no servidor, ou nenhum sensor aprovado), o fator volta à leitura atual do pior sensor, e a ficha informa qual base foi usada (`arBase`: `24h` ou `agora`). A classificação do operador continua valendo e o pior nível prevalece. A aba **Análise** da gestão de risco traz o ranking de 24 h e o histórico da pasta QAr_24h (série diária com pico, calendário de fumaça, estatísticas e Manaus por zona).
 
+### Informe diário e boletim semanal no painel
+
+A aba **Análise** (Gestão de Risco) calcula, para cada município com histórico, o informe diário e o boletim semanal no formato de `QAr_24h/gerar_boletins.py`: média do dia, dia anterior, pico, vezes o limite da OMS, resumo dos 7 dias, barras diárias com eixos e as recomendações à população. O botão "Copiar texto" gera a versão em texto. O cálculo está em `lib/qar-boletins.ts` e usa a série diária; indicadores por hora (horas acima da OMS, ciclo diurno) continuam só nos PNG da pasta.
+
 ## Decretos e situação de emergência por estiagem
 
 Duas coisas diferentes: o **risco** da estiagem (Baixo, Moderado, Alto, Severo) e estar **sob situação de emergência**. No Boletim o risco continua no mapa e a emergência é marcação à parte.
