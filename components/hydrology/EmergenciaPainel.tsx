@@ -31,7 +31,8 @@ export function EmergenciaPainel({
   const grupos = useMemo(() => separarPorSituacao(stations, cenario), [stations, cenario]);
   const info = fonteDoCenario(cenario);
   const comDecreto = grupos.EMERGENCIA.filter((e) => e.emergenciaEstiagem?.decreto);
-  const semDecreto = grupos.EMERGENCIA.filter((e) => !e.emergenciaEstiagem?.decreto);
+  const semReconhecimento = grupos.EMERGENCIA.filter((e) => !e.emergenciaEstiagem?.decreto && e.emergenciaEstiagem?.municipal);
+  const semDecreto = grupos.EMERGENCIA.filter((e) => !e.emergenciaEstiagem?.municipal);
   const outros = (["RISCO_ALTO", "RISCO_MODERADO", "RISCO_BAIXO"] as SituacaoOficial[]).filter((k) => grupos[k].length > 0);
   if (!cenarioComEmergencia(cenario)) return null;
   const termo = busca.trim().toLowerCase();
@@ -91,7 +92,8 @@ export function EmergenciaPainel({
           className="w-full rounded-lg border border-border bg-panel-2 px-2 py-1 text-[12px]"
         />
         {grupo("Emergência com decreto reconhecido", filtra(comDecreto), "#dc2626")}
-        {grupo("Emergência, decreto ainda não reconhecido", filtra(semDecreto), "#f87171")}
+        {grupo("Emergência, decreto municipal sem reconhecimento", filtra(semReconhecimento), "#f87171")}
+        {grupo("Emergência, sem decreto de estiagem no COP", filtra(semDecreto), "#fca5a5")}
         {outros.length ? (
           <div className="border-t border-border pt-2">
             <p className="mb-1.5 text-[10px] text-text-mute">Fora da emergência, o painel indica o risco do município (não é decreto):</p>

@@ -1,0 +1,1939 @@
+{
+ "fonte": "Fonte de Dados (COP) - SUBCOMADEC (47).xlsx + S2iD / DOU (Portaria nº 4.218 de 01/12/2026, DOU 02/12/2026)",
+ "dataReferencia": "2026-12-04",
+ "resumoPorEsfera": {
+  "AMBOS (ESTADUAL + FEDERAL)": 45,
+  "SOMENTE FEDERAL": 45,
+  "SEM RECONHECIMENTO": 14,
+  "SOMENTE ESTADUAL": 3
+ },
+ "total": 107,
+ "ocorrencias": [
+  {
+   "codigoIbge": "1300706",
+   "municipio": "Boca do Acre",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-02-06",
+   "decretoMunicipal": {
+    "numero": "132/2026",
+    "dataPublicacao": "2026-02-10",
+    "validoAte": "2026-08-09"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 26460
+  },
+  {
+   "codigoIbge": "1301407",
+   "municipio": "Eirunepé",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-02-09",
+   "decretoMunicipal": {
+    "numero": "009/2026",
+    "dataPublicacao": "2026-02-09",
+    "validoAte": "2026-05-10"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 8045
+  },
+  {
+   "codigoIbge": "1301951",
+   "municipio": "Itamarati",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-02-11",
+   "decretoMunicipal": {
+    "numero": "779/2026",
+    "dataPublicacao": "2026-02-11",
+    "validoAte": "2026-05-12"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 8309
+  },
+  {
+   "codigoIbge": "1301001",
+   "municipio": "Carauari",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-02-25",
+   "decretoMunicipal": {
+    "numero": "020/2026",
+    "dataPublicacao": "2026-02-25",
+    "validoAte": "2026-08-24"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 11900
+  },
+  {
+   "codigoIbge": "1300201",
+   "municipio": "Atalaia do Norte",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-03-09",
+   "decretoMunicipal": {
+    "numero": "021/2026",
+    "dataPublicacao": "2026-03-09",
+    "validoAte": "2026-06-07"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 3926
+  },
+  {
+   "codigoIbge": "1304062",
+   "municipio": "Tabatinga",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-03-18",
+   "decretoMunicipal": {
+    "numero": "130/2026",
+    "dataPublicacao": "2026-03-18",
+    "validoAte": "2026-09-14"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 6745
+  },
+  {
+   "codigoIbge": "1300607",
+   "municipio": "Benjamin Constant",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-03-16",
+   "decretoMunicipal": {
+    "numero": "037/2026",
+    "dataPublicacao": "2026-03-16",
+    "validoAte": "2026-09-12"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 19132
+  },
+  {
+   "codigoIbge": "1304104",
+   "municipio": "Tapauá",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-03-17",
+   "decretoMunicipal": {
+    "numero": "006/2026",
+    "dataPublicacao": "2026-03-17",
+    "validoAte": "2026-09-13"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 7803
+  },
+  {
+   "codigoIbge": "1300508",
+   "municipio": "Barreirinha",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-03-03",
+   "decretoMunicipal": {
+    "numero": "189",
+    "dataPublicacao": "2026-03-06",
+    "validoAte": "2026-09-02"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 6276
+  },
+  {
+   "codigoIbge": "1300904",
+   "municipio": "Canutama",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-03-03",
+   "decretoMunicipal": {
+    "numero": "005/2026",
+    "dataPublicacao": "2026-03-13",
+    "validoAte": "2026-09-09"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 5900
+  },
+  {
+   "codigoIbge": "1303700",
+   "municipio": "Santo Antônio do Içá",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-03-18",
+   "decretoMunicipal": {
+    "numero": "63/2026",
+    "dataPublicacao": "2026-03-20",
+    "validoAte": "2026-06-18"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 14617
+  },
+  {
+   "codigoIbge": "1301100",
+   "municipio": "Careiro",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-03-19",
+   "decretoMunicipal": {
+    "numero": "40",
+    "dataPublicacao": "2026-03-25",
+    "validoAte": "2026-09-21"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 17124
+  },
+  {
+   "codigoIbge": "1302405",
+   "municipio": "Lábrea",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-03-19",
+   "decretoMunicipal": {
+    "numero": "827/2026",
+    "dataPublicacao": "2026-03-19",
+    "validoAte": "2026-07-17"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 20838
+  },
+  {
+   "codigoIbge": "1302207",
+   "municipio": "Juruá",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-03-27",
+   "decretoMunicipal": {
+    "numero": "007/2026",
+    "dataPublicacao": "2026-03-30",
+    "validoAte": "2026-06-28"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 11901
+  },
+  {
+   "codigoIbge": "1304401",
+   "municipio": "Urucurituba",
+   "evento": "Erosão",
+   "cobrade": "EROSÃO DE MARGEM FLUVIAL",
+   "dataDesastre": "2026-04-10",
+   "decretoMunicipal": {
+    "numero": "335/2026",
+    "dataPublicacao": "2026-04-10",
+    "validoAte": "2026-10-07"
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 500
+  },
+  {
+   "codigoIbge": "1301803",
+   "municipio": "Ipixuna",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-04-07",
+   "decretoMunicipal": {
+    "numero": "041/2026",
+    "dataPublicacao": "2026-04-08",
+    "validoAte": "2026-07-07"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 16203
+  },
+  {
+   "codigoIbge": "1302603",
+   "municipio": "Manaus",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-04-04",
+   "decretoMunicipal": {
+    "numero": "6812",
+    "dataPublicacao": "2026-04-08",
+    "validoAte": "2026-10-05"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 26416
+  },
+  {
+   "codigoIbge": "1301654",
+   "municipio": "Guajará",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-04-09",
+   "decretoMunicipal": {
+    "numero": "012/2026",
+    "dataPublicacao": "2026-04-09",
+    "validoAte": "2026-10-06"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 5175
+  },
+  {
+   "codigoIbge": "1304237",
+   "municipio": "Tonantins",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-04-08",
+   "decretoMunicipal": {
+    "numero": "058/2026",
+    "dataPublicacao": "2026-04-09",
+    "validoAte": "2026-08-07"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 3359
+  },
+  {
+   "codigoIbge": "1300839",
+   "municipio": "Caapiranga",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-04-14",
+   "decretoMunicipal": {
+    "numero": "026/2026",
+    "dataPublicacao": "2026-04-20",
+    "validoAte": "2026-10-17"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 4348
+  },
+  {
+   "codigoIbge": "1301100",
+   "municipio": "Careiro",
+   "evento": "Chuvas",
+   "cobrade": "ALAGAMENTO",
+   "dataDesastre": "2026-04-22",
+   "decretoMunicipal": {
+    "numero": "44",
+    "dataPublicacao": "2026-04-24",
+    "validoAte": "2026-10-21"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 1640
+  },
+  {
+   "codigoIbge": "1302702",
+   "municipio": "Manicoré",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-04-20",
+   "decretoMunicipal": {
+    "numero": "88",
+    "dataPublicacao": "2026-04-27",
+    "validoAte": "2026-10-24"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 16500
+  },
+  {
+   "codigoIbge": "1302504",
+   "municipio": "Manacapuru",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-04-22",
+   "decretoMunicipal": {
+    "numero": "313",
+    "dataPublicacao": "2026-04-23",
+    "validoAte": "2026-05-23"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE ESTADUAL",
+    "estadual": true,
+    "federal": false
+   },
+   "afetadosDH": 120
+  },
+  {
+   "codigoIbge": "1302306",
+   "municipio": "Jutaí",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-04-24",
+   "decretoMunicipal": {
+    "numero": "013/2026",
+    "dataPublicacao": "2026-05-24",
+    "validoAte": "2026-11-20"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 16300
+  },
+  {
+   "codigoIbge": "1303304",
+   "municipio": "Novo Aripuanã",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-05-02",
+   "decretoMunicipal": {
+    "numero": "83",
+    "dataPublicacao": "2026-05-04",
+    "validoAte": "2026-10-31"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 8663
+  },
+  {
+   "codigoIbge": "1303106",
+   "municipio": "Nova Olinda do Norte",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-04-25",
+   "decretoMunicipal": {
+    "numero": "591",
+    "dataPublicacao": "2026-04-27",
+    "validoAte": "2026-10-24"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 9000
+  },
+  {
+   "codigoIbge": "1300607",
+   "municipio": "Benjamin Constant",
+   "evento": "Outros",
+   "cobrade": "LIBERAÇÃO DE PRODUTOS QUIMICOS NOS SISTEMAS DE ÁGUA POTÁVEL",
+   "dataDesastre": "2026-05-01",
+   "decretoMunicipal": {
+    "numero": "49",
+    "dataPublicacao": "2026-04-07",
+    "validoAte": "2026-07-06"
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 17278
+  },
+  {
+   "codigoIbge": "1300805",
+   "municipio": "Borba",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-05-08",
+   "decretoMunicipal": {
+    "numero": "0738/2026",
+    "dataPublicacao": "2026-05-13",
+    "validoAte": "2026-11-09"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 11356
+  },
+  {
+   "codigoIbge": "1303403",
+   "municipio": "Parintins",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-05-08",
+   "decretoMunicipal": {
+    "numero": "45/2026",
+    "dataPublicacao": "2026-05-12",
+    "validoAte": "2026-08-10"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 28612
+  },
+  {
+   "codigoIbge": "1302900",
+   "municipio": "Maués",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-05-12",
+   "decretoMunicipal": {
+    "numero": "048/2026",
+    "dataPublicacao": "2026-05-15",
+    "validoAte": "2026-11-11"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 19800
+  },
+  {
+   "codigoIbge": "1303403",
+   "municipio": "Parintins",
+   "evento": "Erosão",
+   "cobrade": "EROSÃO DE MARGEM FLUVIAL",
+   "dataDesastre": "2026-05-25",
+   "decretoMunicipal": {
+    "numero": "048/2026",
+    "dataPublicacao": "2026-05-25",
+    "validoAte": "2026-11-21"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 127
+  },
+  {
+   "codigoIbge": "1301852",
+   "municipio": "Iranduba",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-05-18",
+   "decretoMunicipal": {
+    "numero": "414/2026",
+    "dataPublicacao": "2026-05-22",
+    "validoAte": "2026-11-18"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 16076
+  },
+  {
+   "codigoIbge": "1301605",
+   "municipio": "Fonte Boa",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-05-20",
+   "decretoMunicipal": {
+    "numero": "086/2026",
+    "dataPublicacao": "2026-05-28",
+    "validoAte": "2026-11-24"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 8744
+  },
+  {
+   "codigoIbge": "1300607",
+   "municipio": "Benjamin Constant",
+   "evento": "Outros",
+   "cobrade": "DERRAMAMENTO DE PRODUTOS QUÍMICOS EM AMBIENTE LACUSTRE, FLUVIAL E MARINHO.",
+   "dataDesastre": "2026-02-14",
+   "decretoMunicipal": {
+    "numero": "081/2026",
+    "dataPublicacao": "2026-05-15",
+    "validoAte": "2026-08-13"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 17278
+  },
+  {
+   "codigoIbge": "1300508",
+   "municipio": "Barreirinha",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-05-29",
+   "decretoMunicipal": {
+    "numero": "342",
+    "dataPublicacao": "2026-05-29",
+    "validoAte": "2026-07-28"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 8540
+  },
+  {
+   "codigoIbge": "1300060",
+   "municipio": "Amaturá",
+   "evento": "Erosão",
+   "cobrade": "EROSÃO DE MARGEM FLUVIAL",
+   "dataDesastre": "2026-05-29",
+   "decretoMunicipal": {
+    "numero": "336/2026",
+    "dataPublicacao": "2026-05-29",
+    "validoAte": "2026-11-25"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 255
+  },
+  {
+   "codigoIbge": "1301100",
+   "municipio": "Careiro",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-06-01",
+   "decretoMunicipal": {
+    "numero": "49",
+    "dataPublicacao": "2026-06-04",
+    "validoAte": "2026-12-01"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 10000
+  },
+  {
+   "codigoIbge": "1304203",
+   "municipio": "Tefé",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-06-01",
+   "decretoMunicipal": {
+    "numero": "52",
+    "dataPublicacao": "2026-06-08",
+    "validoAte": "2026-12-05"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 23280
+  },
+  {
+   "codigoIbge": "1301159",
+   "municipio": "Careiro da Várzea",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-06-11",
+   "decretoMunicipal": {
+    "numero": "61",
+    "dataPublicacao": "2026-06-12",
+    "validoAte": "2026-10-10"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 18048
+  },
+  {
+   "codigoIbge": "1303569",
+   "municipio": "Rio Preto da Eva",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-06-08",
+   "decretoMunicipal": {
+    "numero": "18",
+    "dataPublicacao": "2026-06-11",
+    "validoAte": "2026-12-08"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 10200
+  },
+  {
+   "codigoIbge": "1304260",
+   "municipio": "Uarini",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-06-12",
+   "decretoMunicipal": {
+    "numero": "045/2026",
+    "dataPublicacao": "2026-06-15",
+    "validoAte": "2026-12-12"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 8395
+  },
+  {
+   "codigoIbge": "1303601",
+   "municipio": "Santa Isabel do Rio Negro",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-06-17",
+   "decretoMunicipal": {
+    "numero": "80",
+    "dataPublicacao": "2026-06-17",
+    "validoAte": "2026-12-14"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 6554
+  },
+  {
+   "codigoIbge": "1302504",
+   "municipio": "Manacapuru",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-06-18",
+   "decretoMunicipal": {
+    "numero": "455",
+    "dataPublicacao": "2026-06-18",
+    "validoAte": "2026-12-15"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 46637
+  },
+  {
+   "codigoIbge": "1304401",
+   "municipio": "Urucurituba",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - CHUVAS INTENSAS",
+   "dataDesastre": "2026-06-15",
+   "decretoMunicipal": {
+    "numero": "558",
+    "dataPublicacao": "2026-06-23",
+    "validoAte": "2026-12-20"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 5400
+  },
+  {
+   "codigoIbge": "1300086",
+   "municipio": "Anamã",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-06-17",
+   "decretoMunicipal": {
+    "numero": "038/2026",
+    "dataPublicacao": "2026-06-19",
+    "validoAte": "2026-09-17"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 7911
+  },
+  {
+   "codigoIbge": "1302108",
+   "municipio": "Japurá",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-07-01",
+   "decretoMunicipal": {
+    "numero": "176/2026",
+    "dataPublicacao": "2026-07-01",
+    "validoAte": "2026-09-29"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 14117
+  },
+  {
+   "codigoIbge": "1302553",
+   "municipio": "Manaquiri",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-07-01",
+   "decretoMunicipal": {
+    "numero": "44",
+    "dataPublicacao": "2026-07-01",
+    "validoAte": "2026-09-29"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 19348
+  },
+  {
+   "codigoIbge": "1301605",
+   "municipio": "Fonte Boa",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-07-13",
+   "decretoMunicipal": {
+    "numero": "97",
+    "dataPublicacao": "2026-07-20",
+    "validoAte": "2027-01-16"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 9828
+  },
+  {
+   "codigoIbge": "1303700",
+   "municipio": "Santo Antônio do Içá",
+   "evento": "Erosão",
+   "cobrade": "EROSÃO DE MARGEM FLUVIAL",
+   "dataDesastre": "2026-07-20",
+   "decretoMunicipal": {
+    "numero": "37",
+    "dataPublicacao": "2026-07-17",
+    "validoAte": "2027-01-13"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 251
+  },
+  {
+   "codigoIbge": "1300839",
+   "municipio": "Caapiranga",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-07-19",
+   "decretoMunicipal": {
+    "numero": "053/2026",
+    "dataPublicacao": "2026-07-24",
+    "validoAte": "2027-01-20"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 3650
+  },
+  {
+   "codigoIbge": "1303106",
+   "municipio": "Nova Olinda do Norte",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-07-30",
+   "decretoMunicipal": {
+    "numero": "835",
+    "dataPublicacao": "2026-08-03",
+    "validoAte": "2027-01-30"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 7148
+  },
+  {
+   "codigoIbge": "1302603",
+   "municipio": "Manaus",
+   "evento": "Mov. Massa",
+   "cobrade": "DESLIZAMENTOS",
+   "dataDesastre": "2026-07-28",
+   "decretoMunicipal": {
+    "numero": "6858",
+    "dataPublicacao": "2026-08-06",
+    "validoAte": "2027-02-02"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 4044
+  },
+  {
+   "codigoIbge": "1304401",
+   "municipio": "Urucurituba",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-08-02",
+   "decretoMunicipal": {
+    "numero": "659",
+    "dataPublicacao": "2026-08-10",
+    "validoAte": "2027-02-06"
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 5576
+  },
+  {
+   "codigoIbge": "1301852",
+   "municipio": "Iranduba",
+   "evento": "Inundação",
+   "cobrade": "INUNDAÇÕES",
+   "dataDesastre": "2026-07-30",
+   "decretoMunicipal": {
+    "numero": "432",
+    "dataPublicacao": "2026-07-31",
+    "validoAte": "2027-01-27"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 10400
+  },
+  {
+   "codigoIbge": "1301100",
+   "municipio": "Careiro",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - VENDAVAL",
+   "dataDesastre": "2026-08-11",
+   "decretoMunicipal": {
+    "numero": "55",
+    "dataPublicacao": "2026-08-13",
+    "validoAte": "2027-02-09"
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 2660
+  },
+  {
+   "codigoIbge": "1300607",
+   "municipio": "Benjamin Constant",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-08-26",
+   "decretoMunicipal": {
+    "numero": "143",
+    "dataPublicacao": "2026-08-28",
+    "validoAte": "2027-02-24"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 21377
+  },
+  {
+   "codigoIbge": "1303908",
+   "municipio": "São Paulo de Olivença",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-08-26",
+   "decretoMunicipal": {
+    "numero": "032/2026",
+    "dataPublicacao": "2026-08-26",
+    "validoAte": "2027-02-22"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 23675
+  },
+  {
+   "codigoIbge": "1300201",
+   "municipio": "Atalaia do Norte",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-09",
+   "decretoMunicipal": {
+    "numero": "043/2026",
+    "dataPublicacao": "2026-09-09",
+    "validoAte": "2027-03-08"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 13030
+  },
+  {
+   "codigoIbge": "1301001",
+   "municipio": "Carauari",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-03",
+   "decretoMunicipal": {
+    "numero": "132/2026",
+    "dataPublicacao": "2026-09-03",
+    "validoAte": "2027-03-02"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 14304
+  },
+  {
+   "codigoIbge": "1301407",
+   "municipio": "Eirunepé",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-07",
+   "decretoMunicipal": {
+    "numero": "096/2026",
+    "dataPublicacao": "2026-09-08",
+    "validoAte": "2026-12-07"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 16612
+  },
+  {
+   "codigoIbge": "1301951",
+   "municipio": "Itamarati",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-07",
+   "decretoMunicipal": {
+    "numero": "798/2026",
+    "dataPublicacao": "2026-09-08",
+    "validoAte": "2027-03-07"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 1323
+  },
+  {
+   "codigoIbge": "1302306",
+   "municipio": "Jutaí",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-11",
+   "decretoMunicipal": {
+    "numero": "028/2026",
+    "dataPublicacao": "2026-09-11",
+    "validoAte": "2027-03-10"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 16859
+  },
+  {
+   "codigoIbge": "1300060",
+   "municipio": "Amaturá",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-16",
+   "decretoMunicipal": {
+    "numero": "391/2026",
+    "dataPublicacao": "2026-09-16",
+    "validoAte": "2027-03-15"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 8496
+  },
+  {
+   "codigoIbge": "1302504",
+   "municipio": "Manacapuru",
+   "evento": "Incêndio/QAr",
+   "cobrade": "INCÊNDIO FLORESTAL",
+   "dataDesastre": "2026-09-15",
+   "decretoMunicipal": {
+    "numero": "Nº 659/2026",
+    "dataPublicacao": "2026-09-15",
+    "validoAte": "2026-12-14"
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 112511
+  },
+  {
+   "codigoIbge": "1301506",
+   "municipio": "Envira",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-17",
+   "decretoMunicipal": {
+    "numero": "0240/2026",
+    "dataPublicacao": "2026-09-17",
+    "validoAte": "2027-03-16"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 12362
+  },
+  {
+   "codigoIbge": "1304203",
+   "municipio": "Tefé",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-22",
+   "decretoMunicipal": {
+    "numero": "071/2026",
+    "dataPublicacao": "2026-09-22",
+    "validoAte": "2027-03-21"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 31661
+  },
+  {
+   "codigoIbge": "1300839",
+   "municipio": "Caapiranga",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-14",
+   "decretoMunicipal": {
+    "numero": "064/2026",
+    "dataPublicacao": "2026-09-15",
+    "validoAte": "2027-03-14"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 4442
+  },
+  {
+   "codigoIbge": "1302504",
+   "municipio": "Manacapuru",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-23",
+   "decretoMunicipal": {
+    "numero": "683/2026",
+    "dataPublicacao": "2026-09-23",
+    "validoAte": "2027-03-22"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 44601
+  },
+  {
+   "codigoIbge": "1304237",
+   "municipio": "Tonantins",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-14",
+   "decretoMunicipal": {
+    "numero": "113/2026",
+    "dataPublicacao": "2026-09-14",
+    "validoAte": "2027-03-13"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 10488
+  },
+  {
+   "codigoIbge": "1300508",
+   "municipio": "Barreirinha",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-17",
+   "decretoMunicipal": {
+    "numero": "567",
+    "dataPublicacao": "2026-09-21",
+    "validoAte": "2027-03-20"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 6037
+  },
+  {
+   "codigoIbge": "1301100",
+   "municipio": "Careiro",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-16",
+   "decretoMunicipal": {
+    "numero": "62",
+    "dataPublicacao": "2026-09-21",
+    "validoAte": "2027-03-20"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 18000
+  },
+  {
+   "codigoIbge": "1303536",
+   "municipio": "Presidente Figueiredo",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-24",
+   "decretoMunicipal": {
+    "numero": "3801/2026",
+    "dataPublicacao": "2026-09-24",
+    "validoAte": "2027-03-23"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 12535
+  },
+  {
+   "codigoIbge": "1303700",
+   "municipio": "Santo Antônio do Içá",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-24",
+   "decretoMunicipal": {
+    "numero": "43",
+    "dataPublicacao": "2026-09-30",
+    "validoAte": "2027-01-28"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 12480
+  },
+  {
+   "codigoIbge": "1302405",
+   "municipio": "Lábrea",
+   "evento": "Chuvas",
+   "cobrade": "TEMPESTADE LOCAL/CONVECTIVA - VENDAVAL",
+   "dataDesastre": "2026-09-25",
+   "decretoMunicipal": {
+    "numero": "858",
+    "dataPublicacao": "2026-09-30",
+    "validoAte": "2026-11-29"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 9894
+  },
+  {
+   "codigoIbge": "1300029",
+   "municipio": "Alvarães",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-24",
+   "decretoMunicipal": {
+    "numero": "33",
+    "dataPublicacao": "2026-09-29",
+    "validoAte": "2027-03-28"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 5040
+  },
+  {
+   "codigoIbge": "1303403",
+   "municipio": "Parintins",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-01",
+   "decretoMunicipal": {
+    "numero": "70",
+    "dataPublicacao": "2026-10-01",
+    "validoAte": "2027-03-30"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 8912
+  },
+  {
+   "codigoIbge": "1301803",
+   "municipio": "Ipixuna",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-30",
+   "decretoMunicipal": {
+    "numero": "84",
+    "dataPublicacao": "2026-10-02",
+    "validoAte": "2027-01-30"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 17628
+  },
+  {
+   "codigoIbge": "1303304",
+   "municipio": "Novo Aripuanã",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-28",
+   "decretoMunicipal": {
+    "numero": "133",
+    "dataPublicacao": "2026-09-30",
+    "validoAte": "2027-03-29"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 7145
+  },
+  {
+   "codigoIbge": "1303569",
+   "municipio": "Rio Preto da Eva",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-30",
+   "decretoMunicipal": {
+    "numero": "32",
+    "dataPublicacao": "2026-10-05",
+    "validoAte": "2027-01-03"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 30769
+  },
+  {
+   "codigoIbge": "1304005",
+   "municipio": "Silves",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-09-29",
+   "decretoMunicipal": {
+    "numero": "787",
+    "dataPublicacao": "2026-09-30",
+    "validoAte": "2027-03-29"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 12466
+  },
+  {
+   "codigoIbge": "1303007",
+   "municipio": "Nhamundá",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-05",
+   "decretoMunicipal": {
+    "numero": "753",
+    "dataPublicacao": "2026-10-05",
+    "validoAte": "2027-04-03"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 9000
+  },
+  {
+   "codigoIbge": "1301159",
+   "municipio": "Careiro da Várzea",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-06",
+   "decretoMunicipal": {
+    "numero": "88",
+    "dataPublicacao": "2026-10-07",
+    "validoAte": "2027-01-05"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 19216
+  },
+  {
+   "codigoIbge": "1304104",
+   "municipio": "Tapauá",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-08",
+   "decretoMunicipal": {
+    "numero": "31",
+    "dataPublicacao": "2026-10-08",
+    "validoAte": "2027-04-06"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 9404
+  },
+  {
+   "codigoIbge": "1301209",
+   "municipio": "Coari",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-01",
+   "decretoMunicipal": {
+    "numero": null,
+    "dataPublicacao": null,
+    "validoAte": null
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 0
+  },
+  {
+   "codigoIbge": "1303106",
+   "municipio": "Nova Olinda do Norte",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-06",
+   "decretoMunicipal": {
+    "numero": "950",
+    "dataPublicacao": "2026-10-06",
+    "validoAte": "2027-04-04"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 8437
+  },
+  {
+   "codigoIbge": "1302801",
+   "municipio": "Maraã",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-13",
+   "decretoMunicipal": {
+    "numero": "29",
+    "dataPublicacao": "2026-10-13",
+    "validoAte": "2027-04-11"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 8031
+  },
+  {
+   "codigoIbge": "1302207",
+   "municipio": "Juruá",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-09",
+   "decretoMunicipal": {
+    "numero": "36",
+    "dataPublicacao": "2026-10-09",
+    "validoAte": "2027-04-07"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE ESTADUAL",
+    "estadual": true,
+    "federal": false
+   },
+   "afetadosDH": 14976
+  },
+  {
+   "codigoIbge": "1304260",
+   "municipio": "Uarini",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-14",
+   "decretoMunicipal": {
+    "numero": "62",
+    "dataPublicacao": "2026-10-14",
+    "validoAte": "2027-04-12"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 8980
+  },
+  {
+   "codigoIbge": "1300631",
+   "municipio": "Beruri",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-14",
+   "decretoMunicipal": {
+    "numero": "91",
+    "dataPublicacao": "2026-10-14",
+    "validoAte": "2027-04-12"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 6220
+  },
+  {
+   "codigoIbge": "1302405",
+   "municipio": "Lábrea",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-10",
+   "decretoMunicipal": {
+    "numero": "860",
+    "dataPublicacao": "2026-10-14",
+    "validoAte": "2027-04-12"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 15600
+  },
+  {
+   "codigoIbge": "1300144",
+   "municipio": "Apuí",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-16",
+   "decretoMunicipal": {
+    "numero": "25",
+    "dataPublicacao": "2026-10-16",
+    "validoAte": "2027-04-14"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 23318
+  },
+  {
+   "codigoIbge": "1301704",
+   "municipio": "Humaitá",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-19",
+   "decretoMunicipal": {
+    "numero": "153",
+    "dataPublicacao": "2026-10-19",
+    "validoAte": "2027-04-17"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE ESTADUAL",
+    "estadual": true,
+    "federal": false
+   },
+   "afetadosDH": 62941
+  },
+  {
+   "codigoIbge": "1302900",
+   "municipio": "Maués",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-21",
+   "decretoMunicipal": {
+    "numero": "101",
+    "dataPublicacao": "2026-09-22",
+    "validoAte": "2027-03-21"
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 16125
+  },
+  {
+   "codigoIbge": "1303205",
+   "municipio": "Novo Airão",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-14",
+   "decretoMunicipal": {
+    "numero": "49",
+    "dataPublicacao": "2026-10-16",
+    "validoAte": "2027-04-14"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 4995
+  },
+  {
+   "codigoIbge": "1302702",
+   "municipio": "Manicoré",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-13",
+   "decretoMunicipal": {
+    "numero": "219",
+    "dataPublicacao": "2026-10-22",
+    "validoAte": "2027-04-20"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 16617
+  },
+  {
+   "codigoIbge": "1302553",
+   "municipio": "Manaquiri",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-08",
+   "decretoMunicipal": {
+    "numero": "67",
+    "dataPublicacao": "2026-10-09",
+    "validoAte": "2027-04-07"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 19716
+  },
+  {
+   "codigoIbge": "1300680",
+   "municipio": "Boa Vista do Ramos",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-27",
+   "decretoMunicipal": {
+    "numero": "129",
+    "dataPublicacao": "2026-10-28",
+    "validoAte": "2027-04-26"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 8000
+  },
+  {
+   "codigoIbge": "1302108",
+   "municipio": "Japurá",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-22",
+   "decretoMunicipal": {
+    "numero": "200",
+    "dataPublicacao": "2026-10-22",
+    "validoAte": "2027-04-20"
+   },
+   "reconhecimento": {
+    "esfera": "AMBOS (ESTADUAL + FEDERAL)",
+    "estadual": true,
+    "federal": true
+   },
+   "afetadosDH": 17275
+  },
+  {
+   "codigoIbge": "1300706",
+   "municipio": "Boca do Acre",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-20",
+   "decretoMunicipal": {
+    "numero": "156",
+    "dataPublicacao": "2026-10-21",
+    "validoAte": "2027-04-19"
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 13678
+  },
+  {
+   "codigoIbge": "1300102",
+   "municipio": "Anori",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-15",
+   "decretoMunicipal": {
+    "numero": "56",
+    "dataPublicacao": "2026-10-15",
+    "validoAte": "2027-04-13"
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 18861
+  },
+  {
+   "codigoIbge": "1300102",
+   "municipio": "Anori",
+   "evento": "Incêndio/QAr",
+   "cobrade": "INCÊNDIO FLORESTAL",
+   "dataDesastre": "2026-10-16",
+   "decretoMunicipal": {
+    "numero": null,
+    "dataPublicacao": null,
+    "validoAte": null
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": null
+  },
+  {
+   "codigoIbge": "1304401",
+   "municipio": "Urucurituba",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-15",
+   "decretoMunicipal": {
+    "numero": "885",
+    "dataPublicacao": "2026-10-16",
+    "validoAte": "2027-04-14"
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 5400
+  },
+  {
+   "codigoIbge": "1304302",
+   "municipio": "Urucará",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-23",
+   "decretoMunicipal": {
+    "numero": "632",
+    "dataPublicacao": "2026-11-09",
+    "validoAte": "2027-05-08"
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 3208
+  },
+  {
+   "codigoIbge": "1300805",
+   "municipio": "Borba",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-11-04",
+   "decretoMunicipal": {
+    "numero": "960",
+    "dataPublicacao": "2026-11-06",
+    "validoAte": "2027-05-05"
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 10464
+  },
+  {
+   "codigoIbge": "1303502",
+   "municipio": "Pauini",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-15",
+   "decretoMunicipal": {
+    "numero": "53",
+    "dataPublicacao": "2026-10-15",
+    "validoAte": "2027-04-13"
+   },
+   "reconhecimento": {
+    "esfera": "SEM RECONHECIMENTO",
+    "estadual": false,
+    "federal": false
+   },
+   "afetadosDH": 11220
+  },
+  {
+   "codigoIbge": "1301308",
+   "municipio": "Codajás",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-11-13",
+   "decretoMunicipal": {
+    "numero": "2016",
+    "dataPublicacao": "2026-11-13",
+    "validoAte": "2027-05-12"
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": 2000
+  },
+  {
+   "codigoIbge": "1300086",
+   "municipio": "Anamã",
+   "evento": "Estiagem",
+   "cobrade": "ESTIAGEM",
+   "dataDesastre": "2026-10-21",
+   "decretoMunicipal": {
+    "numero": null,
+    "dataPublicacao": null,
+    "validoAte": null
+   },
+   "reconhecimento": {
+    "esfera": "SOMENTE FEDERAL",
+    "estadual": false,
+    "federal": true
+   },
+   "afetadosDH": null
+  }
+ ]
+}

@@ -1,4 +1,6 @@
 import { SITUACAO_ROTULO } from "@/lib/situacao-emergencia";
+import { DecretosLista } from "@/components/shared/DecretosLista";
+import { DECRETOS_2026_FONTE, DECRETOS_2026_REFERENCIA } from "@/lib/decretos";
 import { formatManausStamp } from "@/lib/aviso-grafico";
 import {
   HYDRO_STATUS_LABELS,
@@ -114,12 +116,21 @@ export function FichaOrigem({
               {SITUACAO_ROTULO[row.situacaoEstiagem.situacao]} (painel de estiagem).{" "}
               {row.situacaoEstiagem.situacao === "EMERGENCIA"
                 ? row.situacaoEstiagem.decreto
-                  ? "Decreto reconhecido no cadastro: pesa como Severo no IRE."
-                  : "Sem decreto reconhecido no cadastro de decretos: pesa como Alto no IRE."
+                  ? "Decreto de estiagem reconhecido (estadual e/ou federal): pesa como Severo no IRE."
+                  : "Sem decreto de estiagem reconhecido: pesa como Alto no IRE."
                 : `Pesa como ${row.situacaoEstiagem.alerta === "Sem alerta" ? "sem alerta" : row.situacaoEstiagem.alerta} no IRE.`}
             </dd>
           </div>
         ) : null}
+        <div>
+          <dt className="font-bold text-text">Decretos de 2026 (todos os eventos)</dt>
+          <dd>
+            <DecretosLista codigo={row.codigo} titulo="Decretos no COP" className="mt-0.5" />
+            <span className="mt-1 block text-[10px] text-text-mute">
+              Fonte: {DECRETOS_2026_FONTE}. Referência {DECRETOS_2026_REFERENCIA.split("-").reverse().join("/")}.
+            </span>
+          </dd>
+        </div>
         <div>
           <dt className="font-bold text-text">Chuva</dt>
           <dd>

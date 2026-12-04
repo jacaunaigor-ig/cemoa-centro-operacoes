@@ -216,7 +216,7 @@ export function buildHydrologyPayload(
     .map((station) => applyAnaReading(station, ana?.byCode.get(station.estacao)))
     .map(applyHydroOverride)
     // Na estiagem, Alerta/Atenção/Normalidade do painel viram risco alto/moderado/baixo; emergência é marcação à parte.
-    .map((station) => aplicarSituacaoOficial(station, now));
+    .map(aplicarSituacaoOficial);
   const automaticas = stations.filter((s) => /^\d{6,}$/.test(s.estacao)).length;
   const atualizadasAna = stations.filter((s) => s.cotaFonte === "ANA").length;
   const atualizadasFabric = stations.filter((s) => s.cotaFonte === "fabric").length;

@@ -103,6 +103,15 @@ O painel Gestão de Risco mostra, por município, a prevalência de 1+ e 2+ cond
 
 Limites: a PNS 2019 não cobre doenças hepáticas crônicas nem imunossupressão; o número de pessoas é estimativa e não substitui dado de atendimento do SUS.
 
+## Decretos e situação de emergência por estiagem
+
+Duas coisas diferentes: o **risco** da estiagem (Baixo, Moderado, Alto, Severo) e estar **sob situação de emergência**. No Boletim o risco continua no mapa e a emergência é marcação à parte.
+
+- **Decretos de 2026** (`data/decretos-2026.json`): 107 ocorrências do COP (decreto municipal, validade) cruzadas com a lista de decretos reconhecidos (93, estadual e/ou federal). Gerado por `scripts/preparar-decretos-2026.mjs` a partir da pasta `metodologia_cemoa/dados`. Aparece na ficha do Boletim e na ficha de Origem da Gestão de Risco.
+- **Decreto reconhecido** = decreto de estiagem de 2026 com reconhecimento estadual e/ou federal. Sem par na lista de reconhecidos = sem reconhecimento.
+- **Peso no IRE de Estiagem:** município em emergência no painel pesa como **Severo** com decreto de estiagem reconhecido e como **Alto** sem reconhecimento. Alerta do painel pesa como Alto, Atenção como Moderado.
+- **Histórico de decretos** (`decretos-estiagem.json` e `decretos-inundacao.json`, por ano) segue alimentando o agravo de inundação e a aba Decretos.
+
 ## Dados de Origem
 
 - População total e proporção rural: IBGE Censo Demográfico 2022 (`data/demografia.json`).
