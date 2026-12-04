@@ -835,6 +835,7 @@ export function HydrologyWorkbench() {
                 ) : null}
                 {data ? (
                   <EmergenciaPainel
+                    modo={modo}
                     stations={geoStations}
                     selected={selected}
                     onSelect={(s) => setQuery({ municipio: s.municipio, bacia: s.bacia, calha: s.calha })}

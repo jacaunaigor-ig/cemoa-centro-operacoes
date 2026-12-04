@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import { Siren } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { SITUACAO_FONTE, SITUACAO_ROTULO, separarPorSituacao } from "@/lib/situacao-emergencia";
-import type { HydroStation } from "@/lib/types";
+import { cenarioComEmergencia, fonteDoCenario, SITUACAO_COR, SITUACAO_ROTULO, separarPorSituacao, type SituacaoOficial } from "@/lib/situacao-emergencia";
+import type { HydroMode, HydroStation } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 function dataBr(iso: string) {
@@ -16,16 +16,21 @@ function dataBr(iso: string) {
 
 /** Municípios em situação de emergência no cenário oficial; o Alerta do painel de origem aparece como Risco alto. */
 export function EmergenciaPainel({
+  modo,
   stations,
   selected,
   onSelect,
 }: {
+  modo: HydroMode;
   stations: HydroStation[];
   selected: string | null;
   onSelect: (station: HydroStation) => void;
 }) {
   const [busca, setBusca] = useState("");
-  const { emergencia, riscoAlto } = useMemo(() => separarPorSituacao(stations), [stations]);
+  const cenario = modo === "enchente" ? "inundacao" : "estiagem";
+  const grupos = useMemo(() => separarPorSituacao(stations, cenario), [stations, cenario]);
+  const info = fonteDoCenario(cenario);
+  if (!cenarioComEmergencia(cenario)) return null;
   const termo = busca.trim().toLowerCase();
   const filtra = (lista: HydroStation[]) => (termo ? lista.filter((s) => s.municipio.toLowerCase().includes(termo)) : lista);
 
@@ -64,14 +69,14 @@ export function EmergenciaPainel({
           title="Municípios em situação de emergência (cenário oficial de estiagem)"
         >
           <Siren className="size-3.5" aria-hidden />
-          Emergência {emergencia.length}
+          Municípios em situação de emergência · {grupos.EMERGENCIA.length}
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="max-h-[70vh] w-[min(26rem,calc(100vw-1rem))] space-y-3 overflow-y-auto">
         <div>
-          <p className="text-xs font-bold text-text">Situação oficial · cenário de {SITUACAO_FONTE.cenario}</p>
+          <p className="text-xs font-bold text-text">Situação oficial · {cenario === "inundacao" ? "inundação" : "estiagem"}</p>
           <p className="text-[10px] text-text-mute">
-            {SITUACAO_FONTE.fonte}. Lido em {dataBr(SITUACAO_FONTE.atualizadoEm)} (Manaus). O Alerta do painel é exibido aqui como Risco alto.
+            {info.fonte}.{info.atualizadoEm ? ` Lido em ${dataBr(info.atualizadoEm)} (Manaus).` : ""} Alerta = risco alto, Atenção = risco moderado, Normalidade = risco baixo.
           </p>
         </div>
         <input
@@ -82,8 +87,9 @@ export function EmergenciaPainel({
           aria-label="Buscar município na lista de situação oficial"
           className="w-full rounded-lg border border-border bg-panel-2 px-2 py-1 text-[12px]"
         />
-        {grupo(SITUACAO_ROTULO.EMERGENCIA, filtra(emergencia), "#dc2626")}
-        {grupo(SITUACAO_ROTULO.RISCO_ALTO, filtra(riscoAlto), "#f97316")}
+        {(["EMERGENCIA", "RISCO_ALTO", "RISCO_MODERADO", "RISCO_BAIXO"] as SituacaoOficial[])
+          .filter((k) => k === "EMERGENCIA" || grupos[k].length > 0)
+          .map((k) => <div key={k}>{grupo(SITUACAO_ROTULO[k], filtra(grupos[k]), SITUACAO_COR[k])}</div>)}
       </PopoverContent>
     </Popover>
   );
