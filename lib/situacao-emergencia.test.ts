@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { alertaEstiagemOficial, aplicarSituacaoOficial, cenarioComEmergencia, separarPorSituacao, situacaoOficial } from "./situacao-emergencia.ts";
+import { alertaEstiagemOficial, aplicarInundacaoBaixa, aplicarSituacaoOficial, cenarioComEmergencia, separarPorSituacao, situacaoOficial } from "./situacao-emergencia.ts";
 import type { HydroStation } from "./types.ts";
 
 test("estiagem: Alerta do painel vira risco alto e o resto é emergência", () => {
@@ -44,4 +44,11 @@ test("emergência é marcação à parte: o risco da estação não muda; as dem
   const alerta = aplicarSituacaoOficial({ ...base, municipio: "Beruri", statusVazante: "NORMAL" });
   assert.equal(alerta.statusVazante, "ALTO");
   assert.equal(alerta.emergenciaEstiagem, undefined);
+});
+
+test("inundação: todos os municípios em risco baixo, mesmo com edição do operador", () => {
+  const est = { id: "1", municipio: "Manaus", statusVazante: "ALTO", statusEnchente: "SEVERO", editadoPorOperador: true } as unknown as HydroStation;
+  const r = aplicarInundacaoBaixa(est);
+  assert.equal(r.statusEnchente, "NORMAL");
+  assert.equal(r.statusVazante, "ALTO");
 });
