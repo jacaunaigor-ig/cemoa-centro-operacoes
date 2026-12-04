@@ -265,6 +265,18 @@ export type AirQualitySensor = {
   anomalous: boolean;
   indoor: boolean;
   network: AirNetwork;
+  /** MP2,5 médio das últimas 6 h e da última semana (API do PurpleAir), se houver chave. */
+  pm25Hour6?: number | null;
+  pm25Week?: number | null;
+  /** Teste de operação (canais A/B, confiança, idade); não altera a classificação do município. */
+  qualidade?: "ok" | "atencao" | "reprovado" | "sem-dados";
+  motivos?: string[];
+  confianca?: number | null;
+  canalA?: number | null;
+  canalB?: number | null;
+  /** Só em Manaus: zona e bairro do sensor. */
+  zona?: string | null;
+  bairro?: string | null;
 };
 
 export type AirQualityMunicipio = {

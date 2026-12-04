@@ -1,4 +1,5 @@
 import { Cigarette } from "lucide-react";
+import { analisarMunicipio } from "@/lib/air-analise";
 import {
   baseEquivalencia,
   CITACAO_ATIVO,
@@ -16,7 +17,9 @@ import type { AirQualityMunicipio } from "@/lib/types";
  * Só PM2,5: o painel não mede NO₂ nem O₃, e outros poluentes não têm fórmula na base.
  */
 export function CigarrosCard({ air, tv = false }: { air: AirQualityMunicipio | null | undefined; tv?: boolean }) {
-  const base = air ? baseEquivalencia(air) : null;
+  // A média de 24 h usa só sensores que operam direito; sem ela, a leitura atual do pior sensor.
+  const media24h = air ? analisarMunicipio(air.sensors).media24h : null;
+  const base = air ? baseEquivalencia({ pm25: air.pm25, pm25Day: media24h ?? air.pm25Day }) : null;
   const eq = base ? equivalenciaCigarros(base.valor) : null;
   if (!base || !eq) return null;
   const fonteBase = base.media24h ? "média de 24 h" : "leitura atual (pior sensor) mantida por 24 h";

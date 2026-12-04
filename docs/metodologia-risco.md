@@ -113,6 +113,18 @@ A ficha de Incêndio/QAr traduz o PM2,5 em cigarros, só como ferramenta de comu
 
 Regras: usa a média de 24 h quando existe; sem ela, a leitura atual do pior sensor entra como projeção ("mantida por 24 h"), dita na tela. Só PM2,5: o painel não mede NO₂ nem O₃ e não há fórmula para PM10, CO ou SO₂. Toda tela com a equivalência traz a ressalva de que não é equivalência química literal (sem nicotina nem compostos do tabaco industrializado).
 
+## Análise de 24 h do ar e histórico (QAr_24h)
+
+Na ficha de Incêndio/QAr, para **todo município com sensor operante**:
+
+- **Teste de operação do sensor** (campos do PurpleAir, exige `PURPLEAIR_API_KEY`): canais A e B ativos; sem rebaixamento do PurpleAir (um canal rebaixado = atenção, os dois = fora); sem marcação manual de defeito; leitura de até 2 h; confiança de 70 ou mais (abaixo = atenção); e A/B sem discordância grande (|A−B| ≥ 5 µg/m³ e ≥ 61 % reprova, ≥ 30 % é atenção; critério Barkjohn/EPA). Sem a chave, o teste não existe e os sensores entram como "sem dado de qualidade".
+- **Médias de 24 h, 6 h e 1 semana** só dos sensores que operam bem (se nenhum, dos em atenção). Tendência: 6 h contra 24 h, mais de 20 %. Comparação com o limite diário da OMS (15 µg/m³) e faixas de 24 h do informe de referência (CONAMA 2024: Boa até 15, Moderada até 50, Ruim até 75, Muito Ruim até 125, Péssima acima).
+- **Manaus por zona:** cada sensor é localizado por zona e bairro (malhas em `public/geo`) e a média de 24 h é agrupada por zona.
+- **Não muda a classificação do município.** A faixa em tempo real continua sendo a do pior sensor agora (faixas US AQI do PurpleAir). Quando esse pior sensor está fora da análise, a ficha avisa.
+- **Equivalência em cigarros** usa a média de 24 h dos sensores que operam bem.
+
+**Histórico (pasta QAr_24h):** `node scripts/preparar-qar-24h.mjs` lê os CSV de MP2,5 e gera `data/qar-historico.json` (médias diárias, estatísticas, dias por faixa, pior dia, perfil horário, meses; Manaus por sensor, zona e bairro). Só dias com 20 h ou mais; leituras acima de 500 µg/m³ são descartadas; para os demais municípios valem os canais definidos em `estacoes.json`. É um arquivo do período indicado e não atualiza sozinho.
+
 ## Decretos e situação de emergência por estiagem
 
 Duas coisas diferentes: o **risco** da estiagem (Baixo, Moderado, Alto, Severo) e estar **sob situação de emergência**. No Boletim o risco continua no mapa e a emergência é marcação à parte.

@@ -19,7 +19,7 @@ test("GeoJSON do SELVA vira pacote com °F e descarta sensor sem leitura", () =>
   assert.equal(p.time_stamp, 1000);
 });
 
-import { mesclarMedia24h } from "./air-quality.ts";
+import { mesclarPurpleAir } from "./air-quality.ts";
 
 test("mescla a média de 24 h pelo id do sensor e deixa nulo o que não casa", () => {
   const selva = packetFromSelvaGeoJson({
@@ -29,10 +29,10 @@ test("mescla a média de 24 h pelo id do sensor e deixa nulo o que não casa", (
     ],
   });
   const purple = { fields: ["sensor_index", "pm2.5_24hour"], data: [[1, 30.2]] };
-  const m = mesclarMedia24h(selva, purple);
+  const m = mesclarPurpleAir(selva, purple);
   const f = m.fields ?? [];
   const i = f.indexOf("pm2.5_24hour");
   assert.equal((m.data?.[0] as unknown[])[i], 30.2);
   assert.equal((m.data?.[1] as unknown[])[i], null);
-  assert.equal(mesclarMedia24h(selva, { fields: [], data: [] }), selva);
+  assert.equal(mesclarPurpleAir(selva, { fields: [], data: [] }), selva);
 });
