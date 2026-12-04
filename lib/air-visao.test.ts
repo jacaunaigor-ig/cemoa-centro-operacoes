@@ -48,3 +48,14 @@ test("filtro por faixa usa o nível do município", () => {
   assert.equal(matchesAirFilter(v, "ATENCAO"), true);
   assert.equal(matchesAirFilter(v, "RUIM"), false);
 });
+
+import { duasClassificacoes } from "./air-analise.ts";
+
+test("duas classificações: pior sensor agora (faixas do tempo real) e média de 24 h dos operantes", () => {
+  const s = (name: string, pm25: number, dia: number | null, qualidade: "ok" | "reprovado" = "ok") => ({ name, pm25, pm25Day: dia, anomalous: false, qualidade });
+  const d = duasClassificacoes([s("a", 80, 20), s("b", 160, 30), s("c", 300, 400, "reprovado")]);
+  assert.equal(d.agora?.nivel, "PESSIMA"); // o pior sensor agora é o c (300), como na classificação oficial
+  assert.equal(d.dia?.valor, 25);
+  assert.equal(d.dia?.nivel, "MODERADO");
+  assert.equal(duasClassificacoes([s("a", 10, null)]).dia, null);
+});

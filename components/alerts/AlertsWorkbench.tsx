@@ -2753,8 +2753,12 @@ export function AlertsWorkbench() {
                   <AirModoToggle
                     modo24h={air?.visao === "24h"}
                     podeVer24h={temDados24h(airBruto)}
+                    motivo={airBruto?.nota24h}
                     onModo={(valor) => setQuery({ ardados: valor ? "24h" : null })}
                   />
+                  {airBruto && !temDados24h(airBruto) && airBruto.nota24h ? (
+                    <span className="hidden max-w-[16rem] pr-2 text-[10px] leading-tight text-text-mute min-[1100px]:inline">{airBruto.nota24h}</span>
+                  ) : null}
                 </div>
               ) : null}
               {mapFocus && tipo !== "INCENDIO" && tipo !== "ALAGAMENTO" && !((tipo === "MOVIMENTO" || tipo === "EROSAO") && showSetores) && !(tipo === "CHUVA" && avisoInmet) && semLeitura <= 0 ? null : (

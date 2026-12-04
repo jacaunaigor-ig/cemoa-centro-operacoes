@@ -1,5 +1,6 @@
 import { Activity, TriangleAlert } from "lucide-react";
-import { analisarMunicipio, analisarPorZona } from "@/lib/air-analise";
+import { analisarMunicipio, analisarPorZona, duasClassificacoes } from "@/lib/air-analise";
+import { AIR_COLORS } from "@/lib/alert-types";
 import { corFaixa24h, OMS_PM25_24H } from "@/lib/qar-faixas";
 import { ROTULO_QUALIDADE } from "@/lib/sensor-qualidade";
 import type { AirQualityMunicipio } from "@/lib/types";
@@ -26,6 +27,7 @@ export function Analise24hCard({ air }: { air: AirQualityMunicipio | null | unde
   const zonas = air.id === "1302603" ? analisarPorZona(air.sensors) : [];
   const dependente = classificacaoDependeDeSensorRuim(air);
   const cor = a.faixa24h ? corFaixa24h(a.faixa24h) : undefined;
+  const duas = duasClassificacoes(air.sensors);
 
   return (
     <div className="mt-3 rounded-lg border border-border bg-panel/60 p-2.5">
@@ -36,6 +38,31 @@ export function Analise24hCard({ air }: { air: AirQualityMunicipio | null | unde
         <span className="rounded bg-hover px-1.5 py-0.5 text-[9px] font-bold uppercase text-text-mute" title="Sensores que entram nas médias, do total no município">
           {a.usados} de {a.total} {a.total === 1 ? "sensor" : "sensores"}
         </span>
+      </div>
+
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="rounded-md border border-border bg-bg/40 px-2 py-1.5">
+          <small className="block text-[9px] font-bold tracking-wide text-text-mute uppercase">Agora · pior sensor</small>
+          {duas.agora ? (
+            <>
+              <strong className="text-sm" style={{ color: AIR_COLORS[duas.agora.nivel] }}>{duas.agora.rotulo}</strong>
+              <span className="block font-mono text-[11px] tabular-nums text-text-dim">{fmt(duas.agora.valor)} µg/m³</span>
+            </>
+          ) : (
+            <span className="text-[11px] text-text-mute">sem leitura</span>
+          )}
+        </div>
+        <div className="rounded-md border border-border bg-bg/40 px-2 py-1.5">
+          <small className="block text-[9px] font-bold tracking-wide text-text-mute uppercase">24 h · média operantes</small>
+          {duas.dia ? (
+            <>
+              <strong className="text-sm" style={{ color: AIR_COLORS[duas.dia.nivel] }}>{duas.dia.rotulo}</strong>
+              <span className="block font-mono text-[11px] tabular-nums text-text-dim">{fmt(duas.dia.valor)} µg/m³</span>
+            </>
+          ) : (
+            <span className="text-[11px] leading-snug text-text-mute">{air.nota24h ?? "indisponível"}</span>
+          )}
+        </div>
       </div>
 
       {a.media24h == null ? (

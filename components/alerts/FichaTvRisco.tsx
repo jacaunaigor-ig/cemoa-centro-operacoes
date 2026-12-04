@@ -13,7 +13,7 @@ import {
   classificationByline,
   type AlertType,
 } from "@/lib/alert-types";
-import { analisarMunicipio, analisarPorZona } from "@/lib/air-analise";
+import { analisarMunicipio, analisarPorZona, duasClassificacoes } from "@/lib/air-analise";
 import { corFaixa24h } from "@/lib/qar-faixas";
 import { dataBr, qarHistoricoDo } from "@/lib/qar-historico";
 import { formatUg } from "@/lib/air-quality-display";
@@ -238,10 +238,11 @@ export function FichaTvRisco({
           <Painel titulo="Análise de 24 h · sensores operantes">
             {(() => {
               const a = analisarMunicipio(air.sensors);
+              const duas = duasClassificacoes(air.sensors);
               const hist = qarHistoricoDo(municipioId);
               const zonas = air.id === "1302603" ? analisarPorZona(air.sensors) : [];
               if (a.media24h == null) {
-                return <p className="mt-1 text-sm font-semibold text-text-mute">Sem sensor operante com média de 24 h.</p>;
+                return <p className="mt-1 text-sm font-semibold text-text-mute">{air.nota24h ?? "Sem sensor operante com média de 24 h."}</p>;
               }
               return (
                 <>
@@ -249,6 +250,11 @@ export function FichaTvRisco({
                     {a.media24h.toLocaleString("pt-BR")}
                     <span className="ml-2 text-sm font-semibold text-text-mute">µg/m³ · {a.faixa24h}</span>
                   </p>
+                  {duas.agora && duas.dia ? (
+                    <p className="mt-1 text-[13px] font-bold text-text">
+                      Agora {duas.agora.rotulo} ({duas.agora.valor.toLocaleString("pt-BR")}) · 24 h {duas.dia.rotulo} ({duas.dia.valor.toLocaleString("pt-BR")})
+                    </p>
+                  ) : null}
                   <p className="text-[13px] font-semibold text-text-dim">
                     {a.xOms != null ? `${a.xOms.toLocaleString("pt-BR")}× o limite da OMS · ` : ""}
                     {a.usados} de {a.total} sensores

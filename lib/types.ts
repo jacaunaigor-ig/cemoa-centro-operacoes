@@ -296,11 +296,15 @@ export type AirQualityMunicipio = {
   observedAt: number | null;
   /** "24h" quando pm25/level são a média de 24 h dos sensores operantes (visão de 24 h). */
   visao?: "24h";
+  /** Motivo de não haver média de 24 h neste momento (copiado do payload). */
+  nota24h?: string | null;
 };
 
 export type AirQualityPayload = {
   /** "24h" na visão derivada de 24 h. */
   visao?: "24h";
+  /** Por que não há média de 24 h (chave do PurpleAir ausente ou fora do ar); nulo quando há. */
+  nota24h?: string | null;
   generatedAt: number;
   source: string;
   cache: "HIT" | "MISS";

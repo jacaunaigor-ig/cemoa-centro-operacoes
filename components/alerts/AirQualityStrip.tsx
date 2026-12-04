@@ -37,7 +37,7 @@ export function AirQualityStrip({
       )}
     >
       <Wind className="size-4 shrink-0 text-focus" aria-hidden />
-      {onModo ? <AirModoToggle modo24h={modo24h} podeVer24h={podeVer24h} onModo={onModo} /> : null}
+      {onModo ? <AirModoToggle modo24h={modo24h} podeVer24h={podeVer24h} motivo={air?.nota24h} onModo={onModo} /> : null}
       <p className="w-[58%] shrink-0 truncate text-[11px] leading-none text-text">
         <span className="font-bold tracking-wide text-text-mute uppercase">{fonte}</span>
         {loading && !air ? (
@@ -78,11 +78,14 @@ export function AirQualityStrip({
 export function AirModoToggle({
   modo24h,
   podeVer24h,
+  motivo,
   onModo,
   className,
 }: {
   modo24h?: boolean;
   podeVer24h?: boolean;
+  /** Por que o 24 h está indisponível (aparece como dica do botão). */
+  motivo?: string | null;
   onModo: (modo24h: boolean) => void;
   className?: string;
 }) {
@@ -104,7 +107,7 @@ export function AirModoToggle({
         type="button"
         aria-pressed={Boolean(modo24h)}
         disabled={!podeVer24h}
-        title={podeVer24h ? "Média de 24 h dos sensores que operam bem" : "Sem média de 24 h: falta a chave do PurpleAir"}
+        title={podeVer24h ? "Média de 24 h dos sensores que operam bem" : (motivo ?? "Sem média de 24 h disponível")}
         onClick={() => onModo(true)}
         className={cn("px-2.5 py-1 transition-colors disabled:cursor-not-allowed disabled:opacity-40", modo24h ? "bg-focus/25 text-text" : "bg-hover text-text-mute hover:text-text")}
       >
