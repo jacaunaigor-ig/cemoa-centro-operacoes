@@ -37,28 +37,7 @@ export function AirQualityStrip({
       )}
     >
       <Wind className="size-4 shrink-0 text-focus" aria-hidden />
-      {onModo ? (
-        <div role="group" aria-label="Dados em tempo real ou média de 24 h" className="flex shrink-0 overflow-hidden rounded-full border border-border text-[10px] font-bold">
-          <button
-            type="button"
-            aria-pressed={!modo24h}
-            onClick={() => onModo(false)}
-            className={cn("px-2 py-1 transition-colors", !modo24h ? "bg-focus/25 text-text" : "bg-hover text-text-mute hover:text-text")}
-          >
-            Tempo real
-          </button>
-          <button
-            type="button"
-            aria-pressed={Boolean(modo24h)}
-            disabled={!podeVer24h}
-            title={podeVer24h ? "Média de 24 h dos sensores que operam bem" : "Sem média de 24 h: falta a chave do PurpleAir"}
-            onClick={() => onModo(true)}
-            className={cn("px-2 py-1 transition-colors disabled:cursor-not-allowed disabled:opacity-40", modo24h ? "bg-focus/25 text-text" : "bg-hover text-text-mute hover:text-text")}
-          >
-            24 h
-          </button>
-        </div>
-      ) : null}
+      {onModo ? <AirModoToggle modo24h={modo24h} podeVer24h={podeVer24h} onModo={onModo} /> : null}
       <p className="w-[58%] shrink-0 truncate text-[11px] leading-none text-text">
         <span className="font-bold tracking-wide text-text-mute uppercase">{fonte}</span>
         {loading && !air ? (
@@ -91,6 +70,46 @@ export function AirQualityStrip({
           {modo24h ? "≥50,1" : "≥35,5"} ({cov?.ruim ?? 0})
         </AirChip>
       </div>
+    </div>
+  );
+}
+
+/** Alternador Tempo real | 24 h da qualidade do ar. Usado na faixa da lista e sobre o mapa. */
+export function AirModoToggle({
+  modo24h,
+  podeVer24h,
+  onModo,
+  className,
+}: {
+  modo24h?: boolean;
+  podeVer24h?: boolean;
+  onModo: (modo24h: boolean) => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Dados em tempo real ou média de 24 h"
+      className={cn("flex shrink-0 overflow-hidden rounded-full border border-border text-[10px] font-bold", className)}
+    >
+      <button
+        type="button"
+        aria-pressed={!modo24h}
+        onClick={() => onModo(false)}
+        className={cn("px-2.5 py-1 transition-colors", !modo24h ? "bg-focus/25 text-text" : "bg-hover text-text-mute hover:text-text")}
+      >
+        Tempo real
+      </button>
+      <button
+        type="button"
+        aria-pressed={Boolean(modo24h)}
+        disabled={!podeVer24h}
+        title={podeVer24h ? "Média de 24 h dos sensores que operam bem" : "Sem média de 24 h: falta a chave do PurpleAir"}
+        onClick={() => onModo(true)}
+        className={cn("px-2.5 py-1 transition-colors disabled:cursor-not-allowed disabled:opacity-40", modo24h ? "bg-focus/25 text-text" : "bg-hover text-text-mute hover:text-text")}
+      >
+        Média 24 h
+      </button>
     </div>
   );
 }
