@@ -12,11 +12,11 @@ import type {
   AirQualitySensor,
 } from "@/lib/types";
 
-const SELVA_ORIGIN = "https://www.appselva.com.br";
+const SELVA_SITE = "https://appselva.com.br";
+const SELVA_API = "https://selva.uea.edu.br/api/purpleair/geojson";
 const PURPLEAIR_API = "https://api.purpleair.com/v1/sensors";
 const UA = "CEMOA-CentroOperacoes/1.0 (Defesa Civil do Amazonas)";
 const TTL_MS = 60_000;
-const COOKIE_TTL_MS = 20 * 60_000;
 const FRESH_MS = 2 * 60 * 60 * 1000;
 const MAX_AGE_SEC = 2 * 3600;
 const MAX_KM = 55;
@@ -32,7 +32,6 @@ const SOURCE_SELVA =
 type Memo = { at: number; data: AirQualityPayload };
 let memo: Memo | null = null;
 let inflight: Promise<AirQualityPayload> | null = null;
-let cookieMemo: { at: number; value: string } | null = null;
 let mesh: Array<{ id: string; nome: string; rings: number[][][] }> | null = null;
 
 type SelvaPacket = {
@@ -254,61 +253,54 @@ function parseJsonBody(text: string): SelvaPacket {
   }
 }
 
-function cookieFromHeaders(headers: Headers): string | null {
-  const list =
-    typeof headers.getSetCookie === "function"
-      ? headers.getSetCookie()
-      : [headers.get("set-cookie") ?? ""];
-  for (const row of list) {
-    const match = row.match(/apicookie=([^;]+)/i);
-    if (match) return match[1];
+/** Resposta GeoJSON da API nova do SELVA (selva.uea.edu.br), que substituiu o api.php antigo. */
+type SelvaGeoJson = {
+  features?: Array<{
+    geometry?: { coordinates?: [number, number] };
+    properties?: {
+      id?: number;
+      name?: string;
+      pm2_5?: number | null;
+      temperature?: number | null;
+      last_seen?: number | null;
+    };
+  }>;
+};
+
+/** Converte o GeoJSON do SELVA no formato de pacote usado pelo restante do módulo. */
+export function packetFromSelvaGeoJson(geo: SelvaGeoJson): SelvaPacket {
+  const fields = [
+    "sensor_index",
+    "name",
+    "latitude",
+    "longitude",
+    "pm2.5",
+    "temperature",
+    "last_seen",
+  ];
+  const data: unknown[] = [];
+  let newest = 0;
+  for (const f of geo.features ?? []) {
+    const p = f.properties;
+    const c = f.geometry?.coordinates;
+    if (!p || !c || p.pm2_5 == null || !Number.isFinite(Number(p.pm2_5))) continue;
+    const seen = Number(p.last_seen) || 0;
+    if (seen > newest) newest = seen;
+    // O SELVA envia °C; o restante do módulo espera °F (PurpleAir).
+    const tempF = p.temperature == null ? null : (Number(p.temperature) * 9) / 5 + 32;
+    data.push([p.id ?? 0, p.name ?? `sensor ${p.id ?? ""}`, c[1], c[0], p.pm2_5, tempF, seen]);
   }
-  return null;
+  return { fields, data, time_stamp: newest || Math.floor(Date.now() / 1000) };
 }
 
-async function fetchSelvaCookie(): Promise<string> {
-  if (cookieMemo && Date.now() - cookieMemo.at < COOKIE_TTL_MS) return cookieMemo.value;
-  const res = await fetch(`${SELVA_ORIGIN}/`, {
-    headers: { Accept: "text/html", "User-Agent": UA },
-    signal: AbortSignal.timeout(12_000),
-    cache: "no-store",
-    redirect: "follow",
-  });
-  await res.arrayBuffer();
-  const value = cookieFromHeaders(res.headers);
-  if (!value) throw new Error("SELVA não enviou o cookie da API.");
-  cookieMemo = { at: Date.now(), value };
-  return value;
-}
-
-async function postPurpleAir(cookie: string): Promise<string> {
-  const res = await fetch(`${SELVA_ORIGIN}/api.php?route=purpleair`, {
-    method: "POST",
-    headers: {
-      Accept: "application/json, text/plain, */*",
-      "User-Agent": UA,
-      Origin: SELVA_ORIGIN,
-      Referer: `${SELVA_ORIGIN}/`,
-      Cookie: `apicookie=${cookie}`,
-    },
+async function fetchSelvaPacket(): Promise<SelvaPacket> {
+  const res = await fetch(SELVA_API, {
+    headers: { Accept: "application/json", "User-Agent": UA, Origin: SELVA_SITE },
     signal: AbortSignal.timeout(20_000),
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`SELVA HTTP ${res.status}`);
-  return res.text();
-}
-
-async function fetchSelvaPacket(): Promise<SelvaPacket> {
-  let cookie = await fetchSelvaCookie();
-  let text = await postPurpleAir(cookie);
-  try {
-    return parseJsonBody(text);
-  } catch {
-    cookieMemo = null;
-    cookie = await fetchSelvaCookie();
-    text = await postPurpleAir(cookie);
-    return parseJsonBody(text);
-  }
+  return packetFromSelvaGeoJson((await res.json()) as SelvaGeoJson);
 }
 
 function municipalMesh() {

@@ -163,6 +163,20 @@ export function IndiceCard({ rec }: { rec: MetodologiaRow | null | undefined }) 
                   {alerta && alerta !== "Sem alerta" ? ` (${alerta})` : " (sem alerta)"}
                 </span>
               </p>
+              {ev === "Incêndio/QAr" && rec.ivsQar ? (
+                <p className="mt-0.5 text-[10px] leading-snug text-text-dim">
+                  Comorbidades: {fmt(rec.ivsQar.prev1MaisPct)}% com 1+ condição (≈{" "}
+                  {rec.ivsQar.pessoas1Mais.toLocaleString("pt-BR")} pessoas) e{" "}
+                  {fmt(rec.ivsQar.prev2MaisPct)}% com 2+ (≈{" "}
+                  {rec.ivsQar.pessoas2Mais.toLocaleString("pt-BR")}) · IVS_QAr{" "}
+                  {fmt(rec.ivsQar.ivs0a100)}/100 · confiabilidade{" "}
+                  {rec.ivsQar.confiabilidade.toLowerCase()}
+                  {rec.ivsQar.confiabilidade.trim().toLowerCase() === "baixa"
+                    ? " (usar como ordem de grandeza)"
+                    : ""}
+                  .
+                </p>
+              ) : null}
             </li>
           );
         })}

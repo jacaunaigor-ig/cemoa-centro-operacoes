@@ -13,7 +13,7 @@ const FONTES = [
   { href: "https://portal.inmet.gov.br", label: "INMET" },
   { href: "https://www.cptec.inpe.br", label: "CPTEC/INPE" },
   { href: "https://www.gov.br/ana/pt-br", label: "ANA" },
-  { href: "https://www.appselva.com.br/", label: "App SELVA" },
+  { href: "https://appselva.com.br/", label: "App SELVA" },
   { href: "https://www.purpleair.com/", label: "PurpleAir" },
   { href: "https://www.defesacivil.am.gov.br", label: "Defesa Civil AM" },
 ] as const;
