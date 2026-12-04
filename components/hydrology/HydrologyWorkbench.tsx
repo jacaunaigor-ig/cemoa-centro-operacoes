@@ -76,6 +76,7 @@ import { SituationStrip } from "@/components/shared/SituationStrip";
 import { cn } from "@/lib/utils";
 import { useDebouncedValue, startVisiblePoll } from "@/lib/client-hooks";
 import { ensureOpsBoardReset } from "@/lib/ops-board";
+import { EMERGENCIA_CONTORNO } from "@/lib/situacao-emergencia";
 import { EmergenciaPainel } from "@/components/hydrology/EmergenciaPainel";
 import { boletimCsv, contarTendencia } from "@/lib/hydro-resumo";
 
@@ -1151,6 +1152,13 @@ export function HydrologyWorkbench() {
                   />
                     </>
                   )}
+                  {modo === "vazante" && !mapFocus ? (
+                    <li className="flex items-center gap-1.5 text-text">
+                      <span className="size-2.5 rounded-sm border-2 border-dashed" style={{ borderColor: EMERGENCIA_CONTORNO }} />
+                      Sob emergência
+                      <span className="ml-auto truncate text-[9px] font-semibold tracking-wide text-text-mute uppercase">contorno</span>
+                    </li>
+                  ) : null}
                   {status === "SL" ? (
                     <LegendDot color="#7c8fab" label="Sem leitura" />
                   ) : null}

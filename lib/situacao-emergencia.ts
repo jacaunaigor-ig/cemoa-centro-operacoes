@@ -1,4 +1,6 @@
 import raw from "@/data/situacao-emergencia.json";
+import { decretosEstiagem } from "@/lib/decretos";
+import type { HydroStation, HydroStatus } from "@/lib/types";
 
 export type SituacaoOficial = "EMERGENCIA" | "RISCO_ALTO" | "RISCO_MODERADO" | "RISCO_BAIXO";
 export type CenarioSituacao = "estiagem" | "inundacao";
@@ -10,6 +12,9 @@ export const SITUACAO_ROTULO: Record<SituacaoOficial, string> = {
   RISCO_MODERADO: "Risco moderado",
   RISCO_BAIXO: "Risco baixo",
 };
+
+/** Contorno do município sob emergência por estiagem no mapa do boletim (fora da paleta de risco). */
+export const EMERGENCIA_CONTORNO = "#a855f7";
 
 export const SITUACAO_COR: Record<SituacaoOficial, string> = {
   EMERGENCIA: "#dc2626",
@@ -86,4 +91,49 @@ export function separarPorSituacao<T extends { municipio: string }>(estacoes: T[
 export function cenarioComEmergencia(cenario: CenarioSituacao) {
   const e = CENARIOS[cenario].emergencia;
   return e === "demais" || e.length > 0;
+}
+
+const STATUS_DA_SITUACAO: Record<Exclude<SituacaoOficial, "EMERGENCIA">, HydroStatus> = {
+  RISCO_ALTO: "ALTO",
+  RISCO_MODERADO: "MODERADO",
+  RISCO_BAIXO: "NORMAL",
+};
+
+function anoEmManaus(agora = Date.now()) {
+  return Number(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus", year: "numeric" }).format(agora));
+}
+
+/**
+ * Separa duas coisas: o RISCO da estiagem (Baixo, Moderado, Alto, Severo) e estar SOB EMERGÊNCIA por estiagem.
+ * Município em emergência recebe só a marcação (e se o decreto foi reconhecido); o risco dele não muda.
+ * Os demais seguem a faixa do painel: Alerta = risco alto, Atenção = moderado, Normalidade = baixo.
+ */
+export function aplicarSituacaoOficial(station: HydroStation, agora = Date.now()): HydroStation {
+  const situacao = situacaoOficial(station.municipio, "estiagem");
+  if (!situacao) return station;
+  if (situacao === "EMERGENCIA") {
+    return { ...station, emergenciaEstiagem: { decreto: decretoEstiagemReconhecido(station.id, anoEmManaus(agora)) } };
+  }
+  return { ...station, statusVazante: STATUS_DA_SITUACAO[situacao] };
+}
+
+/** Decreto de estiagem reconhecido = consta no JSON de decretos com registro no ano corrente. */
+export function decretoEstiagemReconhecido(codigo: string, ano: number) {
+  return decretosEstiagem(codigo)?.ultimo === ano;
+}
+
+export type AlertaEstiagem = "Sem alerta" | "Moderado" | "Alto" | "Severo";
+
+/**
+ * Peso da situação oficial na Gestão de Risco. A emergência só pesa como Severo com decreto
+ * reconhecido; sem decreto conta como Alto. Risco alto, moderado e baixo seguem a faixa do painel.
+ */
+export function alertaEstiagemOficial(nome: string, codigo: string, ano: number) {
+  const situacao = situacaoOficial(nome, "estiagem");
+  const decreto = decretoEstiagemReconhecido(codigo, ano);
+  let alerta: AlertaEstiagem = "Sem alerta";
+  if (situacao === "EMERGENCIA") alerta = decreto ? "Severo" : "Alto";
+  else if (situacao === "RISCO_ALTO") alerta = "Alto";
+  else if (situacao === "RISCO_MODERADO") alerta = "Moderado";
+  return { situacao, decreto, alerta };
 }

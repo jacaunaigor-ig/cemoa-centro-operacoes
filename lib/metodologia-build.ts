@@ -20,6 +20,7 @@ import { demografiaDo } from "@/lib/demografia";
 import type { FocosReferencia } from "@/lib/focos-display";
 import { buildAlertsPayload } from "@/lib/live-state";
 import { decretosInundacao } from "@/lib/decretos";
+import { alertaEstiagemOficial, type SituacaoOficial } from "@/lib/situacao-emergencia";
 import { catalogStations } from "@/lib/hydrology";
 import { pessoasRiscoDo } from "@/lib/mass-risk";
 import { classifyMonitorRain } from "@/lib/monitor-thresholds";
@@ -86,6 +87,8 @@ export type MetodologiaRow = MetodologiaResultado & {
   pmif: boolean;
   rank: number;
   alertasVivos: Partial<Record<MetodologiaEvento, NivelAlertaMet>>;
+  /** Situação oficial da estiagem e o peso que ela teve no IRE (emergência só pesa como Severo com decreto reconhecido). */
+  situacaoEstiagem?: { situacao: SituacaoOficial; decreto: boolean; alerta: NivelAlertaMet } | null;
   fontesSetores: {
     popR3R4: number;
     cemoa: number;
@@ -206,6 +209,8 @@ export function buildMetodologiaPayload(
     ...MUNICIPALITIES.map((m) => decretosInundacao(m.id)?.total ?? 0),
   );
 
+  const anoManaus = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus", year: "numeric" }).format(now));
+
   for (const m of MUNICIPALITIES) {
     const params = metodologiaParamsDo(m.id);
     if (!params) continue;
@@ -232,8 +237,9 @@ export function buildMetodologiaPayload(
     const chuvaRec = live?.rain?.byId[m.id] ?? live?.rain?.byNome[m.nome];
     const arRec = live?.air?.byId[m.id] ?? live?.air?.byNome[m.nome];
     const onde = { id: m.id, nome: m.nome };
+    const oficialEstiagem = alertaEstiagemOficial(m.nome, m.id, anoManaus);
     const alertasVivos: Partial<Record<MetodologiaEvento, NivelAlertaMet>> = {
-      Estiagem: nivelHidro(hidroMap.get(m.id)),
+      Estiagem: piorNivel(nivelHidro(hidroMap.get(m.id)), oficialEstiagem.alerta),
       Chuvas: piorNivel(
         nivelAlertaMet(chuvaMap.get(m.id)),
         nivelAlertaMet(alagamentoMap.get(m.id)),
@@ -278,6 +284,9 @@ export function buildMetodologiaPayload(
       pmif: isPimf(m.id),
       rank: 0,
       alertasVivos,
+      situacaoEstiagem: oficialEstiagem.situacao
+        ? { situacao: oficialEstiagem.situacao, decreto: oficialEstiagem.decreto, alerta: oficialEstiagem.alerta }
+        : null,
       fontesSetores:
         popR3R4 > 0 ? { popR3R4, cemoa: cemoaPop, sgb: sgbPop } : null,
     });

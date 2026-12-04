@@ -141,6 +141,8 @@ export type HydroStation = {
   semLeitura: boolean;
   semEstacao: boolean;
   editadoPorOperador?: boolean;
+  /** Sob situação de emergência por estiagem. É outra coisa que o risco (Baixo a Severo): `decreto` diz se o decreto já foi reconhecido no cadastro. */
+  emergenciaEstiagem?: { decreto: boolean } | null;
   cotaFonte?: "snapshot" | "ANA" | "fabric" | "operador";
   cotaLidaEm?: number | null;
   cotaAnaLidaEm?: number | null;

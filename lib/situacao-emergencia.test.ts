@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cenarioComEmergencia, separarPorSituacao, situacaoOficial } from "./situacao-emergencia.ts";
+import { alertaEstiagemOficial, aplicarSituacaoOficial, cenarioComEmergencia, separarPorSituacao, situacaoOficial } from "./situacao-emergencia.ts";
+import type { HydroStation } from "./types.ts";
 
 test("estiagem: Alerta do painel vira risco alto e o resto é emergência", () => {
   assert.equal(situacaoOficial("SÃO SEBASTIÃO DO UATUMÃ"), "RISCO_ALTO");
@@ -19,4 +20,28 @@ test("separa e ordena por nome", () => {
   assert.deepEqual(r.RISCO_ALTO.map((e) => e.municipio), ["Beruri", "Tabatinga"]);
   assert.deepEqual(r.EMERGENCIA.map((e) => e.municipio), ["Borba"]);
   assert.equal(r.RISCO_BAIXO.length, 0);
+});
+
+test("Gestão de Risco: emergência só pesa como Severo com decreto reconhecido no ano", () => {
+  // 1300201 (Alvarães) tem decreto de estiagem em 2026 no cadastro; 1300029 (Alvaro) só até 2024.
+  const com = alertaEstiagemOficial("Alvarães", "1300201", 2026);
+  assert.equal(com.situacao, "EMERGENCIA");
+  assert.equal(com.decreto, true);
+  assert.equal(com.alerta, "Severo");
+  const sem = alertaEstiagemOficial("Amaturá", "1300029", 2026);
+  assert.equal(sem.decreto, false);
+  assert.equal(sem.alerta, "Alto");
+  assert.equal(alertaEstiagemOficial("Manaus", "1302603", 2026).alerta, "Alto");
+});
+
+test("emergência é marcação à parte: o risco da estação não muda; as demais faixas viram risco", () => {
+  const base = { id: "1300201", municipio: "Alvarães", statusVazante: "MODERADO", statusEnchente: "NORMAL" } as unknown as HydroStation;
+  const emerg = aplicarSituacaoOficial(base, Date.UTC(2026, 11, 4));
+  assert.equal(emerg.statusVazante, "MODERADO");
+  assert.deepEqual(emerg.emergenciaEstiagem, { decreto: true });
+  const sem = aplicarSituacaoOficial({ ...base, id: "1300029", municipio: "Amaturá" }, Date.UTC(2026, 11, 4));
+  assert.deepEqual(sem.emergenciaEstiagem, { decreto: false });
+  const alerta = aplicarSituacaoOficial({ ...base, municipio: "Beruri", statusVazante: "NORMAL" });
+  assert.equal(alerta.statusVazante, "ALTO");
+  assert.equal(alerta.emergenciaEstiagem, undefined);
 });
