@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  Download,
   Layers,
   MapPinned,
   Maximize2,
@@ -75,6 +76,8 @@ import { SituationStrip } from "@/components/shared/SituationStrip";
 import { cn } from "@/lib/utils";
 import { useDebouncedValue, startVisiblePoll } from "@/lib/client-hooks";
 import { ensureOpsBoardReset } from "@/lib/ops-board";
+import { EmergenciaPainel } from "@/components/hydrology/EmergenciaPainel";
+import { boletimCsv, contarTendencia } from "@/lib/hydro-resumo";
 
 const POLL_MS = 25_000;
 const HYDRO_STORAGE = "cemoa_hydro_overrides_v1";
@@ -335,6 +338,7 @@ export function HydrologyWorkbench() {
       }));
   }, [geoStations, modo]);
 
+  const tendencia = useMemo(() => contarTendencia(geoStations), [geoStations]);
   const loading = !data && !error;
   const selectedStation =
     catalog.find((s) => s.municipio === selected) ??
@@ -477,6 +481,17 @@ export function HydrologyWorkbench() {
     setData(payload);
     setUndoStack([]);
     toast.success("Volta ao cenário do boletim CEMOA.");
+  }
+
+  function baixarCsv() {
+    const blob = new Blob([boletimCsv(visible, modo, statusAtivo)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `boletim_hidrologico_${modo === "vazante" ? "estiagem" : "inundacao"}_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success(`CSV com ${visible.length} município(s) do recorte.`);
   }
 
   async function exportMapPng() {
@@ -676,7 +691,7 @@ export function HydrologyWorkbench() {
               compact
               label="Com leitura"
               value={loading ? "—" : String(kpis.comLeitura)}
-              sub={pct(kpis.comLeitura)}
+              sub={`${pct(kpis.comLeitura)} · ${kpis.cotaHoje} de hoje${kpis.serieAntiga ? ` · ${kpis.serieAntiga} defasada${kpis.serieAntiga === 1 ? "" : "s"}` : ""}`}
               accent="#3b82f6"
               icon={<Waves className="size-3.5" />}
               active={status === "COM_LEITURA"}
@@ -783,6 +798,9 @@ export function HydrologyWorkbench() {
                   <span className="truncate">
                   {kpis.total} município{kpis.total === 1 ? "" : "s"}
                   {calha ? ` · ${calha}` : bacia ? ` · ${bacia}` : ""}
+                  {!isMobile && (tendencia.subindo || tendencia.baixando)
+                    ? ` · ↑ ${tendencia.subindo} subindo · ↓ ${tendencia.baixando} baixando`
+                    : ""}
                   </span>
                 </span>
               }
@@ -815,6 +833,13 @@ export function HydrologyWorkbench() {
                     </button>
                   </div>
                 ) : null}
+                {data ? (
+                  <EmergenciaPainel
+                    stations={geoStations}
+                    selected={selected}
+                    onSelect={(s) => setQuery({ municipio: s.municipio, bacia: s.bacia, calha: s.calha })}
+                  />
+                ) : null}
                 {isMobile ? null : <MapFocusButton />}
                 {mapFocus && !isMobile ? <PlantaoSoundButton labeled /> : null}
                 {isMobile ? (
@@ -822,6 +847,12 @@ export function HydrologyWorkbench() {
                 ) : (
                   <>
                     {!mapFocus ? <ExportPngButton onExport={exportMapPng} disabled={!data} /> : null}
+                    {!mapFocus ? (
+                      <Button type="button" variant="secondary" size="sm" disabled={!data} onClick={baixarCsv} title="Planilha do recorte atual, pior situação primeiro">
+                        <Download className="size-3.5" />
+                        CSV
+                      </Button>
+                    ) : null}
                   </>
                 )}
                 {mapFocus || isMobile ? null : (

@@ -95,6 +95,14 @@ A tela inicial de Gestão de Risco traz um mapa temático em degradê contínuo 
 - **Degradê Contínuo**: interpolação suave seguindo a escala cromática oficial da metodologia CEMOA (do verde ao roxo/extremo), com escala visual de 0 a 60 pontos e contagem de municípios por nível.
 - **Exportação Institucional em Alta Resolução**: botão dedicado para gerar PNG cartográfico oficial (com cabeçalho institucional, legenda de níveis, ranking completo e notas metodológicas).
 
+## Pessoas com comorbidades e qualidade do ar (IVS_QAr)
+
+Quem tem doença crônica sofre mais com fumaça e ar ruim. O IVS_QAr (0–100) usa a prevalência municipal, da PNS 2019, de diabetes, hipertensão, obesidade, colesterol alto, doença cardiovascular (coração e AVC), doença renal crônica, doença pulmonar crônica (asma e DPOC) e câncer. Fórmula: `min_max(0,40·prev(1+ condição) + 0,30·prev(2+ condições) + 0,30·(% idosos + % crianças))`.
+
+O painel Gestão de Risco mostra, por município, a prevalência de 1+ e 2+ condições e a **estimativa de pessoas** (população × prevalência). Aparece na ficha, na tabela de dados (coluna ordenável e CSV) e como temas do mapa na aba Território.
+
+Limites: a PNS 2019 não cobre doenças hepáticas crônicas nem imunossupressão; o número de pessoas é estimativa e não substitui dado de atendimento do SUS.
+
 ## Dados de Origem
 
 - População total e proporção rural: IBGE Censo Demográfico 2022 (`data/demografia.json`).

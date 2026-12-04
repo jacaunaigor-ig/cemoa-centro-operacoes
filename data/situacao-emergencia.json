@@ -1,0 +1,16 @@
+{
+  "fonte": "Painel Power BI do Departamento das Regionais — Cenário atual de estiagem",
+  "atualizadoEm": "2026-12-04T08:34:58-04:00",
+  "cenario": "estiagem",
+  "observacao": "Snapshot lido do painel em 04/12/2026: 55 municípios em Emergência e 7 em Alerta (Normalidade e Atenção: 0). No CEMOA o Alerta do painel aparece como Risco alto. Só o Alerta é listado; todo município fora dele está em Emergência.",
+  "totalEmergencia": 55,
+  "alerta": [
+    "Beruri",
+    "Canutama",
+    "Fonte Boa",
+    "Guajará",
+    "Manaus",
+    "São Sebastião do Uatumã",
+    "Tabatinga"
+  ]
+}

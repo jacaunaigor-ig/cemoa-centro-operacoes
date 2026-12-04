@@ -15,7 +15,7 @@ import { startVisiblePoll } from "@/lib/client-hooks";
 import { demografiaDo, formatHab } from "@/lib/demografia";
 import { MUNICIPALITIES } from "@/lib/municipalities";
 import { buildMetodologiaPayload, type MetodologiaPayload, type MetodologiaRow } from "@/lib/metodologia-build";
-import { CLASSES_IVM, EVENTOS_ORDEM, MET_NIVEIS, nivelDe, type MetPrioridade } from "@/lib/metodologia";
+import { CLASSES_IVM, CONDICOES_QAR, EVENTOS_ORDEM, LACUNAS_QAR, MET_NIVEIS, nivelDe, type MetPrioridade } from "@/lib/metodologia";
 import {
   ESCALA_DEGRADE_RISCO,
   RISCO_INDICADORES,
@@ -38,7 +38,7 @@ const AREA = new Map(MUNICIPALITIES.map((item) => [item.id, item.areaKm2]));
 
 type Aba = "operacao" | "analise" | "territorio" | "logistica" | "decretos" | "dados";
 type Recorte = "todos" | "n6" | "n5" | "p1" | "rebaixados";
-type SortKey = "irg" | "ivm" | "nivel" | "nome" | "pop" | "ivsQar";
+type SortKey = "irg" | "ivm" | "nivel" | "nome" | "pop" | "ivsQar" | "comorb";
 
 const ABAS: Array<{ id: Aba; label: string }> = [
   { id: "operacao", label: "Operação" },
@@ -693,6 +693,7 @@ function Ficha({
             <Stat k="Rural" v={demo ? `${demo.pctRural.toLocaleString("pt-BR")}%` : "—"} />
             <Stat k="Crianças 0–14" v={demo ? `${formatHab(demo.criancas)} · ${demo.pctCriancas.toLocaleString("pt-BR")}%` : "—"} />
             <Stat k="Idosos 60+" v={demo ? `${formatHab(demo.idosos)} · ${demo.pctIdosos.toLocaleString("pt-BR")}%` : "—"} />
+            <Stat k="Comorbidades (ar ruim)" v={row.ivsQar ? `${formatHab(row.ivsQar.pessoas1Mais)} · ${row.ivsQar.prev1MaisPct.toLocaleString("pt-BR")}% · 2+: ${row.ivsQar.prev2MaisPct.toLocaleString("pt-BR")}%` : "—"} />
             <Stat k="Indígena" v={demo ? `${formatHab(demo.indigena)} · ${demo.pctIndigena.toLocaleString("pt-BR")}% · ${demo.terrasIndigenas} TI` : "—"} />
           </dl>
         </div>
@@ -897,13 +898,14 @@ function Dados({
     const dir = sortDesc ? -1 : 1;
     if (sortKey === "nome") return a.nome.localeCompare(b.nome, "pt-BR") * dir;
     if (sortKey === "ivsQar") return ((a.ivsQar?.ivs0a100 ?? -1) - (b.ivsQar?.ivs0a100 ?? -1)) * dir;
+    if (sortKey === "comorb") return ((a.ivsQar?.pessoas1Mais ?? -1) - (b.ivsQar?.pessoas1Mais ?? -1)) * dir;
     return ((a[sortKey] as number) - (b[sortKey] as number)) * dir;
   });
 
   function baixar() {
-    const header = ["Município", "Calha", "IVM", "Classe", "IRG", "Nível", "Prioridade", "Evento", "População", "IVS_QAr (0-100)", "FE_QAr", "Confiabilidade IVS_QAr"];
+    const header = ["Município", "Calha", "IVM", "Classe", "IRG", "Nível", "Prioridade", "Evento", "População", "IVS_QAr (0-100)", "FE_QAr", "Comorbidade 1+ (%)", "Comorbidade 2+ (%)", "Pessoas com 1+ comorbidade (est.)", "Pessoas com 2+ comorbidades (est.)", "Confiabilidade IVS_QAr"];
     const body = sorted.map((row) =>
-      [row.nome, row.calha, fmt(row.ivm), row.classe, fmt(row.irg), String(row.nivel), row.prioridade, row.eventoCritico, String(row.pop), row.ivsQar ? fmt(row.ivsQar.ivs0a100) : "", row.ivsQar ? fmt(row.ivsQar.feQar) : "", row.ivsQar?.confiabilidade ?? ""].join(";"),
+      [row.nome, row.calha, fmt(row.ivm), row.classe, fmt(row.irg), String(row.nivel), row.prioridade, row.eventoCritico, String(row.pop), row.ivsQar ? fmt(row.ivsQar.ivs0a100) : "", row.ivsQar ? fmt(row.ivsQar.feQar) : "", row.ivsQar ? fmt(row.ivsQar.prev1MaisPct) : "", row.ivsQar ? fmt(row.ivsQar.prev2MaisPct) : "", row.ivsQar ? String(row.ivsQar.pessoas1Mais) : "", row.ivsQar ? String(row.ivsQar.pessoas2Mais) : "", row.ivsQar?.confiabilidade ?? ""].join(";"),
     );
     const blob = new Blob([`\uFEFF${[header.join(";"), ...body].join("\n")}`], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -922,6 +924,7 @@ function Dados({
     { key: "ivm", label: "IVM" },
     { key: "pop", label: "População" },
     { key: "ivsQar", label: "IVS_QAr" },
+    { key: "comorb", label: "Com comorbidade" },
   ];
 
   return (
@@ -963,6 +966,12 @@ function Dados({
                 <td className="px-3 py-1.5 font-mono tabular-nums" title={row.ivsQar ? `FE_QAr ${fmt(row.ivsQar.feQar)} · confiabilidade ${row.ivsQar.confiabilidade}` : undefined}>
                   {row.ivsQar ? fmt(row.ivsQar.ivs0a100) : "—"}
                 </td>
+                <td
+                  className="px-3 py-1.5 tabular-nums"
+                  title={row.ivsQar ? `1+ condição: ${fmt(row.ivsQar.prev1MaisPct)}% · 2+ condições: ${fmt(row.ivsQar.prev2MaisPct)}% (≈ ${row.ivsQar.pessoas2Mais.toLocaleString("pt-BR")} pessoas)` : undefined}
+                >
+                  {row.ivsQar ? `${row.ivsQar.pessoas1Mais.toLocaleString("pt-BR")} · ${fmt(row.ivsQar.prev1MaisPct)}%` : "—"}
+                </td>
                 <td className="px-3 py-1.5">{row.prioridade}</td>
                 <td className="px-3 py-1.5">{row.eventoCritico}</td>
               </tr>
@@ -974,7 +983,7 @@ function Dados({
   );
 }
 
-type TemaTerritorio = "populacao" | "densidade" | "rural" | "criancas" | "idosos" | "indigena";
+type TemaTerritorio = "populacao" | "densidade" | "rural" | "criancas" | "idosos" | "indigena" | "comorb1" | "comorb2" | "comorbAbs";
 
 const TEMAS: Array<{ id: TemaTerritorio; label: string; unidade: string; from: [number, number, number]; to: [number, number, number] }> = [
   { id: "populacao", label: "População", unidade: "hab.", from: [233, 213, 255], to: [88, 28, 135] },
@@ -983,6 +992,9 @@ const TEMAS: Array<{ id: TemaTerritorio; label: string; unidade: string; from: [
   { id: "criancas", label: "% crianças", unidade: "%", from: [254, 243, 199], to: [146, 64, 14] },
   { id: "idosos", label: "% idosos", unidade: "%", from: [226, 232, 240], to: [51, 65, 85] },
   { id: "indigena", label: "% indígena", unidade: "%", from: [255, 237, 213], to: [154, 52, 18] },
+  { id: "comorb1", label: "% 1+ comorbidade", unidade: "%", from: [254, 226, 226], to: [153, 27, 27] },
+  { id: "comorb2", label: "% 2+ comorbidades", unidade: "%", from: [255, 228, 230], to: [136, 19, 55] },
+  { id: "comorbAbs", label: "Pessoas com comorbidade", unidade: "pessoas", from: [254, 215, 170], to: [124, 45, 18] },
 ];
 
 function valorTerritorio(row: MetodologiaRow, tema: TemaTerritorio) {
@@ -993,6 +1005,9 @@ function valorTerritorio(row: MetodologiaRow, tema: TemaTerritorio) {
   if (tema === "rural") return demo?.pctRural ?? 0;
   if (tema === "criancas") return demo?.pctCriancas ?? 0;
   if (tema === "idosos") return demo?.pctIdosos ?? 0;
+  if (tema === "comorb1") return row.ivsQar?.prev1MaisPct ?? 0;
+  if (tema === "comorb2") return row.ivsQar?.prev2MaisPct ?? 0;
+  if (tema === "comorbAbs") return row.ivsQar?.pessoas1Mais ?? 0;
   return demo?.pctIndigena ?? 0;
 }
 
@@ -1004,7 +1019,7 @@ function tintaTerritorio(valor: number, max: number, from: [number, number, numb
 }
 
 function fmtTema(valor: number, tema: TemaTerritorio) {
-  if (tema === "populacao") return valor.toLocaleString("pt-BR");
+  if (tema === "populacao" || tema === "comorbAbs") return valor.toLocaleString("pt-BR");
   return valor.toLocaleString("pt-BR", { maximumFractionDigits: tema === "densidade" ? 2 : 1 });
 }
 
@@ -1143,6 +1158,12 @@ function Territorio({ rows, onPick }: { rows: MetodologiaRow[]; onPick: (row: Me
       <p className="text-[11px] text-text-mute">
         Censo 2022 (população, rural, crianças 0–14, idosos 60+ e indígena) e área municipal da malha CEMOA. O degradê usa o valor absoluto do tema; cinza é zero.
       </p>
+      {tema === "comorb1" || tema === "comorb2" || tema === "comorbAbs" ? (
+        <p className="rounded-lg border border-border bg-panel-2 px-3 py-2 text-[11px] leading-snug text-text-dim">
+          <strong className="text-text">Quem sofre mais com o ar ruim:</strong> pessoas com {CONDICOES_QAR.join("; ").toLowerCase()}. Prevalência da PNS 2019 aplicada à população do município; é estimativa, não contagem de pacientes.
+          {" "}Fora da base: {LACUNAS_QAR.join(" e ").toLowerCase()}. O mesmo dado alimenta o IVS_QAr e o fator de exposição do evento Incêndio/QAr.
+        </p>
+      ) : null}
     </div>
   );
 }

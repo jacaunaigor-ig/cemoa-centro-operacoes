@@ -255,8 +255,10 @@ test("integração IVS_QAr aplica FE_QAr epidemiológico nos 62 municípios", ()
   assert.ok(manaus);
   assert.equal(manaus.fePorEvento["Incêndio/QAr"], 1.5);
   assert.equal(manaus.ivsQar?.ivs0a100, 100);
+  assert.equal(manaus.ivsQar?.pessoas1Mais, Math.round((manaus.pop * 32.07) / 100));
   for (const row of payload.municipios) {
     assert.ok(row.ivsQar != null);
+    assert.ok(row.ivsQar.pessoas2Mais <= row.ivsQar.pessoas1Mais);
     assert.ok(row.fePorEvento["Incêndio/QAr"] >= 1.0 && row.fePorEvento["Incêndio/QAr"] <= 1.5);
   }
 });

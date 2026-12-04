@@ -16,16 +16,17 @@ function payload(rows: RainfallMunicipio[]): RainfallPayload {
 const alvos = [
   { id: MANAUS_ID, nome: "Manaus", lat: -3.1, lon: -60 },
   { id: "1304203", nome: "Rio Preto da Eva", lat: -2.7, lon: -59.7 },
+  { id: "1301852", nome: "Iranduba", lat: -3.3, lon: -60.2 },
 ];
 
 test("sem chuva intensa não há foco", () => {
   assert.deepEqual(focosDeChuva(payload([rec(MANAUS_ID, "Manaus", 2)]), alvos), []);
 });
 
-test("Manaus lidera em empate de nível e o IRG desempata os demais", () => {
-  const p = payload([rec(MANAUS_ID, "Manaus", 120), rec("1304203", "Rio Preto da Eva", 120)]);
-  const focos = focosDeChuva(p, alvos, { "1304203": 20 });
-  assert.equal(focos[0].id, MANAUS_ID);
+test("em empate de nível o IRG maior vem primeiro", () => {
+  const p = payload([rec("1301852", "Iranduba", 120), rec("1304203", "Rio Preto da Eva", 120)]);
+  const focos = focosDeChuva(p, alvos, { "1304203": 20, "1301852": 10 });
+  assert.equal(focos[0].id, "1304203");
   assert.ok(focos.length === 2);
 });
 
