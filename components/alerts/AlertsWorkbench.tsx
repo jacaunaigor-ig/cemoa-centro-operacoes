@@ -134,6 +134,7 @@ import { ClassifyConfirm } from "@/components/alerts/ClassifyConfirm";
 import { RiskEditorDialog } from "@/components/alerts/RiskEditorDialog";
 import { SituationBar } from "@/components/alerts/SituationBar";
 import { SituationDigest } from "@/components/alerts/SituationDigest";
+import { AirModoToggle } from "@/components/alerts/AirQualityStrip";
 import { aplicarVisao24h, temDados24h } from "@/lib/air-visao";
 import { ProductMonitorStrip } from "@/components/alerts/ProductMonitorStrip";
 import { MonitorThresholdLegend } from "@/components/alerts/MonitorThresholdLegend";
@@ -2744,6 +2745,18 @@ export function AlertsWorkbench() {
                   />
                 </TvFicha>
               ) : null}
+              {tipo === "INCENDIO" && !drawMode && !eraseMode ? (
+                <div className="pointer-events-auto absolute top-3 left-1/2 z-[1100] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-panel/95 py-0.5 pr-1 pl-2.5 shadow-[var(--shadow-card)] backdrop-blur-md">
+                  <span className="hidden text-[10px] font-bold tracking-wide text-text-mute uppercase min-[900px]:inline">
+                    Mapa do ar
+                  </span>
+                  <AirModoToggle
+                    modo24h={air?.visao === "24h"}
+                    podeVer24h={temDados24h(airBruto)}
+                    onModo={(valor) => setQuery({ ardados: valor ? "24h" : null })}
+                  />
+                </div>
+              ) : null}
               {mapFocus && tipo !== "INCENDIO" && tipo !== "ALAGAMENTO" && !((tipo === "MOVIMENTO" || tipo === "EROSAO") && showSetores) && !(tipo === "CHUVA" && avisoInmet) && semLeitura <= 0 ? null : (
               <MapLegendCard
                 title={tipo === "INCENDIO" ? "Camadas do mapa" : product.legendTitle}
@@ -2831,8 +2844,10 @@ export function AlertsWorkbench() {
                     {focosMapa
                       ? `Focos INPE · ${focosRef ? periodoFocosTexto(focosRef.periodo) : "carregando o período"} · ${focosRef ? `${focosRef.total.toLocaleString("pt-BR")} focos` : ""}. Vermelho mais forte = mais focos no município.`
                       : mapFocus
-                        ? "A bolinha é o MP2,5 do sensor."
-                        : "A cor do município é a classificação do ar. A bolinha é o MP2,5 do sensor."}
+                        ? air?.visao === "24h" ? "A bolinha é a média de 24 h do sensor." : "A bolinha é o MP2,5 do sensor."
+                        : air?.visao === "24h"
+                          ? "A cor do município é a faixa da média de 24 h dos sensores operantes (Boa até 15, Moderada até 50, Ruim até 75, Muito Ruim até 125 µg/m³). A bolinha é a média de 24 h do sensor; sensores com falha ficam de fora."
+                          : "A cor do município é a classificação do ar pelo pior sensor agora. A bolinha é o MP2,5 do sensor."}
                   </p>
                   {focosMapa && focosRef ? (
                     <>
