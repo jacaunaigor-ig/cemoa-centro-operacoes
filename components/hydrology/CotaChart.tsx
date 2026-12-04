@@ -23,20 +23,26 @@ export const CotaChart = memo(function CotaChart({
   const width = 420;
   const height = compact ? 148 : 176;
   const pad = compact
-    ? { l: 34, r: 10, t: 16, b: 24 }
-    : { l: 38, r: 12, t: 18, b: 26 };
+    ? { l: 40, r: 10, t: 18, b: 26 }
+    : { l: 44, r: 12, t: 20, b: 28 };
   const innerW = width - pad.l - pad.r;
   const innerH = height - pad.t - pad.b;
   const color = HYDRO_STATUS_COLORS[status];
   const proj = projecaoLinear(station);
 
-  const observed = station.cotas
+  const todas = station.cotas
     .map((v, i) =>
       v != null && Number.isFinite(v)
         ? { x: i, y: v, label: station.dias[i] ?? String(i) }
         : null,
     )
     .filter((p): p is { x: number; y: number; label: string } => p != null);
+  // Séries longas espremem os últimos dias e a projeção: o gráfico mostra a janela recente.
+  // A janela é em dias (índices da série), não em leituras: buracos longos não esticam o eixo.
+  const JANELA_DIAS = 30;
+  const ultimoX = todas.at(-1)?.x ?? 0;
+  const recentes = todas.filter((p) => p.x >= ultimoX - JANELA_DIAS);
+  const observed = recentes.length >= 2 ? recentes : todas.slice(-2);
 
   if (observed.length < 2) {
     return (
@@ -68,15 +74,18 @@ export const CotaChart = memo(function CotaChart({
   );
 
   const xMin = observed[0].x;
-  const xMax = Math.max(
-    observed[observed.length - 1].x,
-    forecast.at(-1)?.x ?? observed[observed.length - 1].x,
-    proj?.xBase ?? 0,
-  );
-  const xSpan = xMax - xMin || 1;
+  const xUltimo = observed[observed.length - 1].x;
+  const xMax = Math.max(xUltimo, forecast.at(-1)?.x ?? xUltimo, proj?.xBase ?? 0);
+  const obsSpan = xUltimo - xMin || 1;
+  const fcSpan = xMax - xUltimo;
+  // A projeção ocupa uma fatia própria (30 %), para os pontos +3/+5/+7 não ficarem sobrepostos.
+  const fracF = fcSpan > 0 ? 0.3 : 0;
   const ySpan = yMax - yMin || 1;
 
-  const xOf = (x: number) => pad.l + ((x - xMin) / xSpan) * innerW;
+  const xOf = (x: number) =>
+    x <= xUltimo
+      ? pad.l + ((x - xMin) / obsSpan) * innerW * (1 - fracF)
+      : pad.l + innerW * (1 - fracF) + ((x - xUltimo) / fcSpan) * innerW * fracF;
   const yOf = (y: number) => pad.t + (1 - (y - yMin) / ySpan) * innerH;
 
   const observedLine = observed.map((p) => `${xOf(p.x).toFixed(1)},${yOf(p.y).toFixed(1)}`).join(" ");
@@ -90,6 +99,7 @@ export const CotaChart = memo(function CotaChart({
     : [];
   const dashLine = dashPts.map((p) => `${xOf(p.x).toFixed(1)},${yOf(p.y).toFixed(1)}`).join(" ");
 
+  const xForecast = forecast.map((p) => xOf(p.x));
   const yTicks = [yMin + ySpan * 0.15, (yMin + yMax) / 2, yMax - ySpan * 0.15];
 
   return (
@@ -117,7 +127,7 @@ export const CotaChart = memo(function CotaChart({
               y={yOf(tick) + 3}
               textAnchor="end"
               fill="var(--text-mute)"
-              fontSize="8"
+              fontSize="10"
               fontFamily="ui-monospace, monospace"
             >
               {tick.toFixed(2)}
@@ -142,7 +152,8 @@ export const CotaChart = memo(function CotaChart({
               y={yOf(lim.value) - 3}
               textAnchor="end"
               fill={lim.color}
-              fontSize="8"
+              fontSize="10"
+              fontWeight="600"
             >
               {lim.label} {lim.value.toFixed(1)}
             </text>
@@ -183,7 +194,7 @@ export const CotaChart = memo(function CotaChart({
               y={yOf(p.y) - 8}
               textAnchor="middle"
               fill="#ffb020"
-              fontSize="9"
+              fontSize="11"
               fontWeight="700"
             >
               {p.label}
@@ -192,14 +203,15 @@ export const CotaChart = memo(function CotaChart({
         ))}
 
         {observed.map((p, i) =>
-          observed.length > 8 && i > 0 && i < observed.length - 1 && i % Math.ceil(observed.length / 6) !== 0 ? null : (
+          (observed.length > 6 && i > 0 && i < observed.length - 1 && i % Math.ceil(observed.length / 5) !== 0) ||
+          xForecast.some((fx) => Math.abs(fx - xOf(p.x)) < 30) ? null : (
             <text
               key={`xl-${p.x}`}
               x={xOf(p.x)}
               y={height - 6}
               textAnchor="middle"
               fill="var(--text-mute)"
-              fontSize="8"
+              fontSize="10"
               fontFamily="ui-monospace, monospace"
             >
               {p.label}
@@ -213,7 +225,7 @@ export const CotaChart = memo(function CotaChart({
             y={height - 6}
             textAnchor="middle"
             fill="#ffb020"
-            fontSize="8"
+            fontSize="10"
             fontWeight="700"
           >
             {p.label}d
