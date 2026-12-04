@@ -127,6 +127,10 @@ Na ficha de Incêndio/QAr, para **todo município com sensor operante**:
 
 **Histórico (pasta QAr_24h):** `node scripts/preparar-qar-24h.mjs` lê os CSV de MP2,5 e gera `data/qar-historico.json` (médias diárias, estatísticas, dias por faixa, pior dia, perfil horário, meses; Manaus por sensor, zona e bairro). Só dias com 20 h ou mais; leituras acima de 500 µg/m³ são descartadas; para os demais municípios valem os canais definidos em `estacoes.json`. É um arquivo do período indicado e não atualiza sozinho.
 
+### Fator de alerta de Incêndio/QAr usa a média de 24 h
+
+Para o IRG, o nível do ar do município vem da **média de 24 h dos sensores que operam bem** (teste A/B do PurpleAir), nas faixas de 24 h (CONAMA 2024: 15 / 50 / 75 / 125 µg/m³). Se o município não tem média de 24 h (sem a chave `PURPLEAIR_API_KEY` no servidor, ou nenhum sensor aprovado), o fator volta à leitura atual do pior sensor, e a ficha informa qual base foi usada (`arBase`: `24h` ou `agora`). A classificação do operador continua valendo e o pior nível prevalece. A aba **Análise** da gestão de risco traz o ranking de 24 h e o histórico da pasta QAr_24h (série diária com pico, calendário de fumaça, estatísticas e Manaus por zona).
+
 ## Decretos e situação de emergência por estiagem
 
 Duas coisas diferentes: o **risco** da estiagem (Baixo, Moderado, Alto, Severo) e estar **sob situação de emergência**. No Boletim o risco continua no mapa e a emergência é marcação à parte.
