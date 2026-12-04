@@ -410,14 +410,33 @@ function PorCalha({ rows }: { rows: MetodologiaRow[] }) {
   );
 }
 
-/** Saúde × risco: pessoas com comorbidade nos municípios de risco N3+. */
+/** Saúde × risco: pessoas com comorbidade, em todos os municípios ou só nos de risco N3+. */
 function SaudeRisco({ rows, onPick }: Props) {
   const exp = useMemo(() => exposicaoComorbidade(rows), [rows]);
+  const [visao, setVisao] = useState<"todos" | "elevado">("todos");
   if (!exp.totalPessoas) return <p className="text-[11px] text-text-mute">Sem dado de comorbidade no recorte.</p>;
-  const topo = exp.ranking.slice(0, 8);
+  const lista = visao === "elevado" ? exp.ranking.filter((r) => r.nivel >= 3) : exp.ranking;
+  const topo = lista.slice(0, 8);
   const max = Math.max(1, ...topo.map((r) => r.ivsQar?.pessoas1Mais ?? 0));
   return (
     <div>
+      <div className="mb-2 flex w-fit rounded-lg border border-border bg-hover p-0.5" role="group" aria-label="Município no ranking de comorbidade">
+        {([
+          ["todos", "Todos os municípios"],
+          ["elevado", "Risco elevado ou pior"],
+        ] as const).map(([id, rotulo]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={visao === id}
+            onClick={() => setVisao(id)}
+            className={cn("rounded-md px-2.5 py-1 text-[11px] font-bold", visao === id ? "bg-brand text-white" : "text-text-dim hover:text-text")}
+          >
+            {rotulo}
+          </button>
+        ))}
+      </div>
+      {topo.length === 0 ? <p className="text-[11px] text-text-mute">Nenhum município de risco elevado ou pior no recorte.</p> : null}
       <ul className="grid gap-1">
         {topo.map((row) => {
           const p1 = row.ivsQar?.pessoas1Mais ?? 0;
@@ -440,7 +459,7 @@ function SaudeRisco({ rows, onPick }: Props) {
         })}
       </ul>
       <p className="mt-1.5 text-[11px] text-text-mute">
-        Todos os municípios do recorte, por pessoas com 1+ condição crônica (barra clara) e 2+ (escura); a etiqueta mostra o nível de risco (N1 Baixo a N6 Extremo). {exp.lider ? `${exp.lider.nome} reúne ≈ ${f1(exp.pctLider)}% das pessoas com comorbidade do recorte${exp.lider.nivel < 3 ? `, mesmo com risco territorial ${exp.lider.nomeNivel.toLowerCase()} (IRG ${f1(exp.lider.irg)})` : ""}. ` : ""}≈ {f1(exp.pct)}% estão em municípios N3+ (Elevado ou pior). Estimativa PNS 2019 × população.
+        {visao === "elevado" ? "Só municípios N3+ (Elevado ou pior)" : "Todos os municípios do recorte"}, por pessoas com 1+ condição crônica (barra clara) e 2+ (escura); a etiqueta mostra o nível de risco (N1 Baixo a N6 Extremo). {exp.lider ? `${exp.lider.nome} reúne ≈ ${f1(exp.pctLider)}% das pessoas com comorbidade do recorte${exp.lider.nivel < 3 ? `, mesmo com risco territorial ${exp.lider.nomeNivel.toLowerCase()} (IRG ${f1(exp.lider.irg)})` : ""}. ` : ""}≈ {f1(exp.pct)}% estão em municípios N3+ (Elevado ou pior). Estimativa PNS 2019 × população.
       </p>
     </div>
   );
