@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AIR_PM25, airLevelFromPm25 } from "@/lib/alert-types";
+import { avaliarSensor } from "@/lib/sensor-qualidade";
 import { sensorDesconsiderado } from "@/lib/sensor-defeito";
 import { ancoraMunicipal } from "@/lib/sensor-ancora";
 import { pointInRing } from "@/lib/geo";
@@ -161,7 +162,7 @@ function pm25DayFromRow(row: unknown[], fields: string[]): number | null {
 }
 
 const AREA_FIELDS =
-  "sensor_index,name,pm2.5,pm2.5_10minute,pm2.5_60minute,pm2.5_24hour,latitude,longitude,last_seen";
+  "sensor_index,name,pm2.5,pm2.5_10minute,pm2.5_60minute,pm2.5_6hour,pm2.5_24hour,pm2.5_1week,pm2.5_a,pm2.5_b,confidence,channel_state,channel_flags,channel_flags_manual,latitude,longitude,last_seen";
 const ONE_FIELDS = "name,pm2.5,pm2.5_10minute,pm2.5_60minute,pm2.5_24hour,latitude,longitude";
 
 async function fetchPurpleAirPacket(key: string): Promise<SelvaPacket> {
@@ -303,30 +304,78 @@ async function fetchSelvaPacket(): Promise<SelvaPacket> {
   return packetFromSelvaGeoJson((await res.json()) as SelvaGeoJson);
 }
 
+/** Campos do PurpleAir que o SELVA não envia: médias de 6 h, 24 h e 1 semana e os de qualidade do sensor. */
+const CAMPOS_PURPLEAIR = [
+  "pm2.5_6hour",
+  "pm2.5_24hour",
+  "pm2.5_1week",
+  "pm2.5_a",
+  "pm2.5_b",
+  "confidence",
+  "channel_state",
+  "channel_flags",
+  "channel_flags_manual",
+] as const;
+
 /**
- * Junta a média de 24 h (pm2.5_24hour, API oficial do PurpleAir) aos sensores do SELVA, pelo id do sensor.
- * Só acrescenta o campo; a leitura atual continua sendo a do SELVA.
+ * Junta ao pacote do SELVA os campos acima, pelo id do sensor. Só acrescenta colunas; a leitura atual
+ * continua sendo a do SELVA. Sensor que o PurpleAir não devolve fica com valores nulos.
  */
-export function mesclarMedia24h(selva: SelvaPacket, purple: SelvaPacket): SelvaPacket {
+export function mesclarPurpleAir(selva: SelvaPacket, purple: SelvaPacket): SelvaPacket {
   const fields = selva.fields ?? [];
   const iId = fields.indexOf("sensor_index");
   const pf = purple.fields ?? [];
   const pId = pf.indexOf("sensor_index");
-  const pDay = pf.indexOf("pm2.5_24hour");
-  if (iId < 0 || pId < 0 || pDay < 0) return selva;
-  const dia = new Map<number, number>();
-  for (const row of purple.data ?? []) {
-    if (!Array.isArray(row)) continue;
-    const v = Number(row[pDay]);
-    if (Number.isFinite(v) && v >= 0) dia.set(Number(row[pId]), v);
-  }
+  const presentes = CAMPOS_PURPLEAIR.filter((c) => pf.includes(c));
+  if (iId < 0 || pId < 0 || !presentes.length) return selva;
+  const porSensor = new Map<number, unknown[]>();
+  for (const row of purple.data ?? []) if (Array.isArray(row)) porSensor.set(Number(row[pId]), row);
   return {
     ...selva,
-    fields: [...fields, "pm2.5_24hour"],
-    data: (selva.data ?? []).map((row) =>
-      Array.isArray(row) ? [...row, dia.get(Number(row[iId])) ?? null] : row,
-    ),
+    fields: [...fields, ...presentes],
+    data: (selva.data ?? []).map((row) => {
+      if (!Array.isArray(row)) return row;
+      const origem = porSensor.get(Number(row[iId]));
+      return [
+        ...row,
+        ...presentes.map((c) => {
+          const v = origem?.[pf.indexOf(c)];
+          return v == null ? null : v;
+        }),
+      ];
+    }),
   };
+}
+
+let zonasManaus: Array<{ nome: string; rings: number[][][] }> | null = null;
+let bairrosManaus: Array<{ nome: string; rings: number[][][] }> | null = null;
+const MANAUS = "1302603";
+
+function carregarMalha(arquivo: string) {
+  const raw = JSON.parse(readFileSync(join(process.cwd(), "public/geo", arquivo), "utf8")) as {
+    features?: Array<{ properties?: { nome?: string }; geometry?: { type: string; coordinates: unknown } }>;
+  };
+  const out: Array<{ nome: string; rings: number[][][] }> = [];
+  for (const f of raw.features ?? []) {
+    const g = f.geometry;
+    if (!g || !f.properties?.nome) continue;
+    const polys = g.type === "MultiPolygon" ? (g.coordinates as number[][][][]) : ([g.coordinates] as number[][][][]);
+    out.push({ nome: f.properties.nome, rings: polys.map((p) => p[0]).filter(Boolean) });
+  }
+  return out;
+}
+
+/** Zona e bairro de um ponto em Manaus (malhas do IBGE/prefeitura em public/geo). */
+export function zonaBairroManaus(lat: number, lon: number): { zona: string | null; bairro: string | null } {
+  try {
+    zonasManaus ??= carregarMalha("zonas-manaus.geojson");
+    bairrosManaus ??= carregarMalha("bairros-manaus.geojson");
+  } catch {
+    return { zona: null, bairro: null };
+  }
+  const achar = (lista: Array<{ nome: string; rings: number[][][] }>) =>
+    lista.find((f) => f.rings.some((r) => pointInRing(lon, lat, r)))?.nome ?? null;
+  return { zona: achar(zonasManaus), bairro: achar(bairrosManaus) };
 }
 
 function municipalMesh() {
@@ -455,6 +504,18 @@ function buildFromPacket(
     const pm25Atm = pm25AtmFromRow(row, fields);
     const pm25 = pm25Now ?? pm25Hour;
     if (pm25 == null) continue;
+    const canalA = numField(row, fields, ["pm2.5_a"]);
+    const canalB = numField(row, fields, ["pm2.5_b"]);
+    const confianca = numField(row, fields, ["confidence"]);
+    const avaliacao = avaliarSensor({
+      channelState: numField(row, fields, ["channel_state"]),
+      channelFlags: numField(row, fields, ["channel_flags"]),
+      channelFlagsManual: numField(row, fields, ["channel_flags_manual"]),
+      confidence: confianca,
+      a: canalA,
+      b: canalB,
+      idadeMs: iSeen >= 0 ? Math.max(0, nowMs - lastSeen) : null,
+    });
     const hit = ancora
       ? (() => {
           const muni = MUNICIPALITIES.find((item) => item.id === ancora.municipioId);
@@ -480,6 +541,14 @@ function buildFromPacket(
       anomalous: pm25 > ANOMALOUS_UG || sensorDesconsiderado(name),
       indoor: false,
       network: networkOf(name),
+      pm25Hour6: numField(row, fields, ["pm2.5_6hour"]),
+      pm25Week: numField(row, fields, ["pm2.5_1week"]),
+      qualidade: avaliacao.status,
+      motivos: avaliacao.motivos,
+      confianca,
+      canalA,
+      canalB,
+      ...(hit.id === MANAUS ? zonaBairroManaus(lat, lon) : {}),
     });
   }
 
@@ -593,9 +662,9 @@ export async function getAirQualityPayload(): Promise<AirQualityPayload> {
           const chave = purpleAirKey();
           if (chave) {
             try {
-              packet = mesclarMedia24h(packet, await fetchPurpleAirPacket(chave));
+              packet = mesclarPurpleAir(packet, await fetchPurpleAirPacket(chave));
             } catch {
-              /* sem a média de 24 h: segue só com a leitura atual do SELVA */
+              /* sem os campos do PurpleAir: segue só com a leitura atual do SELVA */
             }
           }
           const data = buildFromPacket(packet, null, SOURCE_SELVA);

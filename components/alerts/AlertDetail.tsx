@@ -13,6 +13,8 @@ import { cn, formatRelative } from "@/lib/utils";
 import { useOpsMode } from "@/components/shared/OpsMode";
 import { CemadenRainPanel } from "@/components/alerts/CemadenRainPanel";
 import { AirQualityPanel } from "@/components/alerts/AirQualityPanel";
+import { Analise24hCard } from "@/components/alerts/Analise24hCard";
+import { QarHistoricoCard } from "@/components/alerts/QarHistoricoCard";
 import { CigarrosCard } from "@/components/alerts/CigarrosCard";
 import { ComorbidadeCard } from "@/components/alerts/ComorbidadeCard";
 import { ClassificacaoHistorico } from "@/components/alerts/ClassificacaoHistorico";
@@ -181,7 +183,9 @@ export function AlertDetail({
           />
         </div>
       ) : null}
+      {tipo === "INCENDIO" ? <Analise24hCard air={air} /> : null}
       {tipo === "INCENDIO" ? <CigarrosCard air={air} /> : null}
+      {tipo === "INCENDIO" ? <QarHistoricoCard codigo={municipioId} air={air} /> : null}
       {tipo === "INCENDIO" ? <ComorbidadeCard codigo={municipioId} /> : null}
       {hydro ? (
         <p className="mt-2 text-[11px] text-text-dim">

@@ -13,6 +13,9 @@ import {
   classificationByline,
   type AlertType,
 } from "@/lib/alert-types";
+import { analisarMunicipio, analisarPorZona } from "@/lib/air-analise";
+import { corFaixa24h } from "@/lib/qar-faixas";
+import { dataBr, qarHistoricoDo } from "@/lib/qar-historico";
 import { formatUg } from "@/lib/air-quality-display";
 import { formatHab } from "@/lib/demografia";
 import { MASS_TIPO_LABEL, massRiskDo, pessoasRiscoDo } from "@/lib/mass-risk";
@@ -226,6 +229,45 @@ export function FichaTvRisco({
             ) : (
               <p className="mt-1 text-sm font-semibold text-text-mute">Sem monitor de qualidade do ar neste município.</p>
             )}
+          </Painel>
+        </div>
+      ) : null}
+
+      {tipo === "INCENDIO" && air && air.sensors.length ? (
+        <div className="mt-3">
+          <Painel titulo="Análise de 24 h · sensores operantes">
+            {(() => {
+              const a = analisarMunicipio(air.sensors);
+              const hist = qarHistoricoDo(municipioId);
+              const zonas = air.id === "1302603" ? analisarPorZona(air.sensors) : [];
+              if (a.media24h == null) {
+                return <p className="mt-1 text-sm font-semibold text-text-mute">Sem sensor operante com média de 24 h.</p>;
+              }
+              return (
+                <>
+                  <p className="mt-1 font-mono text-4xl leading-tight font-black tabular-nums" style={{ color: a.faixa24h ? corFaixa24h(a.faixa24h) : undefined }}>
+                    {a.media24h.toLocaleString("pt-BR")}
+                    <span className="ml-2 text-sm font-semibold text-text-mute">µg/m³ · {a.faixa24h}</span>
+                  </p>
+                  <p className="text-[13px] font-semibold text-text-dim">
+                    {a.xOms != null ? `${a.xOms.toLocaleString("pt-BR")}× o limite da OMS · ` : ""}
+                    {a.usados} de {a.total} sensores
+                    {a.tendencia ? ` · ${a.tendencia === "subindo" ? "▲ subindo" : a.tendencia === "caindo" ? "▼ caindo" : "● estável"} nas últimas 6 h` : ""}
+                  </p>
+                  {zonas.length > 1 ? (
+                    <p className="mt-1 text-[12px] text-text-dim">
+                      {zonas.map((z) => `${z.zona} ${z.media24h.toLocaleString("pt-BR")}`).join(" · ")}
+                    </p>
+                  ) : null}
+                  {hist ? (
+                    <p className="mt-1 text-[11px] text-text-mute">
+                      Histórico {dataBr(hist.periodo.inicio)} a {dataBr(hist.periodo.fim)}: {hist.estatisticas.diasAcimaOms} de {hist.estatisticas.dias} dias acima da OMS, média {hist.estatisticas.media.toLocaleString("pt-BR")}.
+                    </p>
+                  ) : null}
+                  {a.reprovados > 0 ? <p className="mt-1 text-[11px] font-semibold text-risco-moderado">{a.reprovados} sensor(es) fora da análise por falha.</p> : null}
+                </>
+              );
+            })()}
           </Painel>
         </div>
       ) : null}
