@@ -134,6 +134,7 @@ import { ClassifyConfirm } from "@/components/alerts/ClassifyConfirm";
 import { RiskEditorDialog } from "@/components/alerts/RiskEditorDialog";
 import { SituationBar } from "@/components/alerts/SituationBar";
 import { SituationDigest } from "@/components/alerts/SituationDigest";
+import { aplicarVisao24h, temDados24h } from "@/lib/air-visao";
 import { ProductMonitorStrip } from "@/components/alerts/ProductMonitorStrip";
 import { MonitorThresholdLegend } from "@/components/alerts/MonitorThresholdLegend";
 import { PlantaoSoundButton } from "@/components/alerts/PlantaoSound";
@@ -375,7 +376,13 @@ export function AlertsWorkbench() {
   const [data, setData] = useState<AlertsPayload | null>(null);
   const [hydro, setHydro] = useState<HydrologyPayload | null>(null);
   const [rain, setRain] = useState<RainfallPayload | null>(null);
-  const [air, setAir] = useState<AirQualityPayload | null>(null);
+  const [airBruto, setAir] = useState<AirQualityPayload | null>(null);
+  // Visão de 24 h: o resto do painel lê `air`, que passa a ser a versão derivada (média de 24 h).
+  const modoAr24h = params.get("ardados") === "24h";
+  const air = useMemo(
+    () => (modoAr24h && airBruto && temDados24h(airBruto) ? aplicarVisao24h(airBruto) : airBruto),
+    [airBruto, modoAr24h],
+  );
   const [error, setError] = useState<string | null>(null);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
@@ -1370,6 +1377,9 @@ export function AlertsWorkbench() {
       air={air}
       airFilter={airFilter}
       loadingAir={!air && !STATIC_DEPLOY}
+      modo24h={air?.visao === "24h"}
+      podeVer24h={temDados24h(airBruto)}
+      onModo={(valor) => setQuery({ ardados: valor ? "24h" : null })}
       onAirFilter={(next) =>
         setQuery({ ar: next === "TODOS" ? null : next, municipio: null, chuva: null })
       }
@@ -2439,6 +2449,7 @@ export function AlertsWorkbench() {
                         ...m,
                         pm25: rec?.pm25 ?? null,
                         hasAirSensor: Boolean(rec?.sensors.length),
+                        airMedia24h: rec?.visao === "24h",
                       };
                     }
                     const row = rain?.byId[m.id];

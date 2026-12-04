@@ -213,7 +213,7 @@ export function FichaTvRisco({
 
       {tipo === "INCENDIO" ? (
         <div className="mt-3">
-          <Painel titulo="Qualidade do ar · MP2,5">
+          <Painel titulo={air?.visao === "24h" ? "Qualidade do ar · média de 24 h" : "Qualidade do ar · MP2,5"}>
             {air && air.pm25 != null && nivelAr ? (
               <>
                 <p className="mt-1 font-mono text-4xl leading-tight font-black tabular-nums" style={{ color: AIR_COLORS[nivelAr] }}>

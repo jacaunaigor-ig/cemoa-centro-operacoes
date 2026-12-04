@@ -34,7 +34,7 @@ export function buildAlertBriefing({
     tipo === "INCENDIO"
       ? [
           air && air.pm25 != null
-            ? `${nome}: qualidade do ar ${nivel} (MP2,5 ao vivo ${formatUg(air.pm25)}).`
+            ? `${nome}: qualidade do ar ${nivel} (${air.visao === "24h" ? "média de 24 h dos sensores operantes" : "MP2,5 ao vivo"} ${formatUg(air.pm25)}).`
             : `${nome}: qualidade do ar ${nivel}${air === null ? " — sem monitor PurpleAir neste município" : ""}.`,
         ]
       : [`${nome}: alerta ${nivel}${isAlertActive(tipo, risco) ? "" : " em monitoramento"}.`];

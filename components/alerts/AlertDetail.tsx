@@ -176,7 +176,7 @@ export function AlertDetail({
 
       {tipo === "INCENDIO" ? (
         <div className="mt-3 grid grid-cols-2 gap-1.5 text-center">
-          <TechStat label="MP2,5" value={air ? formatUg(air.pm25) : "—"} />
+          <TechStat label={air?.visao === "24h" ? "MP2,5 · 24 h" : "MP2,5"} value={air ? formatUg(air.pm25) : "—"} />
           <TechStat
             label="Monitores"
             value={air ? String(air.sensors.length) : "—"}

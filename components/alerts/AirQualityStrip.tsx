@@ -1,7 +1,7 @@
 "use client";
 
 import { Wind } from "lucide-react";
-import { airLevelFromPm25, airUiInk } from "@/lib/alert-types";
+import { airLevelFromPm25, airUiInk, type AirLevel } from "@/lib/alert-types";
 import { formatUg, formatUgShort } from "@/lib/air-quality-display";
 import type { AirFilter, AirQualityPayload } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -11,12 +11,18 @@ export function AirQualityStrip({
   loading,
   filter,
   onFilter,
+  modo24h,
+  podeVer24h,
+  onModo,
   className,
 }: {
   air: AirQualityPayload | null;
   loading: boolean;
   filter: AirFilter;
   onFilter: (next: AirFilter) => void;
+  modo24h?: boolean;
+  podeVer24h?: boolean;
+  onModo?: (modo24h: boolean) => void;
   className?: string;
 }) {
   const cov = air?.coverage;
@@ -31,6 +37,28 @@ export function AirQualityStrip({
       )}
     >
       <Wind className="size-4 shrink-0 text-focus" aria-hidden />
+      {onModo ? (
+        <div role="group" aria-label="Dados em tempo real ou média de 24 h" className="flex shrink-0 overflow-hidden rounded-full border border-border text-[10px] font-bold">
+          <button
+            type="button"
+            aria-pressed={!modo24h}
+            onClick={() => onModo(false)}
+            className={cn("px-2 py-1 transition-colors", !modo24h ? "bg-focus/25 text-text" : "bg-hover text-text-mute hover:text-text")}
+          >
+            Tempo real
+          </button>
+          <button
+            type="button"
+            aria-pressed={Boolean(modo24h)}
+            disabled={!podeVer24h}
+            title={podeVer24h ? "Média de 24 h dos sensores que operam bem" : "Sem média de 24 h: falta a chave do PurpleAir"}
+            onClick={() => onModo(true)}
+            className={cn("px-2 py-1 transition-colors disabled:cursor-not-allowed disabled:opacity-40", modo24h ? "bg-focus/25 text-text" : "bg-hover text-text-mute hover:text-text")}
+          >
+            24 h
+          </button>
+        </div>
+      ) : null}
       <p className="w-[58%] shrink-0 truncate text-[11px] leading-none text-text">
         <span className="font-bold tracking-wide text-text-mute uppercase">{fonte}</span>
         {loading && !air ? (
@@ -42,7 +70,7 @@ export function AirQualityStrip({
             {" "}
             · {cov?.comSensor ?? 0}/{cov?.municipiosCemoa ?? 62}
             {pico ? (
-              <span className="text-text-mute"> · pico {pico.nome} {formatUg(pico.pm25)}</span>
+              <span className="text-text-mute"> · pico {pico.nome} {formatUg(pico.pm25)}{modo24h ? " (24 h)" : ""}</span>
             ) : (
               <span className="text-text-mute"> · sem leitura válida</span>
             )}
@@ -57,10 +85,10 @@ export function AirQualityStrip({
           Sensor ({cov?.comSensor ?? 0})
         </AirChip>
         <AirChip active={filter === "ATENCAO"} onClick={() => onFilter("ATENCAO")}>
-          ≥12,1 ({cov?.atencao ?? 0})
+          {modo24h ? "≥15,1" : "≥12,1"} ({cov?.atencao ?? 0})
         </AirChip>
         <AirChip active={filter === "RUIM"} onClick={() => onFilter("RUIM")}>
-          ≥35,5 ({cov?.ruim ?? 0})
+          {modo24h ? "≥50,1" : "≥35,5"} ({cov?.ruim ?? 0})
         </AirChip>
       </div>
     </div>
@@ -96,7 +124,7 @@ function AirChip({
 export function AirPmBadge({
   rec,
 }: {
-  rec?: { pm25: number | null; sensors: unknown[] } | null;
+  rec?: { pm25: number | null; sensors: unknown[]; level?: AirLevel | null; visao?: "24h" } | null;
 }) {
   if (!rec || !rec.sensors.length) {
     return <span className="font-mono text-[10px] text-text-mute">s/ sensor</span>;
@@ -104,12 +132,12 @@ export function AirPmBadge({
   if (rec.pm25 == null) {
     return <span className="font-mono text-[10px] text-text-mute">s/ leitura</span>;
   }
-  const level = airLevelFromPm25(rec.pm25);
+  const level = rec.level ?? airLevelFromPm25(rec.pm25);
   return (
     <span
       className="inline-flex items-center gap-1 font-mono text-[10px] font-bold tabular-nums"
       style={{ color: airUiInk(level) }}
-      title={`MP2,5 do pior sensor agora: ${formatUg(rec.pm25)}`}
+      title={rec.visao === "24h" ? `Média de 24 h dos sensores operantes: ${formatUg(rec.pm25)}` : `MP2,5 do pior sensor agora: ${formatUg(rec.pm25)}`}
     >
       <Wind className="size-3.5" />
       {formatUgShort(rec.pm25)}

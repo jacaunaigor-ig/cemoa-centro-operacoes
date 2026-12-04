@@ -396,7 +396,7 @@ export function syncAirSensors(L: LeafletNS, layer: LayerGroup, sensors: AirQual
       zIndexOffset: 40 + Math.min(90, n),
     })
       .bindTooltip(
-        `<strong>${s.name}</strong><br/>${AIR_NETWORK_LABELS[s.network]} · ${place} · ${where}<br/>MP2,5 ao vivo ${formatUg(s.pm25)}${
+        `<strong>${s.name}</strong><br/>${AIR_NETWORK_LABELS[s.network]} · ${place} · ${where}<br/>${s.visao === "24h" ? "Média de 24 h" : "MP2,5 ao vivo"} ${formatUg(s.pm25)}${
           s.pm25Cf1 != null ? ` · CF=1 ${formatUg(s.pm25Cf1)}` : ""
         }${s.pm25Atm != null ? ` · ATM ${formatUg(s.pm25Atm)}` : ""} · ${level}${
           s.temperatureC != null ? `<br/>${s.temperatureC.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} °C` : ""
