@@ -209,8 +209,6 @@ export function buildMetodologiaPayload(
     ...MUNICIPALITIES.map((m) => decretosInundacao(m.id)?.total ?? 0),
   );
 
-  const anoManaus = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Manaus", year: "numeric" }).format(now));
-
   for (const m of MUNICIPALITIES) {
     const params = metodologiaParamsDo(m.id);
     if (!params) continue;
@@ -237,7 +235,7 @@ export function buildMetodologiaPayload(
     const chuvaRec = live?.rain?.byId[m.id] ?? live?.rain?.byNome[m.nome];
     const arRec = live?.air?.byId[m.id] ?? live?.air?.byNome[m.nome];
     const onde = { id: m.id, nome: m.nome };
-    const oficialEstiagem = alertaEstiagemOficial(m.nome, m.id, anoManaus);
+    const oficialEstiagem = alertaEstiagemOficial(m.nome, m.id);
     const alertasVivos: Partial<Record<MetodologiaEvento, NivelAlertaMet>> = {
       Estiagem: piorNivel(nivelHidro(hidroMap.get(m.id)), oficialEstiagem.alerta),
       Chuvas: piorNivel(

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { HydroStatusBadge } from "@/components/hydrology/HydroStatusBadge";
 import { EMERGENCIA_CONTORNO } from "@/lib/situacao-emergencia";
+import { DecretosLista } from "@/components/shared/DecretosLista";
 import { CotaChart } from "@/components/hydrology/CotaChart";
 import {
   HYDRO_STATUS_LABELS,
@@ -114,6 +115,13 @@ export function HydroDetail({
             ].filter((l) => Number.isFinite(l.value))}
           />
         </div>
+
+        <DecretosLista
+          className="mt-2"
+          codigo={station.id}
+          evento={modo === "vazante" ? "Estiagem" : "Inundação"}
+          titulo={modo === "vazante" ? "Decretos de estiagem 2026" : "Decretos de inundação 2026"}
+        />
 
         <Link
           href={`/?municipio=${encodeURIComponent(station.municipio)}&bacia=${encodeURIComponent(station.bacia)}&calha=${encodeURIComponent(station.calha)}`}
@@ -314,6 +322,8 @@ export function HydroDetail({
             </p>
           ) : null}
       </div>
+
+      <DecretosLista className="mt-3" codigo={station.id} />
 
       <Link
         href={`/?municipio=${encodeURIComponent(station.municipio)}&bacia=${encodeURIComponent(station.bacia)}&calha=${encodeURIComponent(station.calha)}`}
@@ -521,7 +531,7 @@ function RiskCard({
   alto: number | null;
   active: boolean;
   slim?: boolean;
-  emergencia?: { decreto: boolean } | null;
+  emergencia?: { decreto: boolean; municipal: boolean } | null;
 }) {
   return (
     <div
@@ -539,7 +549,12 @@ function RiskCard({
         <p className="mt-1.5 rounded-md border border-dashed px-2 py-1 text-[11px] font-bold" style={{ borderColor: EMERGENCIA_CONTORNO, color: EMERGENCIA_CONTORNO }}>
           Sob situação de emergência por estiagem
           <span className="block text-[10px] font-semibold text-text-mute">
-            {emergencia.decreto ? "Decreto reconhecido no cadastro" : "Decreto ainda não reconhecido no cadastro"} · independe do risco acima
+            {emergencia.decreto
+              ? "Decreto de estiagem reconhecido (estadual e/ou federal)"
+              : emergencia.municipal
+                ? "Decreto municipal de estiagem, sem reconhecimento ainda"
+                : "Sem decreto de estiagem registrado no COP"}{" "}
+            · independe do risco acima
           </span>
         </p>
       ) : null}
