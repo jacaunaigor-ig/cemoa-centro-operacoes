@@ -228,7 +228,7 @@ export function buildHydrologyPayload(
     : `${HYDRO_FONTE} · boletim ${boletim}`;
   const partes = [
     fonteViva,
-    "ANA às 16:00 (Manaus), cota ~07:00 do dia vigente",
+    "ANA às 08:00 e 16:00 (Manaus), cota ~07:00 do dia vigente",
     "Power BI / Fabric: cota mais próxima de 07:00 de Manaus (consulta 07 h e 16 h Brasília)",
   ];
   if (atualizadasFabric > 0) {
