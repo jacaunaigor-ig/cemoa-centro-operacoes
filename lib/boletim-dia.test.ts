@@ -30,9 +30,9 @@ function estacao(partial: Partial<HydroStation>): HydroStation {
   };
 }
 
-test("boletim hidrológico usa o dia vigente depois das 16 h de Manaus", () => {
-  const before = Date.parse("2026-10-08T15:00:00-04:00");
-  const after = Date.parse("2026-10-08T16:00:00-04:00");
+test("boletim hidrológico usa o dia vigente depois das 08 h de Manaus", () => {
+  const before = Date.parse("2026-10-08T07:59:00-04:00");
+  const after = Date.parse("2026-10-08T08:00:00-04:00");
   assert.equal(hydroBoletimDiaIso(before), "2026-10-07");
   assert.equal(hydroBoletimDiaIso(after), "2026-10-08");
 });
@@ -48,18 +48,18 @@ test("a cota operacional segue o dia do boletim e não o snapshot de setembro", 
     cotas: [10.5, 11.2],
     referencia: "2026-10-08",
   });
-  const antes = syncOperationalCota(serie, Date.parse("2026-10-08T15:00:00-04:00"));
+  const antes = syncOperationalCota(serie, Date.parse("2026-10-08T07:59:00-04:00"));
   assert.equal(antes.cota, 10.5);
   assert.equal(antes.semLeitura, false);
 
-  const depois = syncOperationalCota(serie, Date.parse("2026-10-08T16:00:00-04:00"));
+  const depois = syncOperationalCota(serie, Date.parse("2026-10-08T08:00:00-04:00"));
   assert.equal(depois.cota, 11.2);
   assert.equal(depois.variacao, 0.7);
   assert.equal(depois.tendencia, "SUBINDO");
 
   const antiga = syncOperationalCota(
     estacao({ dias: ["01/09"], cotas: [3], referencia: "2026-09-01", cota: 3, semLeitura: false }),
-    Date.parse("2026-10-08T16:00:00-04:00"),
+    Date.parse("2026-10-08T08:00:00-04:00"),
   );
   assert.equal(antiga.cota, null);
   assert.equal(antiga.semLeitura, true);

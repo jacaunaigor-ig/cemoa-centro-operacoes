@@ -89,7 +89,7 @@ export function buildSourceHealth(input: {
       label: "ANA hidro",
       tone: toneFromAge(input.anaAt, now, HIDRO_AMARELO_MS, HIDRO_VERMELHO_MS),
       at: input.anaAt,
-      detalhe: "cota ~07 h · consulta 16 h",
+      detalhe: "cota ~07 h · consulta 08 h e 16 h",
     },
     {
       id: "fabric",

@@ -1,8 +1,8 @@
 /** Horários oficiais do boletim hidrológico. */
 export const FUSO_BRASILIA = "America/Sao_Paulo";
 export const FUSO_MANAUS = "America/Manaus";
-/** ANA hidrologia: uma consulta por dia, às 16 h de Manaus. */
-export const ANA_HORAS = [16] as const;
+/** ANA hidrologia: consulta às 08 h (cota das 07 h já publicada) e às 16 h de Manaus. */
+export const ANA_HORAS = [8, 16] as const;
 /** Cota do dia vigente: 07:00 de Manaus ou a leitura mais próxima. */
 export const ANA_COTA_HORA = 7;
 /** Power BI / Fabric: 07:00 e 16:00 (Brasília). */

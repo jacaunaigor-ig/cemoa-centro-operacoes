@@ -9,10 +9,10 @@ Corte de 8 de outubro de 2026. O Centro já opera os cinco produtos de alerta, o
 | Capacidade | Estado | Nota |
 | --- | --- | --- |
 | Ar / App SELVA | Pronto | Faixas US AQI e pior sensor; o painel sobe se o monitor piora |
-| ANA hidrologia | Pronto | Uma consulta às 16 h (Manaus); cota das 07 h do dia vigente |
+| ANA hidrologia | Pronto | Consulta às 08 h e 16 h (Manaus); cota das 07 h do dia vigente |
 | ANA chuva | Pronto | 15 min; só estação com leitura recente |
 | GOES-19 CH13 | Pronto | Acervo DISSM; recorte do Amazonas abaixo do acumulado |
-| Boletim hidrológico | Pronto | Depois das 16 h (Manaus) a data é o dia vigente; o cartão separa cota de hoje e série antiga |
+| Boletim hidrológico | Pronto | Depois das 08 h (Manaus) a data é o dia vigente; o cartão separa cota de hoje e série antiga |
 | Cobertura de chuva | Pronto | Sem estação, sem leitura, 0 mm e chuva ficam distintos na lista e no mapa |
 
 ## P0 — Fechar a entrega do plantão (1–2 semanas)

@@ -13,7 +13,7 @@ export function hydroTodayIso(now = Date.now()): string {
   }).format(new Date(now));
 }
 
-/** Dia do boletim em vigor: hoje a partir das 16 h de Manaus; antes disso, o dia anterior. */
+/** Dia do boletim em vigor: hoje a partir das 08 h de Manaus (cota das 07 h já publicada); antes disso, o dia anterior. */
 export function hydroBoletimDiaIso(now = Date.now()): string {
   const today = hydroTodayIso(now);
   const clock = relogioDoFuso(now, FUSO_MANAUS);
