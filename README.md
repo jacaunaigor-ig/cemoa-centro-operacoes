@@ -49,6 +49,7 @@ Veja `.env.example`. Nunca versione chaves reais.
 
 ## Documentação
 
+- [Manual do painel (todos os botões e funções)](docs/manual-painel.md)
 - [Operação do plantão](docs/operacao.md)
 - [Produtos de alerta e camadas do mapa](docs/produtos-de-alerta.md)
 - [Metodologia de risco (IVM, IRE, IRG)](docs/metodologia-risco.md)
