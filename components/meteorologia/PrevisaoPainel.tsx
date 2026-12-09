@@ -24,9 +24,11 @@ import {
 import { norteDe, nortePrioritario, vistaDoDia } from "@/lib/cemoa-norte";
 import { getMunicipality } from "@/lib/municipalities";
 import { BACIA_TO_CALHA } from "@/lib/hydrology";
-import { exportPrevisaoConsensoPng } from "@/lib/export-previsao-png";
+import { exportPrevisao7dPng, exportPrevisaoConsensoPng } from "@/lib/export-previsao-png";
 import {
+  acumulado7d,
   comFonte,
+  FAIXAS_7D,
   janelaDaCamada,
   PREVISAO_METRICAS,
   textoMarcador,
@@ -255,6 +257,32 @@ export function PrevisaoPainel() {
     }
   }
 
+  async function baixarPng7d() {
+    if (gerandoPng) return;
+    setGerandoPng(true);
+    try {
+      await exportPrevisao7dPng({ ciclo: lote?.ciclo ?? null, modelos: modelos.map((m) => m.toUpperCase()), pontos: pontosConsenso });
+      toast.success("PNG da chuva mais provável em 7 dias exportado.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Não foi possível gerar o PNG.");
+    } finally {
+      setGerandoPng(false);
+    }
+  }
+
+  const botaoPng7d = (
+    <button
+      type="button"
+      disabled={gerandoPng || !pontosConsenso.some((ponto) => acumulado7d(ponto) != null)}
+      onClick={() => void baixarPng7d()}
+      title="Baixa um PNG do Amazonas com a chuva mais provável acumulada nos 7 dias da rodada (consenso)"
+      className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-bg/40 px-2.5 text-[12px] font-bold hover:bg-hover disabled:opacity-50 max-md:min-h-11"
+    >
+      <Download className="size-3.5" aria-hidden />
+      {gerandoPng ? "Gerando…" : "PNG 7 dias"}
+    </button>
+  );
+
   const botaoPng = (
     <button
       type="button"
@@ -326,6 +354,7 @@ export function PrevisaoPainel() {
             ))}
           </div>
           {STATIC_DEPLOY ? null : botaoPng}
+          {STATIC_DEPLOY ? null : botaoPng7d}
           <MapFocusButton />
         </MapChromeBar>
         <div className="pointer-events-none absolute bottom-6 left-2 z-[1100] rounded-xl border border-border bg-panel/90 px-2.5 py-2 text-[11px] shadow-[var(--shadow-card)] backdrop-blur-md">
@@ -418,7 +447,7 @@ export function PrevisaoPainel() {
             ) : null}
           </div>
           {isMobile || STATIC_DEPLOY ? null : <MapFocusButton />}
-          {STATIC_DEPLOY ? null : <span className="ml-auto">{botaoPng}</span>}
+          {STATIC_DEPLOY ? null : <span className="ml-auto flex gap-1.5">{botaoPng}{botaoPng7d}</span>}
           {STATIC_DEPLOY ? null : (
             <button
               type="button"
@@ -657,7 +686,7 @@ export function PrevisaoPainel() {
                 </div>
                 <div className="pointer-events-auto grid gap-1">
                   {camada ? (
-                    <p className="w-fit rounded-full bg-panel/90 px-2 py-1 text-[10px] font-semibold text-text-mute shadow-[var(--shadow-card)]">0 a 50 mm · {janela}</p>
+                    <p className="w-fit rounded-full bg-panel/90 px-2 py-1 text-[10px] font-semibold text-text-mute shadow-[var(--shadow-card)]">{metrica === "precip7d" ? "0 a 100 mm" : "0 a 50 mm"} · {janela}</p>
                   ) : null}
                   <div className="flex gap-1 overflow-x-auto rounded-2xl border border-border bg-panel/95 p-1 shadow-[var(--shadow-card)]" role="tablist" aria-label="Variável prevista">
                     {PREVISAO_METRICAS.map((item) => (
@@ -682,11 +711,17 @@ export function PrevisaoPainel() {
             {camada && !isMobile ? (
               <ul className="flex flex-wrap gap-2 text-[10px] text-text-mute">
                 <Legenda cor="#e8eef5" texto={`0 mm · ${janela}`} />
-                <Legenda cor="#c5ddf6" texto="< 5" />
-                <Legenda cor="#7eb6ea" texto="< 12,5" />
-                <Legenda cor="#3b82d6" texto="< 25" />
-                <Legenda cor="#1d4ed8" texto="< 50" />
-                <Legenda cor="#1e3a8a" texto="≥ 50 mm" />
+                {metrica === "precip7d" ? (
+                  [...FAIXAS_7D].reverse().map((faixa) => <Legenda key={faixa.rotulo} cor={faixa.cor} texto={faixa.rotulo} />)
+                ) : (
+                  <>
+                    <Legenda cor="#c5ddf6" texto="< 5" />
+                    <Legenda cor="#7eb6ea" texto="< 12,5" />
+                    <Legenda cor="#3b82d6" texto="< 25" />
+                    <Legenda cor="#1d4ed8" texto="< 50" />
+                    <Legenda cor="#1e3a8a" texto="≥ 50 mm" />
+                  </>
+                )}
               </ul>
             ) : null}
             </div>
@@ -930,6 +965,7 @@ export function PrevisaoPainel() {
 
 const ROTULO_CURTO: Partial<Record<PrevisaoMetrica, string>> = {
   precip24h: "Chuva",
+  precip7d: "7 dias",
   p90: "Máximo",
   prob24h: "Chance",
   temp: "Temp.",
