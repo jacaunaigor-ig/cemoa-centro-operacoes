@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { CloudRain, CloudSun, Droplets, FileText, Flame, Gauge, Siren, ThermometerSun } from "lucide-react";
+import { CloudRain, CloudSun, Droplets, FileText, Flame, Gauge, Search, Siren, ThermometerSun } from "lucide-react";
 import { BoletimDia } from "@/components/meteorologia/BoletimDia";
 import { CemoaMeteograma } from "@/components/meteorologia/CemoaMeteograma";
 import { PrevisaoMap } from "@/components/meteorologia/PrevisaoMap";
@@ -22,6 +22,7 @@ import {
 } from "@/lib/boletim-chuva";
 import { norteDe, nortePrioritario, vistaDoDia } from "@/lib/cemoa-norte";
 import { getMunicipality } from "@/lib/municipalities";
+import { BACIA_TO_CALHA } from "@/lib/hydrology";
 import {
   comFonte,
   janelaDaCamada,
@@ -65,6 +66,7 @@ export function PrevisaoPainel() {
   const [soChuva, setSoChuva] = useState(false);
   const [boletimAberto, setBoletimAberto] = useState(false);
   const [vista, setVista] = useState<"mapa" | "lista">("mapa");
+  const [busca, setBusca] = useState("");
   const [fonte, setFonte] = useState<FontePrevisao>("combinado");
   const [rodando, setRodando] = useState(false);
   const [avisoRodada, setAvisoRodada] = useState<string | null>(null);
@@ -186,6 +188,25 @@ export function PrevisaoPainel() {
       return bv - av || a.nome.localeCompare(b.nome, "pt-BR");
     });
   }, [pontos, comNorte, soNorte, soEmissao, soChuva, nomesEmissao, metrica]);
+
+  const porCalha = useMemo(() => {
+    const termo = semAcento(busca.trim());
+    const base = termo ? ordenados.filter((ponto) => semAcento(ponto.nome).includes(termo)) : ordenados;
+    const grupos = new Map<string, PrevisaoPonto[]>();
+    for (const ponto of base) {
+      const calha = calhaDe(ponto);
+      const lista = grupos.get(calha);
+      if (lista) lista.push(ponto);
+      else grupos.set(calha, [ponto]);
+    }
+    const topo = (lista: PrevisaoPonto[]) => Math.max(-1, ...lista.map((ponto) => valorPrevisao(ponto, metrica) ?? -1));
+    return {
+      total: base.length,
+      grupos: [...grupos.entries()]
+        .map(([calha, itens]) => ({ calha, itens }))
+        .sort((a, b) => topo(b.itens) - topo(a.itens) || a.calha.localeCompare(b.calha, "pt-BR")),
+    };
+  }, [ordenados, busca, metrica]);
 
   const foco = pontos.find((ponto) => ponto.nome === selected) ?? null;
   const comChuva = pontos.filter((ponto) => (ponto.precip24hMm ?? 0) >= 10).length;
@@ -741,34 +762,58 @@ export function PrevisaoPainel() {
             </div>
             )}
             <div className={cn(isMobile ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "flex min-h-52 flex-1 flex-col")}>
-              <p className="px-3 pt-2 text-[10px] font-bold tracking-[0.14em] text-text-mute uppercase">Municípios · {ordenados.length}</p>
-              <ul className={cn("grid content-start gap-1.5 p-2", isMobile ? "min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain" : "min-h-0 flex-1 overflow-auto")}>
-              {ordenados.map((ponto) => {
-                const obs = chuva?.byNome[ponto.nome] ?? chuva?.byId[ponto.id];
-                const norte = norteDe(ponto, obs, diaAtual);
-                const sinal = indicativoChuva(ponto);
-                const bacia = getMunicipality(ponto.nome)?.bacia;
-                return (
-                  <li key={ponto.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelected((atual) => (atual === ponto.nome ? null : ponto.nome))}
-                      className={cn(
-                        "flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition hover:border-sky-500/40 hover:bg-hover max-md:min-h-11",
-                        selected === ponto.nome ? "border-sky-600 bg-sky-500/10 shadow-[var(--shadow-card)]" : "border-border bg-bg/40",
-                      )}
-                    >
-                      <span className={cn("size-2 shrink-0 rounded-full", corNorte(norte.nivel))} />
-                      <span className="min-w-0 flex-1 truncate text-[13px] font-bold">{ponto.nome}</span>
-                      {sinal ? <Marca nivel={sinal.nivel} /> : null}
-                      {ponto.consensoNivel ? <Acordo nivel={ponto.consensoNivel} /> : null}
-                      <span className="hidden max-w-[7rem] truncate text-[11px] text-text-mute xl:block">{bacia}</span>
-                      <span className="shrink-0 font-mono text-[12px] font-bold tabular-nums">{textoMarcador(ponto, metrica)}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+              <div className="flex items-center gap-2 px-3 pt-2">
+                <p className="shrink-0 text-[10px] font-bold tracking-[0.14em] text-text-mute uppercase">Municípios · {porCalha.total}</p>
+                <label className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-text-mute" aria-hidden />
+                  <input
+                    type="search"
+                    value={busca}
+                    onChange={(evento) => setBusca(evento.target.value)}
+                    placeholder="Buscar município…"
+                    aria-label="Buscar município pelo nome"
+                    className="h-8 w-full rounded-lg border border-border bg-bg/40 pr-2 pl-7 text-[12px] outline-none focus:border-sky-500"
+                  />
+                </label>
+              </div>
+              <div className={cn("grid content-start gap-1.5 p-2", isMobile ? "min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain" : "min-h-0 flex-1 overflow-auto")}>
+                {porCalha.grupos.length === 0 ? (
+                  <p className="px-2 py-6 text-center text-[12px] text-text-mute">Nenhum município encontrado{busca.trim() ? ` para “${busca.trim()}”` : ""}.</p>
+                ) : null}
+                {porCalha.grupos.map((grupo) => (
+                  <section key={grupo.calha} aria-label={`Calha ${grupo.calha}`} className="grid content-start gap-1.5">
+                    <div className="sticky top-0 z-10 flex items-center justify-between gap-2 rounded-lg bg-panel-2 px-2.5 py-1.5">
+                      <span className="text-[11px] font-black tracking-[0.12em] text-text uppercase">{grupo.calha}</span>
+                      <span className="rounded-full bg-hover px-2 py-0.5 font-mono text-[10px] font-bold text-text-dim">{grupo.itens.length}</span>
+                    </div>
+                    <ul className="grid content-start gap-1.5">
+                      {grupo.itens.map((ponto) => {
+                        const obs = chuva?.byNome[ponto.nome] ?? chuva?.byId[ponto.id];
+                        const norte = norteDe(ponto, obs, diaAtual);
+                        const sinal = indicativoChuva(ponto);
+                        return (
+                          <li key={ponto.id}>
+                            <button
+                              type="button"
+                              onClick={() => setSelected((atual) => (atual === ponto.nome ? null : ponto.nome))}
+                              className={cn(
+                                "flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition hover:border-sky-500/40 hover:bg-hover max-md:min-h-11",
+                                selected === ponto.nome ? "border-sky-600 bg-sky-500/10 shadow-[var(--shadow-card)]" : "border-border bg-bg/40",
+                              )}
+                            >
+                              <span className={cn("size-2 shrink-0 rounded-full", corNorte(norte.nivel))} />
+                              <span className="min-w-0 flex-1 truncate text-[13px] font-bold">{ponto.nome}</span>
+                              {sinal ? <Marca nivel={sinal.nivel} /> : null}
+                              {ponto.consensoNivel ? <Acordo nivel={ponto.consensoNivel} /> : null}
+                              <span className="shrink-0 font-mono text-[12px] font-bold tabular-nums">{textoMarcador(ponto, metrica)}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
+              </div>
             </div>
           </aside>
         </div>
@@ -846,6 +891,15 @@ const ROTULO_CURTO: Partial<Record<PrevisaoMetrica, string>> = {
   prob24h: "Chance",
   temp: "Temp.",
 };
+
+function semAcento(texto: string) {
+  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+function calhaDe(ponto: Pick<PrevisaoPonto, "id" | "nome">) {
+  const bacia = (getMunicipality(ponto.id) ?? getMunicipality(ponto.nome))?.bacia;
+  return (bacia && BACIA_TO_CALHA[bacia]) || bacia || "Outras";
+}
 
 function dataPainel(iso: string) {
   const [ano, mes, dia] = iso.split("-");
