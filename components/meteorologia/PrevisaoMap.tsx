@@ -8,13 +8,13 @@ import { AMAZONAS_CENTER, fitMapToAmazonas } from "@/lib/map";
 import { addMapCoordinates } from "@/lib/map-coordinates";
 import {
   corMarcador,
-  precipDaCamada,
+  acumulado7d,
+  corCamadaChuva,
   textoMarcador,
   tintaMarcador,
   type PrevisaoMetrica,
   type PrevisaoPonto,
 } from "@/lib/open-meteo";
-import { rainHeatColor } from "@/lib/rainfall-display";
 import { loadMunicipalMesh } from "@/lib/stain-clip";
 
 const NEUTRO = "#dbe4ef";
@@ -148,7 +148,7 @@ export function PrevisaoMap({
     const { metrica: atual, camada: ligar, selected: foco } = stateRef.current;
     const ponto = pontoDe(nome);
     const on = foco === nome;
-    const fill = ligar && ponto ? rainHeatColor(precipDaCamada(ponto, atual)) : NEUTRO;
+    const fill = ligar && ponto ? corCamadaChuva(ponto, atual) : NEUTRO;
     return {
       color: on ? "#0f172a" : "#64748b",
       weight: on ? 2.4 : 0.7,
@@ -177,6 +177,7 @@ export function PrevisaoMap({
         ponto.categoria || "Previsão CEMOA",
         `mais provável ${ponto.precip24hMm ?? "—"} mm · acumulado máximo ${ponto.chuvaP90 ?? "—"} mm`,
         `chance ${ponto.prob24h ?? "—"}% · máxima ${ponto.tempMaxC ?? "—"} °C`,
+        ...(acumulado7d(ponto) != null ? [`7 dias: ${acumulado7d(ponto)} mm mais provável`] : []),
       ].join("<br>");
       L.marker([ponto.lat, ponto.lon], { icon, keyboard: false })
         .bindTooltip(dica, { direction: "top" })

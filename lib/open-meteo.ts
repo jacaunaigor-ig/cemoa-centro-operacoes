@@ -9,10 +9,11 @@ export const PREVISAO_TTL_MS = 30 * 60_000;
 const HORAS_6 = 6;
 const HORAS_24 = 24;
 
-export type PrevisaoMetrica = "precip6h" | "precip24h" | "p90" | "temp" | "prob6h" | "prob24h";
+export type PrevisaoMetrica = "precip6h" | "precip24h" | "precip7d" | "p90" | "temp" | "prob6h" | "prob24h";
 
 export const PREVISAO_METRICAS: Array<{ id: PrevisaoMetrica; label: string }> = [
   { id: "precip24h", label: "Chuva mais provável" },
+  { id: "precip7d", label: "Mais provável · 7 dias" },
   { id: "p90", label: "Acumulado máximo" },
   { id: "prob24h", label: "Chance de chuva" },
   { id: "temp", label: "Temperatura" },
@@ -284,7 +285,35 @@ export function comFonte(ponto: PrevisaoPonto, fonte: FontePrevisao): PrevisaoPo
   return { ...ponto, dias };
 }
 
+/** Soma da chuva mais provável (P50) de todos os dias da rodada, em mm. Nulo se o município não tem série. */
+export function acumulado7d(ponto: PrevisaoPonto): number | null {
+  const dias = ponto.dias ?? [];
+  if (!dias.length) return null;
+  const total = dias.reduce((soma, dia) => soma + (Number.isFinite(dia.chuvaP50) ? dia.chuvaP50 : 0), 0);
+  return Math.round(total * 10) / 10;
+}
+
+/** Faixas do acumulado de 7 dias (a escala de 24 h cabe em 50 mm; a semana não). */
+export const FAIXAS_7D = [
+  { min: 100, cor: "#1e3a8a", rotulo: "≥ 100 mm" },
+  { min: 50, cor: "#1d4ed8", rotulo: "50 a 100 mm" },
+  { min: 25, cor: "#3b82d6", rotulo: "25 a 50 mm" },
+  { min: 10, cor: "#7eb6ea", rotulo: "10 a 25 mm" },
+  { min: 0.1, cor: "#c5ddf6", rotulo: "< 10 mm" },
+] as const;
+
+export function corAcumulado7d(mm: number | null | undefined) {
+  if (mm == null || !Number.isFinite(mm)) return rainHeatColor(null);
+  return FAIXAS_7D.find((faixa) => mm >= faixa.min)?.cor ?? rainHeatColor(0);
+}
+
+/** Cor do polígono do município na camada de chuva escolhida. */
+export function corCamadaChuva(ponto: PrevisaoPonto, metrica: PrevisaoMetrica) {
+  return metrica === "precip7d" ? corAcumulado7d(acumulado7d(ponto)) : rainHeatColor(precipDaCamada(ponto, metrica));
+}
+
 export function valorPrevisao(ponto: PrevisaoPonto, metrica: PrevisaoMetrica): number | null {
+  if (metrica === "precip7d") return acumulado7d(ponto);
   if (metrica === "precip6h") return ponto.precip6hMm;
   if (metrica === "precip24h") return ponto.precip24hMm;
   if (metrica === "p90") return ponto.chuvaP90 ?? null;
@@ -320,6 +349,7 @@ export function corMarcador(ponto: PrevisaoPonto, metrica: PrevisaoMetrica) {
   const valor = valorPrevisao(ponto, metrica);
   if (metrica === "temp") return valor == null ? "#9aa3b2" : corTemperatura(valor);
   if (metrica === "prob6h" || metrica === "prob24h") return corProbabilidade(valor);
+  if (metrica === "precip7d") return corAcumulado7d(valor);
   return rainHeatColor(valor);
 }
 
@@ -335,6 +365,7 @@ export function tintaMarcador(cor: string) {
 
 export function janelaDaCamada(metrica: PrevisaoMetrica) {
   if (metrica === "p90") return "acumulado máximo";
+  if (metrica === "precip7d") return "chuva mais provável em 7 dias";
   if (metrica === "temp") return "máxima do dia";
   if (metrica === "prob24h" || metrica === "prob6h") return "chance de chuva";
   if (metrica === "precip6h") return "6 h";
