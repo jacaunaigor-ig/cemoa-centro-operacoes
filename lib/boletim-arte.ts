@@ -1,6 +1,7 @@
 import { pdfDeJpegs, type PaginaJpeg } from "./boletim-pdf";
 import { dataBoletim, type FaixaBoletim, type NivelEmissao, type PoloBoletim } from "./boletim-chuva";
 import { RISK_LABELS } from "./risk";
+import { desenharMarca } from "./png-marca";
 import type { RiskLevel } from "./types";
 
 export type ArteBoletim = {
@@ -94,9 +95,7 @@ export function desenharBoletim(ctx: CanvasRenderingContext2D, arte: ArteBoletim
   ctx.fillStyle = "#38bdf8";
   ctx.fillRect(0, 188, LARGURA, 4);
 
-  ctx.fillStyle = "#7dd3fc";
-  ctx.font = `700 12px ${FONTE}`;
-  ctx.fillText("DEFESA CIVIL DO AMAZONAS  ·  CEMOA", 40, 42);
+  desenharMarca(ctx, 40, 16, 46, { fonte: FONTE });
   ctx.fillStyle = "#ffffff";
   ctx.font = `800 38px ${FONTE}`;
   ctx.fillText(`Boletim de ${dataBoletim(arte.dia)}`, 40, 92);

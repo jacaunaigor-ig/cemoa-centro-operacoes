@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import Link from "next/link";
-import { CloudRain, CloudSun, Droplets, FileText, Flame, Gauge, Search, Siren, ThermometerSun } from "lucide-react";
+import { CloudRain, CloudSun, Download, Droplets, FileText, Flame, Gauge, Search, Siren, ThermometerSun } from "lucide-react";
 import { BoletimDia } from "@/components/meteorologia/BoletimDia";
 import { CemoaMeteograma } from "@/components/meteorologia/CemoaMeteograma";
 import { PrevisaoMap } from "@/components/meteorologia/PrevisaoMap";
@@ -23,6 +24,7 @@ import {
 import { norteDe, nortePrioritario, vistaDoDia } from "@/lib/cemoa-norte";
 import { getMunicipality } from "@/lib/municipalities";
 import { BACIA_TO_CALHA } from "@/lib/hydrology";
+import { exportPrevisaoConsensoPng } from "@/lib/export-previsao-png";
 import {
   comFonte,
   janelaDaCamada,
@@ -67,6 +69,7 @@ export function PrevisaoPainel() {
   const [boletimAberto, setBoletimAberto] = useState(false);
   const [vista, setVista] = useState<"mapa" | "lista">("mapa");
   const [busca, setBusca] = useState("");
+  const [gerandoPng, setGerandoPng] = useState(false);
   const [fonte, setFonte] = useState<FontePrevisao>("combinado");
   const [rodando, setRodando] = useState(false);
   const [avisoRodada, setAvisoRodada] = useState<string | null>(null);
@@ -222,6 +225,12 @@ export function PrevisaoPainel() {
         .slice(0, 5),
     [pontos],
   );
+  const posicaoPorNome = useMemo(() => {
+    const ranking = [...pontos]
+      .filter((ponto) => ponto.precip24hMm != null)
+      .sort((a, b) => (b.precip24hMm ?? 0) - (a.precip24hMm ?? 0) || (b.chuvaP90 ?? 0) - (a.chuvaP90 ?? 0) || a.nome.localeCompare(b.nome, "pt-BR"));
+    return { total: ranking.length, ordem: new Map(ranking.map((ponto, indice) => [ponto.nome, indice + 1])) };
+  }, [pontos]);
   const topoMaiores = Math.max(1, ...maioresDia.map((ponto) => ponto.chuvaP90 ?? ponto.precip24hMm ?? 0));
   const modelos = lote?.modelo ? modelosDaRodada(lote.modelo) : [];
   const acordo = useMemo(() => {
@@ -232,6 +241,32 @@ export function PrevisaoPainel() {
       baixo: pontos.filter((ponto) => ponto.consensoNivel === 1).length,
     };
   }, [modelos.length, pontos]);
+
+  async function baixarPngConsenso() {
+    if (!diaAtual || gerandoPng) return;
+    setGerandoPng(true);
+    try {
+      await exportPrevisaoConsensoPng({ dia: diaAtual, ciclo: lote?.ciclo ?? null, modelos: modelos.map((m) => m.toUpperCase()), pontos: pontosConsenso });
+      toast.success(`PNG da previsão em consenso de ${dataPainel(diaAtual)} exportado.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Não foi possível gerar o PNG.");
+    } finally {
+      setGerandoPng(false);
+    }
+  }
+
+  const botaoPng = (
+    <button
+      type="button"
+      disabled={gerandoPng || !diaAtual || !pontosConsenso.length}
+      onClick={() => void baixarPngConsenso()}
+      title="Baixa um PNG do Amazonas com a previsão de chuva em consenso para o dia selecionado"
+      className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-bg/40 px-2.5 text-[12px] font-bold hover:bg-hover disabled:opacity-50 max-md:min-h-11"
+    >
+      <Download className="size-3.5" aria-hidden />
+      {gerandoPng ? "Gerando…" : "PNG consenso"}
+    </button>
+  );
 
   // Sala de situação: mapa em tela cheia, painel dos municípios com chuva relevante e ficha do município.
   if (mapFocus && !isMobile && !STATIC_DEPLOY) {
@@ -245,7 +280,7 @@ export function PrevisaoPainel() {
           nome: ponto.nome,
           rotulo: sinal ? RISK_LABELS[sinal.nivel] : "Chuva",
           cor: rainHeatColor(ponto.precip24hMm),
-          detalhe: `${formatMmShort(ponto.precip24hMm)} mm · até ${formatMmShort(ponto.chuvaP90)} mm`,
+          detalhe: `${formatMmShort(ponto.precip24hMm)} mm · até ${formatMmShort(ponto.chuvaP90)} mm${ponto.prob24h != null ? ` · ${Math.round(ponto.prob24h)}%` : ""} · ${calhaDe(ponto)}`,
         };
       });
     return (
@@ -290,6 +325,7 @@ export function PrevisaoPainel() {
               </button>
             ))}
           </div>
+          {STATIC_DEPLOY ? null : botaoPng}
           <MapFocusButton />
         </MapChromeBar>
         <div className="pointer-events-none absolute bottom-6 left-2 z-[1100] rounded-xl border border-border bg-panel/90 px-2.5 py-2 text-[11px] shadow-[var(--shadow-card)] backdrop-blur-md">
@@ -326,6 +362,8 @@ export function PrevisaoPainel() {
               <Foco
                 key={foco.nome}
                 ponto={foco}
+                posicao={posicaoPorNome.ordem.get(foco.nome) ?? null}
+                totalRanking={posicaoPorNome.total}
                 chuva={chuva}
                 dia={diaAtual}
                 fonte={fonte}
@@ -380,12 +418,13 @@ export function PrevisaoPainel() {
             ) : null}
           </div>
           {isMobile || STATIC_DEPLOY ? null : <MapFocusButton />}
+          {STATIC_DEPLOY ? null : <span className="ml-auto">{botaoPng}</span>}
           {STATIC_DEPLOY ? null : (
             <button
               type="button"
               disabled={rodando}
               onClick={() => void rodarModelos()}
-              className="ml-auto min-h-11 shrink-0 rounded-lg border border-sky-700 bg-sky-700 px-3 text-[12px] font-bold text-white disabled:opacity-60"
+              className="min-h-11 shrink-0 rounded-lg border border-sky-700 bg-sky-700 px-3 text-[12px] font-bold text-white disabled:opacity-60"
             >
               {rodando ? "Rodando ECMWF e ICON…" : "Rodar ECMWF e ICON"}
             </button>
@@ -747,6 +786,8 @@ export function PrevisaoPainel() {
                   <Foco
                     key={foco.nome}
                     ponto={foco}
+                    posicao={posicaoPorNome.ordem.get(foco.nome) ?? null}
+                    totalRanking={posicaoPorNome.total}
                     chuva={chuva}
                     dia={diaAtual}
                     fonte={fonte}
@@ -823,6 +864,8 @@ export function PrevisaoPainel() {
         <FichaSheet nome={foco.nome} onFechar={() => setSelected(null)}>
           <Foco
             ponto={foco}
+            posicao={posicaoPorNome.ordem.get(foco.nome) ?? null}
+            totalRanking={posicaoPorNome.total}
             chuva={chuva}
             dia={diaAtual}
             fonte={fonte}
@@ -1171,6 +1214,8 @@ function corNorte(nivel: string) {
 
 function Foco({
   ponto,
+  posicao = null,
+  totalRanking = 0,
   chuva,
   dia,
   onFechar,
@@ -1181,6 +1226,8 @@ function Foco({
   rotuloFechar = "Voltar à lista",
 }: {
   ponto: PrevisaoPonto;
+  posicao?: number | null;
+  totalRanking?: number;
   chuva: RainfallPayload | null;
   dia: string | null;
   onFechar: () => void;
@@ -1194,7 +1241,8 @@ function Foco({
   const norte = norteDe(ponto, obs, dia);
   const diaSerie = ponto.dias?.find((item) => item.data === dia);
   const sinal = indicativoChuva(ponto);
-  const bacia = getMunicipality(ponto.nome)?.bacia ?? "Amazonas";
+  const calha = calhaDe(ponto);
+  const probabilidade = ponto.prob24h;
 
   return (
     <div className="grid gap-2.5 text-[12px]">
@@ -1209,7 +1257,12 @@ function Foco({
             <p className="truncate text-lg font-black tracking-tight">{ponto.nome}</p>
             <CarimboConsenso texto={ponto.consenso} fonte={fonte} onFonte={onFonte} />
           </span>
-          <p className="text-text-mute">{bacia} · {ponto.categoria || "tempo variável"}{ponto.periodo ? `, ${ponto.periodo.toLowerCase()}` : ""}</p>
+          <p className="text-text-mute">Calha {calha} · {ponto.categoria || "tempo variável"}{ponto.periodo ? `, ${ponto.periodo.toLowerCase()}` : ""}</p>
+          {posicao ? (
+            <p className="mt-0.5 inline-flex items-center gap-1 rounded-full border border-border bg-bg/50 px-2 py-0.5 text-[10px] font-bold text-text-dim">
+              {posicao}º de {totalRanking} em chuva mais provável{probabilidade != null ? ` · chance ${Math.round(probabilidade)}%` : ""}
+            </p>
+          ) : null}
         </div>
         <button type="button" onClick={() => onMetrica("temp")} className="rounded-2xl bg-orange-500/10 px-3 py-1.5 text-right hover:bg-orange-500/20">
           <p className="font-mono text-2xl leading-none font-black text-orange-500">{ponto.tempMaxC != null ? `${Math.round(ponto.tempMaxC)}°` : "—"}</p>
