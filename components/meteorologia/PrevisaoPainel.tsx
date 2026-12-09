@@ -29,6 +29,7 @@ import { exportPrevisao7dPng, exportPrevisaoConsensoPng } from "@/lib/export-pre
 import {
   acumulado7d,
   comFonte,
+  corAcumulado7d,
   FAIXAS_7D,
   janelaDaCamada,
   PREVISAO_METRICAS,
@@ -299,19 +300,32 @@ export function PrevisaoPainel() {
 
   // Sala de situação: mapa em tela cheia, painel dos municípios com chuva relevante e ficha do município.
   if (mapFocus && !isMobile && !STATIC_DEPLOY) {
+    const modo7d = metrica === "precip7d";
     const itensSala: SalaItem[] = pontos
-      .filter((ponto) => (ponto.precip24hMm ?? 0) >= 10 || nomesEmissao.has(ponto.nome))
-      .sort((a, b) => (b.chuvaP90 ?? b.precip24hMm ?? 0) - (a.chuvaP90 ?? a.precip24hMm ?? 0) || a.nome.localeCompare(b.nome, "pt-BR"))
+      .filter((ponto) => (modo7d ? (acumulado7d(ponto) ?? 0) >= 25 : (ponto.precip24hMm ?? 0) >= 10) || nomesEmissao.has(ponto.nome))
+      .sort((a, b) =>
+        modo7d
+          ? (acumulado7d(b) ?? 0) - (acumulado7d(a) ?? 0) || a.nome.localeCompare(b.nome, "pt-BR")
+          : (b.chuvaP90 ?? b.precip24hMm ?? 0) - (a.chuvaP90 ?? a.precip24hMm ?? 0) || a.nome.localeCompare(b.nome, "pt-BR"),
+      )
       .map((ponto) => {
         const sinal = indicativoChuva(ponto);
+        const total = acumulado7d(ponto);
         return {
           id: ponto.id,
           nome: ponto.nome,
-          rotulo: sinal ? RISK_LABELS[sinal.nivel] : "Chuva",
-          cor: rainHeatColor(ponto.precip24hMm),
-          detalhe: `${formatMmShort(ponto.precip24hMm)} mm · até ${formatMmShort(ponto.chuvaP90)} mm${ponto.prob24h != null ? ` · ${Math.round(ponto.prob24h)}%` : ""} · ${calhaDe(ponto)}`,
+          rotulo: modo7d ? "7 dias" : sinal ? RISK_LABELS[sinal.nivel] : "Chuva",
+          cor: modo7d ? corAcumulado7d(total) : rainHeatColor(ponto.precip24hMm),
+          detalhe: modo7d
+            ? `${formatMmShort(total)} mm em 7 dias · hoje ${formatMmShort(ponto.precip24hMm)} mm · ${calhaDe(ponto)}`
+            : `${formatMmShort(ponto.precip24hMm)} mm · até ${formatMmShort(ponto.chuvaP90)} mm${ponto.prob24h != null ? ` · ${Math.round(ponto.prob24h)}%` : ""} · ${calhaDe(ponto)}`,
         };
       });
+    const contagem7d = FAIXAS_7D.map((faixa, i) => {
+      const teto = i === 0 ? Infinity : FAIXAS_7D[i - 1]!.min;
+      return { ...faixa, n: pontos.filter((ponto) => { const v = acumulado7d(ponto); return v != null && v >= faixa.min && v < teto; }).length };
+    });
+    const sem7d = pontos.filter((ponto) => (acumulado7d(ponto) ?? 0) < FAIXAS_7D[FAIXAS_7D.length - 1]!.min).length;
     return (
       <section className="relative flex min-h-0 w-full min-w-0 flex-1">
         {pontos.length ? (
@@ -332,22 +346,43 @@ export function PrevisaoPainel() {
           mapFocus
           status={
             <span className="font-semibold text-text">
-              Previsão CEMOA · {diaAtual ? dataPainel(diaAtual) : "—"}
+              Previsão CEMOA · {modo7d ? "acumulado de 7 dias" : diaAtual ? dataPainel(diaAtual) : "—"}
               {lote?.ciclo ? ` · rodada ${lote.ciclo}` : ""}
             </span>
           }
         >
-          <div className="flex gap-1" role="tablist" aria-label="Dia da rodada">
+          <div className="flex gap-1" role="tablist" aria-label="O que o mapa mostra">
+            {([
+              ["precip24h", "Chuva mais provável"],
+              ["precip7d", "Acumulado 7 dias"],
+            ] as const).map(([id, rotulo]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={metrica === id}
+                onClick={() => setMetrica(id)}
+                className={cn(
+                  "min-h-8 rounded-lg border px-2 text-[11px] font-bold",
+                  metrica === id ? "border-sky-600 bg-sky-700 text-white" : "border-border bg-bg/40",
+                )}
+              >
+                {rotulo}
+              </button>
+            ))}
+          </div>
+          <div className={cn("flex gap-1", modo7d && "opacity-50")} role="tablist" aria-label="Dia da rodada" title={modo7d ? "No acumulado de 7 dias o mapa soma todos os dias da rodada" : undefined}>
             {dias.map((dia, index) => (
               <button
                 key={dia.data}
                 type="button"
                 role="tab"
-                aria-selected={offset === index}
+                aria-selected={!modo7d && offset === index}
+                disabled={modo7d}
                 onClick={() => setOffset(index)}
                 className={cn(
                   "min-h-8 rounded-lg border px-2 text-[11px] font-bold",
-                  offset === index ? "border-sky-600 bg-sky-700 text-white" : "border-border bg-bg/40",
+                  !modo7d && offset === index ? "border-sky-600 bg-sky-700 text-white" : "border-border bg-bg/40",
                 )}
               >
                 {dia.data === lote?.diaOperacional && lote?.vigente !== false ? "Hoje" : dia.rotulo}
@@ -359,22 +394,46 @@ export function PrevisaoPainel() {
           <MapFocusButton />
         </MapChromeBar>
         <div className="pointer-events-none absolute bottom-6 left-2 z-[1100] rounded-xl border border-border bg-panel/90 px-2.5 py-2 text-[11px] shadow-[var(--shadow-card)] backdrop-blur-md">
-          <p className="mb-1 font-bold">Chuva mais provável em 24 h</p>
-          <ul className="grid gap-0.5">
-            {([
-              ["≥ 50 mm", 50],
-              ["25 a 50 mm", 25],
-              ["12,5 a 25 mm", 12.5],
-              ["5 a 12,5 mm", 5],
-              ["< 5 mm", 1],
-            ] as const).map(([rotulo, mm]) => (
-              <li key={rotulo} className="flex items-center gap-1.5">
-                <span className="size-3 rounded-sm border border-black/10" style={{ background: rainHeatColor(mm) }} />
-                {rotulo}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-text-mute">Mais escuro = mais chuva</p>
+          {modo7d ? (
+            <>
+              <p className="font-bold">Acumulado em 7 dias</p>
+              <p className="mb-1 text-text-mute">Chuva mais provável somada nos dias da rodada</p>
+              <ul className="grid gap-0.5">
+                {contagem7d.map((faixa) => (
+                  <li key={faixa.rotulo} className="flex items-center gap-1.5">
+                    <span className="size-3 rounded-sm border border-black/10" style={{ background: faixa.cor }} />
+                    <span className="flex-1">{faixa.rotulo}</span>
+                    <span className="font-mono tabular-nums text-text-mute">{faixa.n} mun.</span>
+                  </li>
+                ))}
+                <li className="flex items-center gap-1.5">
+                  <span className="size-3 rounded-sm border border-black/10" style={{ background: rainHeatColor(0) }} />
+                  <span className="flex-1">sem chuva relevante</span>
+                  <span className="font-mono tabular-nums text-text-mute">{sem7d} mun.</span>
+                </li>
+              </ul>
+              <p className="mt-1 text-text-mute">Mais escuro = mais chuva na semana</p>
+            </>
+          ) : (
+            <>
+              <p className="mb-1 font-bold">Chuva mais provável em 24 h</p>
+              <ul className="grid gap-0.5">
+                {([
+                  ["≥ 50 mm", 50],
+                  ["25 a 50 mm", 25],
+                  ["12,5 a 25 mm", 12.5],
+                  ["5 a 12,5 mm", 5],
+                  ["< 5 mm", 1],
+                ] as const).map(([rotulo, mm]) => (
+                  <li key={rotulo} className="flex items-center gap-1.5">
+                    <span className="size-3 rounded-sm border border-black/10" style={{ background: rainHeatColor(mm) }} />
+                    {rotulo}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1 text-text-mute">Mais escuro = mais chuva</p>
+            </>
+          )}
         </div>
         <SalaSituacao
           className="absolute top-2 left-2 z-[1100]"
