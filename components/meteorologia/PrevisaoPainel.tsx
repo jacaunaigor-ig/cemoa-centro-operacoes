@@ -20,6 +20,7 @@ import {
   linhaDePonto,
   modelosDaRodada,
   montarBoletim,
+  vulnerabilidadeDe,
 } from "@/lib/boletim-chuva";
 import { norteDe, nortePrioritario, vistaDoDia } from "@/lib/cemoa-norte";
 import { getMunicipality } from "@/lib/municipalities";
@@ -401,6 +402,7 @@ export function PrevisaoPainel() {
                 onDia={setOffset}
                 onMetrica={setMetrica}
                 rotuloFechar="Fechar"
+                ampla
               />
             </section>
           </TvFicha>
@@ -1260,6 +1262,7 @@ function Foco({
   fonte = "combinado",
   onFonte,
   rotuloFechar = "Voltar à lista",
+  ampla = false,
 }: {
   ponto: PrevisaoPonto;
   posicao?: number | null;
@@ -1272,6 +1275,8 @@ function Foco({
   fonte?: FontePrevisao;
   onFonte?: (fonte: FontePrevisao) => void;
   rotuloFechar?: string;
+  /** Ficha da sala de situação: usa a altura toda com tabela de 7 dias, pluviômetros e exposição. */
+  ampla?: boolean;
 }) {
   const obs = chuva?.byNome[ponto.nome] ?? chuva?.byId[ponto.id];
   const norte = norteDe(ponto, obs, dia);
@@ -1334,6 +1339,7 @@ function Foco({
         </div>
       ) : null}
       <CemoaMeteograma dias={ponto.dias ?? []} ativo={dia} compact onSelecionar={onDia} />
+      {ampla ? <FichaAmpla ponto={ponto} dia={dia} onDia={onDia} obs={obs} /> : null}
       <p className="leading-snug text-text-mute">
         {obs
           ? `Pluviômetro nas últimas 24 h: ${formatMm(obs.mm24h)}${obs.estacoes.length ? `, em ${obs.estacoes.length} ${obs.estacoes.length === 1 ? "estação" : "estações"}` : ""}.`
@@ -1342,6 +1348,109 @@ function Foco({
       <p className={cn("leading-snug", norte.nivel === "confirmada" ? "font-semibold text-emerald-600 dark:text-emerald-400" : "text-text-mute")}>
         {norte.texto}
       </p>
+    </div>
+  );
+}
+
+function FichaAmpla({
+  ponto,
+  dia,
+  onDia,
+  obs,
+}: {
+  ponto: PrevisaoPonto;
+  dia: string | null;
+  onDia: (indice: number) => void;
+  obs?: RainfallPayload["byNome"][string];
+}) {
+  const dias = ponto.dias ?? [];
+  const total = acumulado7d(ponto);
+  const topo = Math.max(1, ...dias.map((item) => item.chuvaP90));
+  const pico = [...dias].sort((a, b) => b.chuvaP50 - a.chuvaP50)[0];
+  const diasChuva = dias.filter((item) => item.chuvaP50 >= 10).length;
+  const vuln = vulnerabilidadeDe(ponto.id);
+  const estacoes = [...(obs?.estacoes ?? [])].sort((a, b) => (b.mm24h ?? -1) - (a.mm24h ?? -1)).slice(0, 4);
+  const curta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  return (
+    <div className="grid gap-3">
+      {dias.length ? (
+        <section className="grid gap-1.5" aria-label="Previsão dia a dia">
+          <p className="text-[10px] font-bold tracking-[0.14em] text-text-mute uppercase">Dia a dia · consenso</p>
+          <div className="grid grid-cols-3 gap-1.5">
+            <Mini label={`${dias.length} dias`} valor={total != null ? formatMm(total) : "—"} />
+            <Mini label="Pico" valor={pico && pico.chuvaP50 >= 0.1 ? `${curta(pico.data)} · ${formatMmShort(pico.chuvaP50)}` : "sem chuva"} />
+            <Mini label="Dias ≥ 10 mm" valor={String(diasChuva)} />
+          </div>
+          <ul className="grid gap-1">
+            {dias.map((item, indice) => (
+              <li key={item.data}>
+                <button
+                  type="button"
+                  onClick={() => onDia(indice)}
+                  className={cn(
+                    "grid w-full grid-cols-[3.4rem_1fr_auto] items-center gap-2 rounded-lg border px-2 py-1.5 text-left hover:bg-hover",
+                    item.data === dia ? "border-sky-600 bg-sky-500/10" : "border-border bg-bg/40",
+                  )}
+                >
+                  <span className="leading-tight">
+                    <span className="block text-[11px] font-black uppercase">{item.rotulo}</span>
+                    <span className="block font-mono text-[10px] text-text-mute">{curta(item.data)}</span>
+                  </span>
+                  <span className="grid gap-0.5">
+                    <span className="h-1.5 overflow-hidden rounded-full bg-hover">
+                      <span className="block h-full rounded-full bg-sky-400" style={{ width: `${Math.max(item.chuvaP50 > 0 ? 6 : 0, (item.chuvaP50 / topo) * 100)}%` }} />
+                    </span>
+                    <span className="h-1.5 overflow-hidden rounded-full bg-hover">
+                      <span className="block h-full rounded-full bg-sky-800" style={{ width: `${Math.max(item.chuvaP90 > 0 ? 6 : 0, (item.chuvaP90 / topo) * 100)}%` }} />
+                    </span>
+                    <span className="truncate text-[10px] text-text-mute">{item.categoria || "tempo variável"}</span>
+                  </span>
+                  <span className="text-right font-mono text-[11px] leading-tight tabular-nums">
+                    <span className="block font-bold">{formatMmShort(item.chuvaP50)} <span className="font-normal text-text-mute">· {formatMmShort(item.chuvaP90)}</span></span>
+                    <span className="block text-text-mute">{Math.round(item.prob)}% · {item.tempMax != null ? `${Math.round(item.tempMax)}°` : "—"}/{item.tempMin != null ? `${Math.round(item.tempMin)}°` : "—"}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[10px] text-text-mute">Barra clara: mais provável. Escura: acumulado máximo. Clique para ver o dia.</p>
+        </section>
+      ) : null}
+      <section className="grid gap-1.5" aria-label="Pluviômetros">
+        <p className="text-[10px] font-bold tracking-[0.14em] text-text-mute uppercase">Pluviômetros · CEMADEN</p>
+        {obs ? (
+          <>
+            <div className="grid grid-cols-4 gap-1.5">
+              <Mini label="1 h" valor={formatMm(obs.mm1h)} />
+              <Mini label="6 h" valor={formatMm(obs.mm6h)} />
+              <Mini label="24 h" valor={formatMm(obs.mm24h)} />
+              <Mini label="72 h" valor={formatMm(obs.mm72h)} />
+            </div>
+            {estacoes.length ? (
+              <ul className="grid gap-0.5 text-[11px]">
+                {estacoes.map((est) => (
+                  <li key={est.id} className="flex items-baseline justify-between gap-2 rounded-md px-1.5 py-0.5 odd:bg-hover/50">
+                    <span className="min-w-0 truncate">{est.nome}</span>
+                    <span className="shrink-0 font-mono tabular-nums">1 h {formatMmShort(est.mm1h)} · 24 h {formatMmShort(est.mm24h)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        ) : (
+          <p className="text-[11px] text-text-mute">Sem pluviômetro neste município.</p>
+        )}
+      </section>
+      <section className="grid gap-1.5" aria-label="Exposição">
+        <p className="text-[10px] font-bold tracking-[0.14em] text-text-mute uppercase">Exposição do município</p>
+        <div className="grid grid-cols-2 gap-1.5">
+          <Mini label="Setores mapeados" valor={vuln.mapeada ? String(vuln.setores) : "sem área mapeada"} />
+          <Mini label="Pessoas em risco" valor={vuln.pessoas != null ? vuln.pessoas.toLocaleString("pt-BR") : "—"} />
+          <Mini label="IVM" valor={vuln.ivm != null ? `${vuln.ivm.toLocaleString("pt-BR")}${vuln.classeIvm ? ` · ${vuln.classeIvm}` : ""}` : "—"} />
+          <Mini label="Densidade" valor={vuln.habKm2 != null ? `${vuln.habKm2.toLocaleString("pt-BR", { maximumFractionDigits: vuln.habKm2 >= 10 ? 0 : 1 })} hab/km²` : "—"} />
+        </div>
+        <p className="text-[11px] leading-snug text-text-mute">{vuln.exposicao}.</p>
+      </section>
     </div>
   );
 }
