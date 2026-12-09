@@ -6,12 +6,12 @@ import { fetchJson } from "@/lib/client";
 import { norteDe, vistaDoDia } from "@/lib/cemoa-norte";
 import { CemoaMeteograma } from "@/components/meteorologia/CemoaMeteograma";
 import { indicativoChuva } from "@/lib/boletim-chuva";
-import { RISK_LABELS } from "@/lib/risk";
-import type { PrevisaoLote } from "@/lib/open-meteo";
+import { RISK_COLORS, RISK_LABELS } from "@/lib/risk";
+import type { ModeloChuva, PrevisaoLote } from "@/lib/open-meteo";
 import { formatMm, formatMmShort } from "@/lib/rainfall-display";
 import { STATIC_DEPLOY } from "@/lib/site";
 import type { RainfallMunicipio, WeatherForecast } from "@/lib/types";
-import { formatAmazonDateTime } from "@/lib/utils";
+import { cn, formatAmazonDateTime } from "@/lib/utils";
 import {
   formatTempC,
   periodLabel,
@@ -194,22 +194,68 @@ function CemoaNoAlerta({ ibge, rain }: { ibge: string; rain?: RainfallMunicipio 
       </p>
     );
   }
+  const diaSerie = bruto?.dias?.find((dia) => dia.data === lote?.diaOperacional) ?? null;
+  const consenso = (bruto?.consenso ?? "").replace(/^somente\s+/i, "").split("·").map((parte) => parte.trim()).filter(Boolean);
+  const nivelConsenso = consenso.map((parte) => parte.toLowerCase().replace("é", "e")).find((parte) => ["alto", "medio", "baixo"].includes(parte));
+  const modelosRodada = consenso.filter((parte) => /^(ecmwf|icon|gfs)$/i.test(parte)).map((parte) => parte.toUpperCase());
   return (
     <div className="mt-1.5 grid gap-1.5">
-      <p className="text-center text-[11px] leading-snug text-text">
-        Mais provável {formatMmShort(ponto.precip24hMm)} mm · acumulado máximo {formatMmShort(ponto.chuvaP90)} mm
-        {sinal ? ` · ${RISK_LABELS[sinal.nivel]}${sinal.vulnerabilidade.mapeada ? ` · ${sinal.vulnerabilidade.exposicao}` : ""}` : ""}
+      <p className="text-center text-[11px] leading-snug text-text-mute">
+        {ponto.categoria || "tempo variável"}
+        {ponto.periodo ? `, ${ponto.periodo.toLowerCase()}` : ""}
+        {modelosRodada.length ? ` · ${modelosRodada.join(" + ")}` : ""}
+        {nivelConsenso ? ` · consenso ${nivelConsenso === "medio" ? "médio" : nivelConsenso}` : ""}
       </p>
-      <div className="mt-1.5 grid gap-1.5">
-        <div className="grid grid-cols-3 gap-1">
-          <ClimaStat label="Máxima" value={ponto.tempMaxC != null ? `${Math.round(ponto.tempMaxC)}°` : "—"} />
-          <ClimaStat label="Mínima" value={ponto.tempMinC != null ? `${Math.round(ponto.tempMinC)}°` : "—"} />
-          <ClimaStat label="Chance" value={ponto.prob24h != null ? `${ponto.prob24h}%` : "—"} />
-        </div>
-        <CemoaMeteograma dias={bruto?.dias ?? []} ativo={lote?.diaOperacional} compact />
+      {sinal ? (
+        <p
+          className="rounded-lg border border-border px-2 py-1.5 text-[11px] leading-snug text-text"
+          style={{ background: `${RISK_COLORS[sinal.nivel]}18` }}
+        >
+          <strong>{RISK_LABELS[sinal.nivel]}</strong> · {sinal.texto}
+        </p>
+      ) : (
+        <p className="text-center text-[11px] leading-snug text-text">
+          Mais provável {formatMmShort(ponto.precip24hMm)} mm · acumulado máximo {formatMmShort(ponto.chuvaP90)} mm
+        </p>
+      )}
+      <div className="grid grid-cols-3 gap-1">
+        <ClimaStat label="Mais provável" value={`${formatMmShort(ponto.precip24hMm)} mm`} />
+        <ClimaStat label="Máximo" value={`${formatMmShort(ponto.chuvaP90)} mm`} />
+        <ClimaStat label="Chance" value={ponto.prob24h != null ? `${Math.round(ponto.prob24h)}%` : "—"} />
       </div>
-      <p className="text-center text-[10px] leading-snug text-text-mute">{norte?.texto}</p>
+      <div className="grid grid-cols-2 gap-1">
+        <ClimaStat label="Máxima" value={ponto.tempMaxC != null ? `${Math.round(ponto.tempMaxC)}°` : "—"} />
+        <ClimaStat label="Mínima" value={ponto.tempMinC != null ? `${Math.round(ponto.tempMinC)}°` : "—"} />
+      </div>
+      {diaSerie?.ecmwf || diaSerie?.icon ? (
+        <div className="grid gap-0.5 rounded-lg border border-border bg-bg/40 p-1.5">
+          <LinhaModelo nome="ECMWF" modelo={diaSerie.ecmwf} />
+          <LinhaModelo nome="ICON" modelo={diaSerie.icon} />
+        </div>
+      ) : null}
+      <CemoaMeteograma dias={bruto?.dias ?? []} ativo={lote?.diaOperacional} compact />
+      <p className="text-center text-[10px] leading-snug text-text-mute">
+        {rain
+          ? `Pluviômetro nas últimas 24 h: ${formatMm(rain.mm24h)}${rain.estacoes.length ? `, em ${rain.estacoes.length} ${rain.estacoes.length === 1 ? "estação" : "estações"}` : ""}.`
+          : "Sem pluviômetro neste município."}
+      </p>
+      <p className={cn("text-center text-[10px] leading-snug", norte?.nivel === "confirmada" ? "font-semibold text-emerald-600 dark:text-emerald-400" : "text-text-mute")}>
+        {norte?.texto}
+      </p>
     </div>
+  );
+}
+
+function LinhaModelo({ nome, modelo }: { nome: string; modelo?: ModeloChuva | null }) {
+  if (!modelo) return null;
+  return (
+    <p className="flex items-baseline justify-between gap-2 px-1 text-[11px]">
+      <span className="font-bold">{nome}</span>
+      <span className="font-mono tabular-nums">
+        {formatMm(modelo.p50)} · máx {formatMm(modelo.p90)} · {Math.round(modelo.prob)}%
+        {modelo.tempMax != null ? ` · ${Math.round(modelo.tempMax)}°` : ""}
+      </span>
+    </p>
   );
 }
 

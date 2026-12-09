@@ -2567,7 +2567,6 @@ export function AlertsWorkbench() {
                   className="absolute top-2 right-[7.5rem] left-[11.5rem] z-[1000]"
                   rain={rain}
                   alvos={MUNICIPALITIES}
-                  bloqueado={Boolean(selected) || admin || drawMode || eraseMode}
                   onPontos={(pontos, zoom) => mapApi.current?.focusPoints(pontos, zoom)}
                   onAbrir={(nome) => {
                     const m = catalog.find((item) => item.nome === nome);
