@@ -1,5 +1,6 @@
 import { formatAmazonDateTime } from "@/lib/utils";
 import { loadMunicipalMesh } from "@/lib/stain-clip";
+import { carregarLogoOficial, desenharEmblema, desenharMarca } from "@/lib/png-marca";
 
 type Ring = number[][];
 type Geom =
@@ -157,6 +158,7 @@ function quadroDoFoco(gw: number, gh: number) {
 
 export async function exportInstitutionalPng(opts: InstitutionalPngOptions) {
   const geo = (await loadMunicipalMesh()) as FeatureCollection;
+  await carregarLogoOficial();
 
   const BASE_W = 2600;
   const BASE_H = 1700;
@@ -218,14 +220,16 @@ export async function exportInstitutionalPng(opts: InstitutionalPngOptions) {
   wrapText(ctx, opts.productLegend.toUpperCase(), 70, 105, 1500, 28, "900 24px Arial, sans-serif");
 
   const carimbo = carimboPng();
+  // Emblema da Defesa Civil no canto do cabeçalho; data e hora ficam à esquerda dele.
+  const emblemaW = desenharEmblema(ctx, BASE_W - 55 - 112, 30, 112);
+  const direita = BASE_W - 55 - emblemaW - 28;
   ctx.textAlign = "right";
   ctx.fillStyle = "#ffffff";
-  ctx.font = "800 20px Arial, sans-serif";
-  ctx.fillText(carimbo.data, BASE_W - 55, 55);
+  ctx.font = "800 22px Arial, sans-serif";
+  ctx.fillText(carimbo.data, direita, 70);
   ctx.fillStyle = "#b8cad7";
-  ctx.font = "700 16px Arial, sans-serif";
-  ctx.fillText(carimbo.hora, BASE_W - 55, 85);
-  ctx.fillText("CEMOA · DEFESA CIVIL DO AMAZONAS", BASE_W - 55, 114);
+  ctx.font = "700 17px Arial, sans-serif";
+  ctx.fillText(carimbo.hora, direita, 100);
   ctx.textAlign = "left";
 
   const gw = maxX - minX;
@@ -564,26 +568,15 @@ export async function exportInstitutionalPng(opts: InstitutionalPngOptions) {
   ctx.fillStyle = "#f16b0d";
   ctx.fillRect(0, footY, BASE_W, 6);
 
-  ctx.fillStyle = "#ff6a1f";
-  roundRect(ctx, 48, footY + 28, 88, 88, 16, true, false);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "900 28px Arial, sans-serif";
-  ctx.fillText("DC", 68, footY + 82);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "900 27px Arial, sans-serif";
-  ctx.fillText("DEFESA CIVIL DO AMAZONAS", 160, footY + 55);
-  ctx.font = "700 18px Arial, sans-serif";
-  ctx.fillStyle = "#d5e2eb";
-  ctx.fillText("Centro de Monitoramento e Alerta – CEMOA", 160, footY + 88);
+  desenharMarca(ctx, 48, footY + 24, 100);
   ctx.font = "600 15px Arial, sans-serif";
   ctx.fillStyle = "#9eb5c6";
   ctx.fillText(
     `${opts.footerSources}  ·  ${formatAmazonDateTime(Date.now())} (Manaus)`,
-    160,
-    footY + 124,
+    48,
+    footY + 142,
   );
-  ctx.fillText("Limites municipais: IBGE · Datum: SIRGAS 2000 · validade: instante da exportação", 160, footY + 150);
+  ctx.fillText("Limites municipais: IBGE · Datum: SIRGAS 2000 · validade: instante da exportação", 48, footY + 166);
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob((b) => resolve(b), "image/png"),

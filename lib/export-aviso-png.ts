@@ -4,6 +4,7 @@ import {
   joinCalhas,
   type AvisoGrafico,
 } from "@/lib/aviso-grafico";
+import { carregarLogoOficial, desenharMarca } from "@/lib/png-marca";
 
 const W = 1080;
 const H = 1920;
@@ -60,6 +61,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
 }
 
 export async function exportAvisoPng(aviso: AvisoGrafico, image: HTMLImageElement | null) {
+  await carregarLogoOficial();
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -72,9 +74,9 @@ export async function exportAvisoPng(aviso: AvisoGrafico, image: HTMLImageElemen
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
+  ctx.textBaseline = "alphabetic";
+  desenharMarca(ctx, 48, 18, 54, { fonte: "Inter, system-ui, sans-serif" });
   ctx.fillStyle = "#ffffff";
-  ctx.font = "800 22px Inter, system-ui, sans-serif";
-  ctx.fillText("DEFESA CIVIL AMAZONAS", 48, 58);
   ctx.font = "900 56px Inter, system-ui, sans-serif";
   ctx.fillText("AVISO METEOROLÓGICO", 48, 120);
 
