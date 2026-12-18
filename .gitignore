@@ -64,6 +64,7 @@ nul
 
 # Previsao CEMOA: banco e saidas geradas pela rotina
 /previsao/*.sqlite
+/previsao/ultima-rodada.json
 /previsao/data/
 /previsao/outputs/
 __pycache__/

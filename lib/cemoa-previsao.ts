@@ -50,7 +50,7 @@ const CODIGOS_TROCADOS: Record<string, string> = {
 export function codigoOficialIbge(codigo: string) {
   return CODIGOS_TROCADOS[codigo] ?? codigo;
 }
-let memo: { at: number; ciclo: string | null; data: PrevisaoLote } | null = null;
+let memo: { at: number; ciclo: string | null; data: PrevisaoLote } | null = null; // ciclo = o do banco local (não o do lote)
 
 function temLeitura(lote: PrevisaoLote) {
   return lote.municipios.some((ponto) => ponto.precip24hMm != null || ponto.prob24h != null || ponto.tempMaxC != null);
@@ -295,7 +295,7 @@ export function invalidarPrevisaoCemoa() {
   memo = null;
 }
 
-async function cicloNoDisco() {
+async function rodadaNoDisco(): Promise<{ ciclo: string | null; em: number } | null> {
   const arquivo = caminhoBancoCemoa();
   if (!arquivo || !fs.existsSync(arquivo)) return null;
   const sqlite = await import("node:sqlite");
@@ -303,29 +303,37 @@ async function cicloNoDisco() {
   try {
     const row = db
       .prepare(
-        `SELECT ciclo_referencia AS ciclo
+        `SELECT ciclo_referencia AS ciclo, data_execucao AS em
          FROM rodadas
          WHERE status IN ('CONCLUIDO', 'CONCLUIDO_COM_RESSALVAS') AND COALESCE(municipios_processados, 0) > 0
          ORDER BY id DESC LIMIT 1`,
       )
-      .all()[0] as { ciclo?: string } | undefined;
-    return row?.ciclo ?? null;
+      .all()[0] as { ciclo?: string; em?: string } | undefined;
+    if (!row) return { ciclo: null, em: 0 };
+    // data_execucao é gravada no relógio da máquina que rodou.
+    return { ciclo: row.ciclo ?? null, em: Date.parse(String(row.em ?? "").replace(" ", "T")) || 0 };
   } catch {
-    return null;
+    return { ciclo: null, em: 0 };
   } finally {
     db.close();
   }
 }
 
+/**
+ * Vale a rodada guardada pelo motor interno (Supabase ou arquivo local) quando não há banco local,
+ * quando o banco está vazio ou quando ela é mais nova que a do banco. É o caso de um computador sem Python.
+ */
 export async function getPrevisaoMunicipios(now = Date.now()): Promise<PrevisaoLote> {
-  const ciclo = await cicloNoDisco();
+  const disco = await rodadaNoDisco();
+  const ciclo = disco?.ciclo ?? null;
   if (memo && (ciclo === null || memo.ciclo === ciclo) && now - memo.at < PREVISAO_TTL_MS) {
     return { ...memo.data, cache: "HIT" };
   }
-  const arquivo = caminhoBancoCemoa();
-  const remoto = !arquivo || !fs.existsSync(arquivo) ? await lerPrevisaoRemota(now) : null;
+  const guardada = await lerUltimaRodada();
+  const usarGuardada = guardada && (!disco || disco.ciclo === null || Date.parse(guardada.criadoEm) > disco.em);
+  const remoto = usarGuardada ? await lerPrevisaoRemota(now) : null;
   const lote = remoto ?? (await lerPrevisaoCemoa(now));
-  if (temLeitura(lote)) memo = { at: now, ciclo: lote.ciclo ?? null, data: lote };
+  if (temLeitura(lote)) memo = { at: now, ciclo, data: lote };
   else if (memo) return { ...memo.data, cache: "HIT", error: lote.error ?? "Rodada CEMOA sem leitura; último lote." };
   return lote;
 }
