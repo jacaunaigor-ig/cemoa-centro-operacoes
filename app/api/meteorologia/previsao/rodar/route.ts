@@ -116,9 +116,7 @@ async function rodarNaNuvem(): Promise<ResultadoRodada> {
   };
 }
 
-async function rodar() {
-  const pasta = process.env.VERCEL ? null : pastaBackend();
-  if (!pasta) return rodarNaNuvem();
+async function rodarComPython(pasta: string) {
   try {
     return await executar(pasta, "py", ["-3", "rodar_previsao.py"]);
   } catch (falha) {
@@ -126,6 +124,22 @@ async function rodar() {
       return executar(pasta, "python", ["rodar_previsao.py"]);
     }
     throw falha;
+  }
+}
+
+async function rodar() {
+  const pasta = process.env.VERCEL ? null : pastaBackend();
+  if (!pasta) return rodarNaNuvem();
+  // Computador sem Python, sem as bibliotecas ou com banco incompleto: o motor interno faz a mesma rodada.
+  try {
+    const resultado = await rodarComPython(pasta);
+    if (resultado.status === "sucesso" || resultado.status === "aguardando_dados") return resultado;
+    const interno = await rodarNaNuvem();
+    return { ...interno, mensagem: `${interno.mensagem ?? ""} (Python indisponível: ${resultado.mensagem ?? "sem detalhe"})`.trim() };
+  } catch (falha) {
+    const interno = await rodarNaNuvem();
+    const motivo = falha instanceof Error ? falha.message : "erro";
+    return { ...interno, mensagem: `${interno.mensagem ?? ""} Rodou pelo motor interno porque o Python não funcionou (${motivo}).`.trim() };
   }
 }
 
