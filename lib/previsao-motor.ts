@@ -395,5 +395,17 @@ export async function rodarPrevisaoCemoa(): Promise<ResultadoMotor> {
     }),
   );
 
+  // Segunda passada, uma cidade por pedido, para quem falhou (limite do Open-Meteo ou lote derrubado).
+  for (let passada = 0; passada < 2; passada++) {
+    const feitos = new Set(dias.map((d) => d.codigo_ibge));
+    const pendentes = CIDADES_PREVISAO.filter((c) => !feitos.has(c.codigoIbge));
+    if (!pendentes.length) break;
+    await dormir(5000);
+    for (const cidade of pendentes) {
+      for (let i = erros.length - 1; i >= 0; i--) if (erros[i]!.startsWith(`${cidade.nome}:`)) erros.splice(i, 1);
+      await processar({ fuso: cidade.fuso, cidades: [cidade] });
+    }
+  }
+
   return { dias, municipiosProcessados: processados, total: CIDADES_PREVISAO.length, erros };
 }
