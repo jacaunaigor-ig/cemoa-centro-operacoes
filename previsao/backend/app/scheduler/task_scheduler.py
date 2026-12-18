@@ -125,8 +125,8 @@ class TaskScheduler:
         rodada_id = cursor.lastrowid
         conn.commit()
 
-        # Processamento Concorrente de Alto Desempenho com Semáforo (10 conexões simultâneas)
-        semaphore = asyncio.Semaphore(10)
+        # Processamento Concorrente de Alto Desempenho com Semáforo (4 conexões simultâneas: acima disso o Open-Meteo recusa pedidos)
+        semaphore = asyncio.Semaphore(4)
 
         async def processar_cidade(nome: str, lat: float, lon: float, fuso: str, cod_ibge: str):
             async with semaphore:
@@ -145,7 +145,18 @@ class TaskScheduler:
             for nome, (lat, lon, fuso, cod) in CIDADES_AM.items()
         ]
 
-        resultados_coleta = await asyncio.gather(*tarefas)
+        resultados_coleta = list(await asyncio.gather(*tarefas))
+
+        # Segunda passada, uma cidade por vez, para quem falhou na primeira (limite de requisições).
+        for _ in range(2):
+            pendentes = [i for i, r in enumerate(resultados_coleta) if not r["sucesso"]]
+            if not pendentes:
+                break
+            await asyncio.sleep(5)
+            for i in pendentes:
+                nome, cod = resultados_coleta[i]["nome"], resultados_coleta[i]["cod_ibge"]
+                lat, lon, fuso, _cod = CIDADES_AM[nome]
+                resultados_coleta[i] = await processar_cidade(nome, lat, lon, fuso, cod)
 
         municipios_sucesso = 0
         total_municipios = len(CIDADES_AM)

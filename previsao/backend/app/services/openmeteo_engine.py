@@ -1,4 +1,5 @@
 import logging
+import time
 import requests
 import warnings
 import numpy as np
@@ -10,6 +11,27 @@ logger = logging.getLogger("cemoa.openmeteo")
 
 API_FORECAST = "https://api.open-meteo.com/v1/forecast"
 API_ENSEMBLE = "https://ensemble-api.open-meteo.com/v1/ensemble"
+
+
+def _get_com_tentativas(url: str, params: Dict[str, Any], tentativas: int = 4) -> requests.Response:
+    """GET com nova tentativa para limite de requisições (429), erro 5xx e falha de rede.
+
+    Sem isso, um soluço do Open-Meteo derrubava municípios inteiros da rodada.
+    Erro 4xx diferente de 429 é definitivo e volta na hora.
+    """
+    ultimo: Optional[Exception] = None
+    for i in range(tentativas):
+        try:
+            r = requests.get(url, params=params, timeout=30)
+            if r.status_code == 429 or r.status_code >= 500:
+                ultimo = requests.HTTPError(f"HTTP {r.status_code}", response=r)
+            else:
+                return r
+        except requests.RequestException as err:
+            ultimo = err
+        if i < tentativas - 1:
+            time.sleep(1.5 * (i + 1))
+    raise ultimo or RuntimeError("sem resposta do Open-Meteo")
 
 VARS_DET = ["temperature_2m", "relative_humidity_2m", "dew_point_2m", "precipitation",
             "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "apparent_temperature"]
@@ -132,7 +154,7 @@ class OpenMeteoEngine:
             "hourly": ",".join(VARS_DET),
             "models": ",".join(MODELOS_DET.keys())
         }
-        r_det = requests.get(API_FORECAST, params=params_det, timeout=30)
+        r_det = _get_com_tentativas(API_FORECAST, params_det)
         r_det.raise_for_status()
         raw_det = r_det.json()["hourly"]
         df_det = pd.DataFrame(raw_det)
@@ -154,7 +176,7 @@ class OpenMeteoEngine:
                         "hourly": "precipitation",
                         "models": m
                     }
-                    r_ens = requests.get(API_ENSEMBLE, params=p_ens, timeout=30)
+                    r_ens = _get_com_tentativas(API_ENSEMBLE, p_ens)
                     if r_ens.status_code == 200:
                         df_ens = pd.DataFrame(r_ens.json()["hourly"])
                         df_ens["time"] = pd.to_datetime(df_ens["time"])
