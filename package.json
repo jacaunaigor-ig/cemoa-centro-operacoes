@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "eslint",
-    "test": "npx --yes tsx --test lib/p3.test.ts",
+    "test": "npx --yes tsx --test lib/p3.test.ts lib/session-secret.test.ts",
     "build:pages": "node scripts/build-pages.mjs",
     "tunnel": "cloudflared tunnel --protocol http2 --url http://127.0.0.1:43127"
   },

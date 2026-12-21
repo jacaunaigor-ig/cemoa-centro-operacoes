@@ -59,7 +59,7 @@ SUPABASE_SERVICE_ROLE_KEY=defina-sua-chave-service-role
 PURPLEAIR_API_KEY=defina-sua-chave-de-leitura-purpleair
 ```
 
-- `CEMOA_SESSION_SECRET`: chave com extensão mínima de 16 caracteres para assinatura do cookie `cemoa_sess`. Caso não seja fornecida, o sistema adota `SUPABASE_SERVICE_ROLE_KEY` como contingência.
+- `CEMOA_SESSION_SECRET`: chave com extensão mínima de 16 caracteres para assinatura do cookie `cemoa_sess`. Caso não seja fornecida, o sistema adota `SUPABASE_SERVICE_ROLE_KEY` como contingência. A chave `NEXT_PUBLIC_SUPABASE_ANON_KEY` é pública e nunca é usada para assinar sessões; em produção, sem uma das duas chaves, o login falha.
 - `PURPLEAIR_API_KEY`: chave da API de leitura do PurpleAir utilizada como contingência quando o App SELVA estiver indisponível.
 
 ## Autenticação com Google (OAuth 2.0)
