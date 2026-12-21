@@ -2,6 +2,8 @@
 
 Plataforma de monitoramento hidrometeorológico e gestão de riscos para os 62 municípios do Amazonas. Integra dados de chuva, rios, qualidade do ar, focos de calor e vulnerabilidade territorial em um painel único, para desktop e celular.
 
+**Demonstração:** [cemoa-centro-operacoes.vercel.app](https://cemoa-centro-operacoes.vercel.app) · **Código:** este repositório · **Autor:** [Igor Jacaúna](https://www.linkedin.com/in/igor-jacauna), geólogo
+
 ## Sala pública
 
 Recorte de divulgação, com dado público, em três escalas: município, estado e Brasil. A rota é [`/sala`](app/sala/page.tsx). O portfólio está em [`docs/index.html`](docs/index.html).
