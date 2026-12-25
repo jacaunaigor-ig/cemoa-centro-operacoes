@@ -685,7 +685,8 @@ export function AlertsWorkbench() {
         toast.error("Não foi possível gravar a classificação.");
         return { ok: false };
       }
-      await res.json().catch(() => null);
+      const gravado = (await res.json().catch(() => null)) as { aviso?: string | null } | null;
+      if (gravado?.aviso) toast.warning(gravado.aviso);
       try {
         rememberLocalOverrides(tipoAlvo, updates, replace, remove, meta);
       } catch {

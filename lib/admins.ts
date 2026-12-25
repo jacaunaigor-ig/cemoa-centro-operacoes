@@ -180,6 +180,13 @@ export function allowLocalReset(): boolean {
   return process.env.NODE_ENV !== "production";
 }
 
+/** `npm run dev` + túnel Cloudflare é acessível pela internet: apagar os administradores só vale no próprio computador. */
+export function pedidoDesteComputador(headers: Headers): boolean {
+  if (headers.get("cf-connecting-ip") || headers.get("cf-ray")) return false;
+  const host = (headers.get("x-forwarded-host") || headers.get("host") || "").split(",")[0].trim().toLowerCase();
+  return /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+}
+
 export function enterWithCredentials(input: {
   name?: string;
   login: string;

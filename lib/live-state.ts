@@ -172,6 +172,8 @@ export function buildAlertsPayload(
   };
 }
 
+const OPERADOR_FOLGA_MS = 30_000;
+
 /** Keep operator grau when a poll comes back idle or older. TTL expiry does not revert to baixo. */
 export function mergeAlertsPreserveOperator(
   prev: AlertsPayload | null | undefined,
@@ -185,6 +187,8 @@ export function mergeAlertsPreserveOperator(
     if (!older || older.fonte !== "admin" || !older.classifiedAt) return m;
     const incomingAt = m.fonte === "admin" ? (m.classifiedAt ?? 0) : 0;
     if (incomingAt >= older.classifiedAt) return m;
+    // Com banco, sumir da resposta é cancelamento. A folga cobre a consulta que partiu antes da gravação.
+    if (next.persistente && next.generatedAt - older.classifiedAt > OPERADOR_FOLGA_MS) return m;
     changed = true;
     return {
       ...m,

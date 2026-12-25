@@ -13,7 +13,8 @@ import type { HydroStation, RainfallStation } from "@/lib/types";
 export type AnaReading = {
   codigo: string;
   cotaM: number;
-  nivelCm: number;
+  /** Valor cru do campo Nivel. A ANA publica em centímetros. */
+  nivel: number;
   lidaEm: number;
 };
 
@@ -30,6 +31,8 @@ type Cache = { at: number; byCode: Map<string, AnaReading> };
 
 let cache: Cache | null = null;
 let inflight: Promise<Map<string, AnaReading>> | null = null;
+const ANA_RETRY_MS = 5 * 60_000;
+let tentarDeNovoEm = 0;
 
 export function isAnaAutomaticCode(raw: string | null | undefined): raw is string {
   return /^\d{6,}$/.test(String(raw ?? "").trim());
@@ -61,14 +64,18 @@ function parseWhen(raw: string) {
 function parseHidroBlock(block: string): AnaReading | null {
   const codigo = /<CodEstacao>([^<]*)<\/CodEstacao>/.exec(block)?.[1]?.trim();
   const when = /<DataHora>([^<]*)<\/DataHora>/.exec(block)?.[1];
-  const nivel = Number(/<Nivel>([^<]*)<\/Nivel>/.exec(block)?.[1]);
-  if (!codigo || !when || !Number.isFinite(nivel)) return null;
+  // Campo vazio é ausência de leitura: Number("") daria 0 e publicaria cota 0,00 m.
+  const bruto = /<Nivel>([^<]*)<\/Nivel>/.exec(block)?.[1]?.trim();
+  if (!codigo || !when || !bruto) return null;
+  const nivel = Number(bruto.replace(",", "."));
+  if (!Number.isFinite(nivel)) return null;
   const lidaEm = parseWhen(when);
   if (!lidaEm) return null;
   return {
     codigo,
+    // Provisório: a unidade só é decidida com o histórico da estação, em cotaDoNivel().
     cotaM: nivel > 80 ? nivel / 100 : nivel,
-    nivelCm: nivel > 80 ? nivel : nivel * 100,
+    nivel,
     lidaEm,
   };
 }
@@ -174,11 +181,11 @@ export async function fetchAnaRainStation(
     for (const t of sortedTimes) {
       const ageMs = latestTime - t;
       const val = byTime.get(t) ?? 0;
-      if (ageMs <= 60 * 60_000) { mm1h += val; count1h++; }
-      if (ageMs <= 6 * 60 * 60_000) { mm6h += val; count6h++; }
-      if (ageMs <= 24 * 60 * 60_000) { mm24h += val; count24h++; }
-      if (ageMs <= 72 * 60 * 60_000) { mm72h += val; count72h++; }
-      if (ageMs <= 96 * 60 * 60_000) { mm96h += val; count96h++; }
+      if (ageMs < 60 * 60_000) { mm1h += val; count1h++; }
+      if (ageMs < 6 * 60 * 60_000) { mm6h += val; count6h++; }
+      if (ageMs < 24 * 60 * 60_000) { mm24h += val; count24h++; }
+      if (ageMs < 72 * 60 * 60_000) { mm72h += val; count72h++; }
+      if (ageMs < 96 * 60 * 60_000) { mm96h += val; count96h++; }
     }
 
     const ageFromNow = now - latestTime;
@@ -229,12 +236,25 @@ async function mapPool<T, R>(items: T[], limit: number, worker: (item: T) => Pro
 async function refresh(codes: string[]) {
   const unique = [...new Set(codes.filter(isAnaAutomaticCode))];
   const byCode = new Map(cache?.byCode);
-  await mapPool(unique, CONCURRENCY, async (codigo) => {
-    const reading = await fetchAnaStation(codigo);
-    if (reading) byCode.set(codigo, reading);
-  });
-  cache = { at: Date.now(), byCode };
-  inflight = null;
+  let lidas = 0;
+  try {
+    await mapPool(unique, CONCURRENCY, async (codigo) => {
+      const reading = await fetchAnaStation(codigo);
+      if (reading) {
+        lidas += 1;
+        byCode.set(codigo, reading);
+      }
+    });
+    if (lidas > 0 || !unique.length) {
+      cache = { at: Date.now(), byCode };
+      tentarDeNovoEm = 0;
+    } else {
+      // Nenhuma estação respondeu: é queda do serviço. Marcar como lido travaria a cota até o próximo horário.
+      tentarDeNovoEm = Date.now() + ANA_RETRY_MS;
+    }
+  } finally {
+    inflight = null;
+  }
   return byCode;
 }
 
@@ -255,6 +275,9 @@ export async function getAnaReadings(codes: string[]): Promise<{
   if (cache && leituraDoBoletim(cache.at, Date.now(), ANA_HORAS, FUSO_MANAUS)) {
     return { byCode: cache.byCode, pending: false, fetchedAt: cache.at };
   }
+  if (!inflight && Date.now() < tentarDeNovoEm) {
+    return { byCode: cache?.byCode ?? new Map(), pending: false, fetchedAt: cache?.at ?? null };
+  }
   if (!inflight) inflight = refresh(codes);
   if (cache) {
     return { byCode: cache.byCode, pending: true, fetchedAt: cache.at };
@@ -262,10 +285,31 @@ export async function getAnaReadings(codes: string[]): Promise<{
   return { byCode: new Map(), pending: true, fetchedAt: null };
 }
 
+/**
+ * Converte o Nivel da ANA em metros. A unidade oficial é centímetro, mas há lote que chega em metro.
+ * Em estiagem o nível pode ficar abaixo de 80 cm ou negativo (Tabatinga já foi a -2,54 m), então o
+ * tamanho do número não basta: vale a leitura que cabe na faixa histórica da estação e, em empate,
+ * a mais próxima da última cota conhecida.
+ */
+export function cotaDoNivel(
+  nivel: number,
+  station: Pick<HydroStation, "cotas" | "minimaHistorica" | "maximaHistorica">,
+): number {
+  const emCm = Math.round(nivel) / 100;
+  const min = station.minimaHistorica?.cota;
+  const max = station.maximaHistorica?.cota;
+  const cabe = (v: number) => (min == null || v >= min - 3) && (max == null || v <= max + 3);
+  if (!cabe(nivel)) return emCm;
+  if (!cabe(emCm)) return nivel;
+  const ultima = [...station.cotas].reverse().find((v): v is number => v != null && Number.isFinite(v));
+  if (ultima == null) return emCm;
+  return Math.abs(nivel - ultima) < Math.abs(emCm - ultima) ? nivel : emCm;
+}
+
 export function applyAnaReading(station: HydroStation, reading: AnaReading | undefined): HydroStation {
   if (!reading || station.semEstacao) return station;
   const iso = reading.lidaEm > 0 ? isoFromTimestamp(reading.lidaEm) : hydroTodayIso();
-  const next = upsertCotaOnDate(station, iso, reading.cotaM);
+  const next = upsertCotaOnDate(station, iso, cotaDoNivel(reading.nivel, station));
   const today = hydroTodayIso();
   const liveToday = iso === today;
   return {

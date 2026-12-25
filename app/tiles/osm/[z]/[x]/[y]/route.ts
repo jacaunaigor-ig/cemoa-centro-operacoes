@@ -12,14 +12,16 @@ export async function GET(
   if (![z, x, y].every((part) => /^\d+$/.test(part))) {
     return new NextResponse("Invalid tile", { status: 400 });
   }
+  if (Number(z) > 19) return new NextResponse("Invalid tile", { status: 400 });
   const upstream = await fetch(`${OSM}/${z}/${x}/${y}.png`, {
     headers: {
       "User-Agent": "CEMOA-Ops/1.0 (Defesa Civil do Amazonas; local operations dashboard)",
       Accept: "image/png,image/*;q=0.8",
     },
     cache: "force-cache",
-  });
-  if (!upstream.ok) {
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  if (!upstream?.ok) {
     return new NextResponse("OSM tile unavailable", { status: 502 });
   }
   const body = await upstream.arrayBuffer();

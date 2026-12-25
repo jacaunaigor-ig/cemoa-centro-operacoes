@@ -119,6 +119,18 @@ def _periodo_cartao(prob_1mm: pd.Series, dia: pd.Timestamp) -> Optional[str]:
     nomes = [PERIODOS[i][0] for i in idx]
     return nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + " e " + nomes[-1]
 
+def _media_direcao(graus):
+    """Média vetorial da direção do vento: 350° e 10° dão norte, não 180°."""
+    valores = np.asarray(graus.dropna(), dtype=float)
+    if valores.size == 0:
+        return None
+    rad = np.deg2rad(valores)
+    x, y = np.cos(rad).mean(), np.sin(rad).mean()
+    if np.hypot(x, y) < 1e-6:
+        return None
+    return float(np.rad2deg(np.arctan2(y, x)) % 360)
+
+
 class OpenMeteoEngine:
     @classmethod
     def consultar_rodadas(cls) -> Dict[str, Optional[datetime]]:
@@ -259,7 +271,7 @@ class OpenMeteoEngine:
             sub_dir = df_det[col_dir][janela].dropna()
             sub_rajada = df_det[col_rajada][janela].dropna()
             v_vel = float(sub_vento.mean()) if not sub_vento.empty else None
-            v_dir = float(sub_dir.mean()) if not sub_dir.empty else None
+            v_dir = _media_direcao(sub_dir)
             v_raj = float(sub_rajada.max()) if not sub_rajada.empty else None
 
             # Sensação

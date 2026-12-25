@@ -23,7 +23,7 @@ function deterministico() {
     hourly[`temperature_2m_${m}`] = tempos.map((_, i) => 24 + (i % 24) / 3);
     hourly[`relative_humidity_2m_${m}`] = tempos.map(() => 80);
     hourly[`wind_speed_10m_${m}`] = tempos.map(() => 8);
-    hourly[`wind_direction_10m_${m}`] = tempos.map(() => 90);
+    hourly[`wind_direction_10m_${m}`] = tempos.map((_, i) => (i % 2 ? 350 : 10));
     hourly[`wind_gusts_10m_${m}`] = tempos.map(() => 20);
     hourly[`apparent_temperature_${m}`] = tempos.map(() => 30);
   }
@@ -52,6 +52,8 @@ test("rodada ECMWF + ICON processa os 62 municípios em lotes e devolve 7 dias",
     const dia = r.dias.find((d) => d.municipio === "Manaus" && d.data_previsao === "2026-12-02")!;
     assert.ok(dia.prob_chuva > 0 && dia.prob_chuva <= 1);
     assert.ok(dia.chuva_p90 >= dia.chuva_p50);
+    // Metade a 350° e metade a 10°: vento de norte, não de sul.
+    assert.ok(dia.vento_dir != null && Math.min(dia.vento_dir, 360 - dia.vento_dir) < 1);
     assert.equal(dia.consenso_texto.length > 0, true);
     assert.ok(dia.chuva_p50_ecmwf != null && dia.chuva_p50_icon != null);
   } finally {

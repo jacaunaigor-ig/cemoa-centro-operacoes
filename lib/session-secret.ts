@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 export class SessionConfigError extends Error {
   constructor(message = "CEMOA_SESSION_SECRET ausente ou muito curta (mínimo 16 caracteres).") {
     super(message);
@@ -13,7 +15,10 @@ export function sessionSecret(): string {
   const derived = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
   if (derived.length >= 16) return `cemoa-derived:${derived.slice(0, 80)}`;
   if (process.env.NODE_ENV !== "production") {
-    return "cemoa-dev-session-secret-change-me";
+    // Aleatório por processo: um segredo fixo no código público deixaria forjar sessão pelo túnel.
+    const g = globalThis as { __cemoaDevSecret?: string };
+    g.__cemoaDevSecret ??= `cemoa-dev:${randomBytes(32).toString("hex")}`;
+    return g.__cemoaDevSecret;
   }
   throw new SessionConfigError();
 }

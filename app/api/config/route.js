@@ -1,9 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 
 // Usando as variáveis com prefixo NEXT_PUBLIC_ (como estão no .env.local)
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+// Com RLS ligado em `configuracoes`, a gravação usa a chave de serviço (só no servidor).
+const supabaseAnonKey =
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 // Cliente criado sob demanda: sem as variáveis o build não pode falhar,
 // apenas esta rota responde 503.
@@ -52,6 +55,8 @@ export async function GET() {
 
 // POST: Salvar/atualizar configurações
 export async function POST(request) {
+  const gate = await requireAdmin(request);
+  if (!gate.ok) return gate.response;
   const db = getSupabase();
   if (!db) return semConfiguracao();
   try {

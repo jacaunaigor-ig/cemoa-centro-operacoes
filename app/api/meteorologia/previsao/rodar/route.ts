@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import { getSession } from "@/lib/auth";
 import { invalidarPrevisaoCemoa } from "@/lib/cemoa-previsao";
 import { rodarPrevisaoCemoa } from "@/lib/previsao-motor";
 import { guardarRodada, MODELO_RODADA } from "@/lib/previsao-store";
@@ -18,6 +19,9 @@ type ResultadoRodada = {
 };
 
 let emCurso: Promise<ResultadoRodada> | null = null;
+/** Os modelos saem a cada 6–12 h; sem sessão de operador, uma rodada por intervalo basta. */
+const INTERVALO_PUBLICO_MS = 15 * 60_000;
+let ultimaBoa = 0;
 
 function pastaBackend() {
   const candidatos = [
@@ -144,6 +148,13 @@ async function rodar() {
 }
 
 export async function POST() {
+  const espera = ultimaBoa + INTERVALO_PUBLICO_MS - Date.now();
+  if (espera > 0 && !(await getSession())) {
+    return NextResponse.json(
+      { status: "recente", mensagem: `A rodada acabou de ser feita. Tente de novo em ${Math.ceil(espera / 60_000)} min ou entre como operador.` },
+      { status: 429 },
+    );
+  }
   if (emCurso) {
     return NextResponse.json(
       { status: "ocupado", mensagem: "ECMWF e ICON já estão rodando." },
@@ -154,6 +165,7 @@ export async function POST() {
   try {
     const resultado = await emCurso;
     const ok = resultado.status === "sucesso";
+    if (ok) ultimaBoa = Date.now();
     return NextResponse.json(resultado, { status: ok ? 200 : 502 });
   } catch (falha) {
     const mensagem = falha instanceof Error ? falha.message : "Não foi possível rodar a previsão.";

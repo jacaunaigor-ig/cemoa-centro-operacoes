@@ -1,6 +1,7 @@
 import { ALERT_TYPES, parseAlertType, productOf, type AlertType } from "@/lib/alert-types";
 import { alertExpiresAt } from "@/lib/alert-validity";
 import type { StainGeometry } from "@/lib/stain-clip";
+import { espelhar, MarcasLocais } from "@/lib/sync-remoto";
 
 export type AlertStain = {
   id: string;
@@ -16,6 +17,7 @@ export type AlertStain = {
 };
 
 const stains = new Map<string, AlertStain>();
+const marcas = new MarcasLocais();
 
 export function newStainId() {
   return `stn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -36,6 +38,7 @@ export function isStainActive(stain: AlertStain, now = Date.now()) {
 
 export function addStain(stain: AlertStain) {
   if (!isLevelForType(stain.tipo, stain.level)) return false;
+  marcas.tocar(stain.id);
   stains.set(stain.id, stain);
   return true;
 }
@@ -45,16 +48,18 @@ export function getStain(id: string) {
 }
 
 export function removeStain(id: string) {
+  marcas.tocar(id);
   return stains.delete(id);
 }
 
 export function clearStains(tipo?: AlertType) {
   if (!tipo) {
+    for (const id of stains.keys()) marcas.tocar(id);
     stains.clear();
     return;
   }
   for (const [id, stain] of stains) {
-    if (stain.tipo === tipo) stains.delete(id);
+    if (stain.tipo === tipo) removeStain(id);
   }
 }
 
@@ -109,6 +114,19 @@ export function hydrateStains(rows: unknown[]) {
     const stain = parseStain(row);
     if (stain) stains.set(stain.id, stain);
   }
+}
+
+export function syncStainsFromRemote(rows: unknown[], inicio: number) {
+  const remoto = new Map<string, AlertStain>();
+  for (const row of rows) {
+    const stain = parseStain(row);
+    if (stain) remoto.set(stain.id, stain);
+  }
+  espelhar(stains, remoto, marcas, inicio);
+}
+
+export function marcarManchaNaoGravada(id: string) {
+  marcas.naoGravou(id);
 }
 
 export function replaceStains(tipo: AlertType, rows: AlertStain[]) {
