@@ -1,6 +1,7 @@
 import type { AlertType } from "@/lib/alert-types";
 import { ALERT_TYPES, AIR_LEVELS, parseAlertType, productOf } from "@/lib/alert-types";
 import { RISK_LEVELS, type RiskLevel } from "@/lib/types";
+import { espelhar, MarcasLocais } from "@/lib/sync-remoto";
 
 export type OverrideEntry = {
   level: string;
@@ -12,6 +13,7 @@ export type OverrideEntry = {
 };
 
 const overrides = new Map<string, OverrideEntry>();
+const marcas = new MarcasLocais();
 
 function keyFor(tipo: AlertType, id: string) {
   return `${tipo}:${id}`;
@@ -93,6 +95,7 @@ export function mergeOverrides(
   for (const [id, level] of Object.entries(updates)) {
     if (!isLevelForType(tipo, level)) continue;
     const prev = overrides.get(keyFor(tipo, id));
+    marcas.tocar(keyFor(tipo, id));
     overrides.set(keyFor(tipo, id), {
       level,
       issuedAt,
@@ -112,23 +115,33 @@ export function replaceOverrides(
 ) {
   const prefix = `${tipo}:`;
   for (const key of [...overrides.keys()]) {
-    if (key.startsWith(prefix)) overrides.delete(key);
+    if (key.startsWith(prefix)) {
+      marcas.tocar(key);
+      overrides.delete(key);
+    }
   }
   mergeOverrides(tipo, next, issuedAt, meta);
 }
 
 export function removeOverrides(tipo: AlertType, ids: string[]) {
-  for (const id of ids) overrides.delete(keyFor(tipo, id));
+  for (const id of ids) {
+    marcas.tocar(keyFor(tipo, id));
+    overrides.delete(keyFor(tipo, id));
+  }
 }
 
 export function clearOverrides(tipo?: AlertType) {
   if (!tipo) {
+    for (const key of overrides.keys()) marcas.tocar(key);
     overrides.clear();
     return;
   }
   const prefix = `${tipo}:`;
   for (const key of [...overrides.keys()]) {
-    if (key.startsWith(prefix)) overrides.delete(key);
+    if (key.startsWith(prefix)) {
+      marcas.tocar(key);
+      overrides.delete(key);
+    }
   }
 }
 
@@ -156,6 +169,22 @@ export function hydrateOverrideRecord(
       overrides.set(keyFor(fallbackTipo, key), entry);
     }
   }
+}
+
+/** Troca o estado pelo do Supabase. `inicio` é o instante em que a consulta partiu. */
+export function syncOverridesFromRemote(raw: Record<string, unknown>, inicio: number) {
+  const remoto = new Map<string, OverrideEntry>();
+  for (const [key, value] of Object.entries(raw)) {
+    const entry = parseEntry(value);
+    const [tipoRaw, id] = key.split(":");
+    if (entry && id && isLevelForType(parseAlertType(tipoRaw), entry.level)) remoto.set(key, entry);
+  }
+  espelhar(overrides, remoto, marcas, inicio);
+}
+
+/** Classificação que não chegou ao banco: a próxima consulta não pode apagá-la da tela do operador. */
+export function marcarNaoGravado(tipo: AlertType, ids: string[]) {
+  for (const id of ids) marcas.naoGravou(keyFor(tipo, id));
 }
 
 export function serializeOverrides() {

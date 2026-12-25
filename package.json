@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "eslint",
-    "test": "npx --yes tsx --test lib/p3.test.ts lib/session-secret.test.ts",
+    "test": "npx --yes tsx --test lib/*.test.ts",
+    "typecheck": "next typegen && tsc --noEmit",
     "build:pages": "node scripts/build-pages.mjs",
     "tunnel": "cloudflared tunnel --protocol http2 --url http://127.0.0.1:43127"
   },
@@ -25,7 +26,7 @@
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
     "lucide-react": "^1.35.0",
-    "next": "16.3.3",
+    "next": "^16.5.3",
     "polygon-clipping": "^0.15.7",
     "radix-ui": "^1.6.7",
     "react": "19.2.8",
@@ -44,7 +45,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.3.3",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5"
   },

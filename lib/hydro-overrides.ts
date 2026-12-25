@@ -4,6 +4,7 @@ import {
   isIsoDate,
   upsertCotaOnDate,
 } from "@/lib/hydro-series";
+import { espelhar, MarcasLocais } from "@/lib/sync-remoto";
 
 export type HydroPatch = {
   cota?: number | null;
@@ -15,6 +16,7 @@ export type HydroPatch = {
 };
 
 const store = new Map<string, HydroPatch>();
+const marcas = new MarcasLocais();
 
 function isStatus(value: unknown): value is HydroStatus {
   return value === "NORMAL" || value === "MODERADO" || value === "ALTO" || value === "SEVERO";
@@ -77,21 +79,35 @@ export function getHydroOverride(id: string) {
 
 export function mergeHydroOverrides(updates: Record<string, HydroPatch>) {
   for (const [id, patch] of Object.entries(updates)) {
+    marcas.tocar(id);
     store.set(id, mergeHydroPatch(store.get(id) ?? {}, patch));
   }
 }
 
 export function replaceHydroOverrides(next: Record<string, HydroPatch>) {
-  store.clear();
+  clearHydroOverrides();
   mergeHydroOverrides(next);
 }
 
 export function removeHydroOverrides(ids: string[]) {
-  for (const id of ids) store.delete(id);
+  for (const id of ids) {
+    marcas.tocar(id);
+    store.delete(id);
+  }
 }
 
 export function clearHydroOverrides() {
+  for (const id of store.keys()) marcas.tocar(id);
   store.clear();
+}
+
+export function syncHydroOverridesFromRemote(rows: Record<string, HydroPatch>, inicio: number) {
+  const remoto = new Map(Object.entries(rows).map(([id, patch]) => [id, mergeHydroPatch({}, patch)] as const));
+  espelhar(store, remoto, marcas, inicio);
+}
+
+export function marcarCotaNaoGravada(ids: string[]) {
+  for (const id of ids) marcas.naoGravou(id);
 }
 
 function datedReadings(patch: HydroPatch): Record<string, number | null> {

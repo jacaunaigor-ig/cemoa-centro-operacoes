@@ -4,6 +4,7 @@ import {
   clearHydroOverrides,
   getHydroOverride,
   getHydroOverrides,
+  marcarCotaNaoGravada,
   mergeHydroOverrides,
   removeHydroOverrides,
   replaceHydroOverrides,
@@ -96,13 +97,21 @@ export async function POST(request: Request) {
       const merged = getHydroOverride(id);
       if (merged) remote[id] = merged;
     }
-    await upsertRemoteHydroOverrides(remote, {
+    const gravou = await upsertRemoteHydroOverrides(remote, {
       issuedBy: gate.user.name,
       issuedById: gate.user.id,
     });
-    if (remove.length) await deleteRemoteHydroOverrideIds(remove);
+    const apagou = await deleteRemoteHydroOverrideIds(remove);
+    if (!gravou) marcarCotaNaoGravada(Object.keys(remote));
+    if (!apagou) marcarCotaNaoGravada(remove);
+    const sincronizado = gravou && apagou;
     invalidate("hydrology");
-    return NextResponse.json({ ok: true, overrides: getHydroOverrides() });
+    return NextResponse.json({
+      ok: true,
+      sincronizado,
+      aviso: sincronizado ? null : "Cota aplicada neste servidor, mas não gravada no banco.",
+      overrides: getHydroOverrides(),
+    });
   } catch {
     return NextResponse.json({ ok: false }, { status: 400 });
   }

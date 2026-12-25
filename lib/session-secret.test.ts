@@ -33,7 +33,8 @@ test("em produção, a chave de serviço serve de contingência", () => {
   assert.match(sessionSecret(), /^cemoa-derived:/);
 });
 
-test("em desenvolvimento, usa um segredo local fixo", () => {
+test("em desenvolvimento, usa um segredo aleatório por processo", () => {
   set({ NEXT_PUBLIC_SUPABASE_ANON_KEY: "chave-anon-publica-0123456789", NODE_ENV: "development" });
-  assert.equal(sessionSecret(), "cemoa-dev-session-secret-change-me");
+  assert.match(sessionSecret(), /^cemoa-dev:[0-9a-f]{64}$/);
+  assert.equal(sessionSecret(), sessionSecret());
 });

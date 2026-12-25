@@ -5,6 +5,7 @@ import {
   clearStains,
   getStain,
   listStains,
+  marcarManchaNaoGravada,
   parseStain,
   removeStain,
   serializeStains,
@@ -48,9 +49,15 @@ export async function POST(request: Request) {
     if (!stain) return NextResponse.json({ error: "Mancha inválida." }, { status: 400 });
     if (body.tipo) stain.tipo = parseTipo(body.tipo);
     addStain(stain);
-    await upsertRemoteAlertStain(stain);
+    const sincronizado = await upsertRemoteAlertStain(stain);
+    if (!sincronizado) marcarManchaNaoGravada(stain.id);
     bust(stain.tipo);
-    return NextResponse.json({ ok: true, stain });
+    return NextResponse.json({
+      ok: true,
+      sincronizado,
+      aviso: sincronizado ? null : "Mancha aplicada neste servidor, mas não gravada no banco.",
+      stain,
+    });
   } catch {
     return NextResponse.json({ ok: false }, { status: 400 });
   }

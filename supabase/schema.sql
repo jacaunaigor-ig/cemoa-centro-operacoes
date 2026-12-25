@@ -230,3 +230,29 @@ grant select on table public.equipe, public.alert_overrides, public.hydro_overri
 grant select, insert, update, delete on table public.profiles, public.alert_overrides, public.hydro_overrides, public.classification_audit, public.meteo_avisos, public.operator_seats to authenticated, service_role;
 grant usage, select on sequence public.classification_audit_id_seq to authenticated, service_role;
 
+-- Mancha desenhada pelo operador: faltava a permissão de tabela (a política RLS sozinha não basta).
+grant select on table public.alert_stains to anon, authenticated, service_role;
+grant select, insert, update, delete on table public.alert_stains to authenticated, service_role;
+
+-- Configuração geral (/api/config). Só o servidor lê e grava, com a chave de serviço.
+create table if not exists public.configuracoes (
+  chave text primary key,
+  valor jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.configuracoes enable row level security;
+grant select, insert, update, delete on table public.configuracoes to service_role;
+
+-- Última rodada ECMWF + ICON (/api/meteorologia/previsao/rodar). Só o servidor acessa.
+create table if not exists public.previsao_lotes (
+  id bigint generated always as identity primary key,
+  criado_em timestamptz not null default now(),
+  ciclo text,
+  modelo text,
+  municipios_processados int,
+  origem text,
+  lote jsonb not null
+);
+alter table public.previsao_lotes enable row level security;
+create index if not exists previsao_lotes_criado_em_idx on public.previsao_lotes (criado_em desc);
+grant select, insert, delete on table public.previsao_lotes to service_role;

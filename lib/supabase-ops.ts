@@ -1,8 +1,8 @@
 import { nodeJsonRequest } from "@/lib/node-json-request";
-import { hydrateOverrideRecord } from "@/lib/overrides";
-import { hydrateStains, type AlertStain } from "@/lib/stains";
+import { syncOverridesFromRemote } from "@/lib/overrides";
+import { syncStainsFromRemote, type AlertStain } from "@/lib/stains";
 import { parseAlertType } from "@/lib/alert-types";
-import { mergeHydroOverrides, type HydroPatch } from "@/lib/hydro-overrides";
+import { syncHydroOverridesFromRemote, type HydroPatch } from "@/lib/hydro-overrides";
 
 type Json = Record<string, unknown>;
 
@@ -72,11 +72,18 @@ async function rest<T>(path: string, init?: RequestInit): Promise<T | null> {
   }
 }
 
+/** `rest` devolve null em falha; as gravações traduzem isso em falso para a rota avisar o operador. */
+async function gravou(pedido: Promise<unknown>): Promise<boolean> {
+  return (await pedido) !== null;
+}
+
 export type RemoteAlertOverride = {
   tipo: string;
   municipio_id: string;
   level: string;
   issued_at: string;
+  issued_by?: string | null;
+  previous_level?: string | null;
   ttl_ms?: number | null;
 };
 
@@ -85,11 +92,10 @@ export type RemoteHydroOverride = {
   patch: Json;
 };
 
-export async function fetchRemoteAlertOverrides(): Promise<RemoteAlertOverride[]> {
-  const rows = await rest<RemoteAlertOverride[]>(
-    "alert_overrides?select=tipo,municipio_id,level,issued_at,issued_by,ttl_ms",
+export async function fetchRemoteAlertOverrides(): Promise<RemoteAlertOverride[] | null> {
+  return rest<RemoteAlertOverride[]>(
+    "alert_overrides?select=tipo,municipio_id,level,issued_at,issued_by,previous_level,ttl_ms",
   );
-  return rows ?? [];
 }
 
 export async function upsertRemoteAlertOverrides(
@@ -97,8 +103,9 @@ export async function upsertRemoteAlertOverrides(
   updates: Record<string, string>,
   issuedAt = Date.now(),
   meta?: { issuedBy?: string; issuedById?: string; ttlMs?: number },
-) {
-  if (!supabaseConfigured() || !Object.keys(updates).length) return;
+  previous: Record<string, string | undefined> = {},
+): Promise<boolean> {
+  if (!supabaseConfigured() || !Object.keys(updates).length) return true;
   const rows = Object.entries(updates).map(([municipio_id, level]) => ({
     tipo,
     municipio_id,
@@ -107,13 +114,14 @@ export async function upsertRemoteAlertOverrides(
     updated_at: new Date().toISOString(),
     issued_by: meta?.issuedBy ?? null,
     issued_by_id: meta?.issuedById ?? null,
+    previous_level: previous[municipio_id] ?? null,
     ttl_ms: meta?.ttlMs ?? null,
   }));
-  await rest("alert_overrides", {
+  return gravou(rest("alert_overrides", {
     method: "POST",
     headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify(rows),
-  });
+  }));
 }
 
 export type RemoteClassificationAudit = {
@@ -178,18 +186,18 @@ export async function appendClassificationAudit(
   });
 }
 
-export async function deleteRemoteAlertOverrideIds(tipo: string, ids: string[]) {
-  if (!supabaseConfigured() || !ids.length) return;
+export async function deleteRemoteAlertOverrideIds(tipo: string, ids: string[]): Promise<boolean> {
+  if (!supabaseConfigured() || !ids.length) return true;
   const list = ids.map((id) => `"${id.replace(/"/g, "")}"`).join(",");
-  await rest(`alert_overrides?tipo=eq.${encodeURIComponent(tipo)}&municipio_id=in.(${list})`, {
+  return gravou(rest(`alert_overrides?tipo=eq.${encodeURIComponent(tipo)}&municipio_id=in.(${encodeURIComponent(list)})`, {
     method: "DELETE",
-  });
+  }));
 }
 
-export async function deleteRemoteAlertOverrides(tipo?: string) {
-  if (!supabaseConfigured()) return;
+export async function deleteRemoteAlertOverrides(tipo?: string): Promise<boolean> {
+  if (!supabaseConfigured()) return true;
   const filter = tipo ? `tipo=eq.${encodeURIComponent(tipo)}` : "tipo=not.is.null";
-  await rest(`alert_overrides?${filter}`, { method: "DELETE" });
+  return gravou(rest(`alert_overrides?${filter}`, { method: "DELETE" }));
 }
 
 export type RemoteAlertStain = {
@@ -205,16 +213,15 @@ export type RemoteAlertStain = {
   ttl_ms?: number | null;
 };
 
-export async function fetchRemoteAlertStains(): Promise<RemoteAlertStain[]> {
-  const rows = await rest<RemoteAlertStain[]>(
+export async function fetchRemoteAlertStains(): Promise<RemoteAlertStain[] | null> {
+  return rest<RemoteAlertStain[]>(
     "alert_stains?select=id,tipo,level,ring,geometry,municipios,issued_at,issued_by,issued_by_id,ttl_ms",
   );
-  return rows ?? [];
 }
 
-export async function upsertRemoteAlertStain(stain: AlertStain) {
-  if (!supabaseConfigured()) return;
-  await rest("alert_stains", {
+export async function upsertRemoteAlertStain(stain: AlertStain): Promise<boolean> {
+  if (!supabaseConfigured()) return true;
+  return gravou(rest("alert_stains", {
     method: "POST",
     headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify({
@@ -229,41 +236,40 @@ export async function upsertRemoteAlertStain(stain: AlertStain) {
       issued_by_id: stain.issuedById ?? null,
       ttl_ms: stain.ttlMs ?? null,
     }),
-  });
+  }));
 }
 
-export async function deleteRemoteAlertStain(id: string) {
-  if (!supabaseConfigured() || !id) return;
-  await rest(`alert_stains?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+export async function deleteRemoteAlertStain(id: string): Promise<boolean> {
+  if (!supabaseConfigured() || !id) return true;
+  return gravou(rest(`alert_stains?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }));
 }
 
-export async function deleteRemoteAlertStains(tipo?: string) {
-  if (!supabaseConfigured()) return;
+export async function deleteRemoteAlertStains(tipo?: string): Promise<boolean> {
+  if (!supabaseConfigured()) return true;
   const filter = tipo ? `tipo=eq.${encodeURIComponent(tipo)}` : "id=not.is.null";
-  await rest(`alert_stains?${filter}`, { method: "DELETE" });
+  return gravou(rest(`alert_stains?${filter}`, { method: "DELETE" }));
 }
 
-export async function fetchRemoteHydroOverrides(): Promise<RemoteHydroOverride[]> {
-  const rows = await rest<RemoteHydroOverride[]>("hydro_overrides?select=station_id,patch");
-  return rows ?? [];
+export async function fetchRemoteHydroOverrides(): Promise<RemoteHydroOverride[] | null> {
+  return rest<RemoteHydroOverride[]>("hydro_overrides?select=station_id,patch");
 }
 
 export async function upsertRemoteHydroOverrides(
   updates: Record<string, HydroPatch>,
   meta?: { issuedBy?: string; issuedById?: string },
-) {
-  if (!supabaseConfigured() || !Object.keys(updates).length) return;
+): Promise<boolean> {
+  if (!supabaseConfigured() || !Object.keys(updates).length) return true;
   const rows = Object.entries(updates).map(([station_id, patch]) => ({
     station_id,
     patch,
     updated_at: new Date().toISOString(),
     issued_by: meta?.issuedBy ?? null,
   }));
-  await rest("hydro_overrides", {
+  return gravou(rest("hydro_overrides", {
     method: "POST",
     headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify(rows),
-  });
+  }));
 }
 
 export async function upsertRemoteProfile(row: {
@@ -285,43 +291,50 @@ export async function upsertRemoteProfile(row: {
   });
 }
 
-export async function deleteRemoteHydroOverrideIds(ids: string[]) {
-  if (!supabaseConfigured() || !ids.length) return;
+export async function deleteRemoteHydroOverrideIds(ids: string[]): Promise<boolean> {
+  if (!supabaseConfigured() || !ids.length) return true;
   const list = ids.map((id) => `"${id.replace(/"/g, "")}"`).join(",");
-  await rest(`hydro_overrides?station_id=in.(${list})`, { method: "DELETE" });
+  return gravou(rest(`hydro_overrides?station_id=in.(${encodeURIComponent(list)})`, { method: "DELETE" }));
 }
 
-export async function deleteRemoteHydroOverrides() {
-  if (!supabaseConfigured()) return;
-  await rest("hydro_overrides?station_id=not.is.null", { method: "DELETE" });
+export async function deleteRemoteHydroOverrides(): Promise<boolean> {
+  if (!supabaseConfigured()) return true;
+  return gravou(rest("hydro_overrides?station_id=not.is.null", { method: "DELETE" }));
 }
 
 let lastAlertHydrate = 0;
 let lastHydroHydrate = 0;
+let lastStainHydrate = 0;
 
 export async function hydrateAlertOverridesFromRemote() {
   if (!supabaseConfigured()) return;
   if (Date.now() - lastAlertHydrate < 5000) return;
-  lastAlertHydrate = Date.now();
+  const inicio = Date.now();
+  lastAlertHydrate = inicio;
   const rows = await fetchRemoteAlertOverrides();
-  if (!rows.length) return;
+  // null = Supabase não respondeu, fica o que há. Lista vazia = alguém limpou, e isso também vale aqui.
+  if (!rows) return;
   const raw: Record<string, unknown> = {};
   for (const row of rows) {
     raw[`${parseAlertType(row.tipo)}:${row.municipio_id}`] = {
       level: row.level,
       issuedAt: Date.parse(row.issued_at) || Date.now(),
-      issuedBy: (row as { issued_by?: string }).issued_by,
+      issuedBy: row.issued_by ?? undefined,
+      previousLevel: row.previous_level ?? undefined,
       ttlMs: typeof row.ttl_ms === "number" && row.ttl_ms > 0 ? row.ttl_ms : undefined,
     };
   }
-  hydrateOverrideRecord(raw);
+  syncOverridesFromRemote(raw, inicio);
 }
 
 export async function hydrateAlertStainsFromRemote() {
   if (!supabaseConfigured()) return;
+  const inicio = Date.now();
+  if (inicio - lastStainHydrate < 5000) return;
+  lastStainHydrate = inicio;
   const rows = await fetchRemoteAlertStains();
-  if (!rows.length) return;
-  hydrateStains(
+  if (!rows) return;
+  syncStainsFromRemote(
     rows.map((row) => ({
       id: row.id,
       tipo: row.tipo,
@@ -334,6 +347,7 @@ export async function hydrateAlertStainsFromRemote() {
       issuedById: row.issued_by_id ?? undefined,
       ttlMs: typeof row.ttl_ms === "number" && row.ttl_ms > 0 ? row.ttl_ms : undefined,
     })),
+    inicio,
   );
 }
 
@@ -366,14 +380,15 @@ export async function upsertRemoteMeteoAviso(aviso: {
 export async function hydrateHydroOverridesFromRemote() {
   if (!supabaseConfigured()) return;
   if (Date.now() - lastHydroHydrate < 5000) return;
-  lastHydroHydrate = Date.now();
+  const inicio = Date.now();
+  lastHydroHydrate = inicio;
   const rows = await fetchRemoteHydroOverrides();
-  if (!rows.length) return;
+  if (!rows) return;
   const updates: Record<string, HydroPatch> = {};
   for (const row of rows) {
     if (row.patch && typeof row.patch === "object") updates[row.station_id] = row.patch as HydroPatch;
   }
-  mergeHydroOverrides(updates);
+  syncHydroOverridesFromRemote(updates, inicio);
 }
 
 type RemoteOperatorSeat = {

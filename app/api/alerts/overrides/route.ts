@@ -4,6 +4,7 @@ import {
   clearOverrides,
   getOverride,
   getOverrides,
+  marcarNaoGravado,
   mergeOverrides,
   removeOverrides,
   replaceOverrides,
@@ -58,13 +59,22 @@ export async function POST(request: Request) {
     const who = withOperatorRole(gate.user);
     const ttlMs = parseAlertTtlMs(body.ttlMs);
     const meta = { issuedBy: who.name, issuedById: who.id, ttlMs };
+    const removidosNaTroca = body.replace
+      ? Object.keys(getOverrides(tipo)).filter((id) => !(id in updates))
+      : [];
     const previousById: Record<string, string | undefined> = {};
     for (const id of [...Object.keys(updates), ...remove]) previousById[id] = getOverride(id, tipo);
     if (body.replace) replaceOverrides(tipo, updates, Date.now(), meta);
     else if (Object.keys(updates).length) mergeOverrides(tipo, updates, Date.now(), meta);
     if (remove.length) removeOverrides(tipo, remove);
-    await upsertRemoteAlertOverrides(tipo, updates, Date.now(), meta);
-    if (remove.length) await deleteRemoteAlertOverrideIds(tipo, remove);
+    const apagar = [...new Set([...remove, ...removidosNaTroca])];
+    const [gravou, apagou] = await Promise.all([
+      upsertRemoteAlertOverrides(tipo, updates, Date.now(), meta, previousById),
+      deleteRemoteAlertOverrideIds(tipo, apagar),
+    ]);
+    if (!gravou) marcarNaoGravado(tipo, Object.keys(updates));
+    if (!apagou) marcarNaoGravado(tipo, apagar);
+    const sincronizado = gravou && apagou;
     const source =
       typeof body.source === "string" && body.source.trim()
         ? body.source.trim()
@@ -83,7 +93,13 @@ export async function POST(request: Request) {
     );
     invalidate(`alerts:${tipo}`);
     invalidate("alerts");
-    return NextResponse.json({ ok: true, tipo, overrides: getOverrides(tipo) });
+    return NextResponse.json({
+      ok: true,
+      sincronizado,
+      aviso: sincronizado ? null : "Classificação aplicada neste servidor, mas não gravada no banco. Outras telas podem não ver.",
+      tipo,
+      overrides: getOverrides(tipo),
+    });
   } catch {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
@@ -109,8 +125,11 @@ export async function DELETE(request: Request) {
   );
   await appendClassificationAudit(limpeza);
   clearOverrides(tipo);
-  await deleteRemoteAlertOverrides(tipo);
+  const sincronizado = await deleteRemoteAlertOverrides(tipo);
   invalidate("alerts");
   for (const t of ALERT_TYPES) invalidate(`alerts:${t}`);
+  if (!sincronizado) {
+    return NextResponse.json({ ok: false, error: "O banco não confirmou a limpeza. Tente de novo." }, { status: 502 });
+  }
   return NextResponse.json({ ok: true, overrides: tipo ? getOverrides(tipo) : {} });
 }

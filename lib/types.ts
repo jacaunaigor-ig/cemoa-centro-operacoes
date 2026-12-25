@@ -56,6 +56,8 @@ export type RainAlert = {
 
 export type AlertsPayload = {
   generatedAt: number;
+  /** O servidor lê as classificações do banco, então uma remoção vista aqui é real. */
+  persistente?: boolean;
   source: string;
   cache: "HIT" | "MISS";
   tipo: AlertProductId;

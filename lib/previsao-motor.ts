@@ -239,6 +239,15 @@ function calcularMunicipio(
   const max = (v: number[]) => (v.length ? Math.max(...v) : null);
   const min = (v: number[]) => (v.length ? Math.min(...v) : null);
   const media = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
+  // Direção é ângulo: 350° e 10° dão norte, não 180°. Média vetorial.
+  const mediaDirecao = (v: number[]) => {
+    if (!v.length) return null;
+    const rad = Math.PI / 180;
+    const x = v.reduce((soma, g) => soma + Math.cos(g * rad), 0);
+    const y = v.reduce((soma, g) => soma + Math.sin(g * rad), 0);
+    if (Math.hypot(x, y) / v.length < 1e-6) return null;
+    return ((Math.atan2(y, x) / rad) + 360) % 360;
+  };
 
   const dias: DiaPrevisto[] = [];
   datas.forEach((data, k) => {
@@ -296,7 +305,7 @@ function calcularMunicipio(
     const icon = recorte("ICON", cTempI);
 
     const tE = serieDet(cTempE, data);
-    const dirMedia = media(serieDet(cDir, data));
+    const dirMedia = mediaDirecao(serieDet(cDir, data));
     dias.push({
       codigo_ibge: cidade.codigoIbge,
       municipio: cidade.nome,

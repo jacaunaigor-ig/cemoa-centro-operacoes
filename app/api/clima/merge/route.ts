@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
   const qual = request.nextUrl.searchParams.get("qual") === "anterior" ? -1 : 0;
   for (const url of urls(produto, qual)) {
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(12_000) });
       if (!res.ok) continue;
       const bytes = await res.arrayBuffer();
       if (bytes.byteLength < 1000) continue;

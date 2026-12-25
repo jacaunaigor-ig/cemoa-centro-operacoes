@@ -27,46 +27,15 @@ function anaFallbackForMuni(muniId: string): { codigo: string; nome: string } | 
   return null;
 }
 
-const INITIAL_ANA_SEED: Record<string, RainfallStation> = {
-  "1300409": {
-    id: "ANA-14480002",
-    nome: "ANA · Barcelos (Rio Negro)",
-    uf: "AM",
-    mm1h: null,
-    mm6h: 0.2,
-    mm24h: 6.8,
-    mm72h: 7.4,
-    mm96h: 22.6,
-    ultimoMm: null,
-    observedAt: 1790884800000,
-  },
-  "1304203": {
-    id: "ANA-12900001",
-    nome: "ANA · Tefé Missões (Rio Solimões)",
-    uf: "AM",
-    mm1h: null,
-    mm6h: null,
-    mm24h: null,
-    mm72h: 2.0,
-    mm96h: 2.0,
-    ultimoMm: null,
-    observedAt: 1790884800000,
-  },
-  "1303601": {
-    id: "ANA-14420000",
-    nome: "ANA · Santa Isabel do Rio Negro (Rio Negro)",
-    uf: "AM",
-    mm1h: null,
-    mm6h: null,
-    mm24h: null,
-    mm72h: 9.2,
-    mm96h: 10.0,
-    ultimoMm: null,
-    observedAt: 1790886600000,
-  },
-};
+const anaRainCache = new Map<string, RainfallStation>();
+/** Acumulado mais velho que isso não representa a chuva atual e sai do painel. */
+const RAIN_STALE_MS = 6 * 60 * 60_000;
+const CEMADEN_RETRY_MS = 30_000;
+let cemadenRetryAt = 0;
 
-const anaRainCache = new Map<string, RainfallStation>(Object.entries(INITIAL_ANA_SEED));
+function anaRainVigente(now: number) {
+  return new Map([...anaRainCache].filter(([, st]) => st.observedAt != null && now - st.observedAt <= RAIN_STALE_MS));
+}
 let anaRainInflight: Promise<void> | null = null;
 let anaRainLastFetched = 0;
 const ANA_REFRESH_INTERVAL_MS = 15 * 60_000;
@@ -145,6 +114,7 @@ type CemadenRow = {
 };
 
 let memo: { at: number; data: RainfallPayload } | null = null;
+let ultimaBoa: RainfallPayload | null = null;
 let inflight: Promise<RainfallPayload> | null = null;
 
 function parseMm(raw: unknown): number | null {
@@ -375,6 +345,9 @@ export async function getRainfallPayload(): Promise<RainfallPayload> {
   }
   const current = inflight;
   if (current) return current;
+  if (ultimaBoa && Date.now() < cemadenRetryAt && Date.now() - ultimaBoa.generatedAt <= RAIN_STALE_MS) {
+    return { ...ultimaBoa, cache: "HIT", error: "Usando última leitura: CEMADEN sem resposta." };
+  }
 
   const pending: Promise<RainfallPayload> = (async () => {
       let cemadenError: string | null = null;
@@ -395,16 +368,20 @@ export async function getRainfallPayload(): Promise<RainfallPayload> {
         refreshAnaRainfallBackground(semCemaden);
       }
 
-      if (rows.length === 0 && anaRainCache.size === 0 && cemadenError && memo) {
-        const stale: RainfallPayload = {
-          ...memo.data,
-          cache: "HIT",
-          error: `Usando última leitura: ${cemadenError}`,
-        };
-        return stale;
+      if (cemadenError) {
+        cemadenRetryAt = Date.now() + CEMADEN_RETRY_MS;
+        // CEMADEN fora do ar: mantém a última leitura, com o horário dela e o erro à vista.
+        const anterior = ultimaBoa;
+        if (anterior && Date.now() - anterior.generatedAt <= RAIN_STALE_MS) {
+          const guardada: RainfallPayload = { ...anterior, cache: "HIT", error: `Usando última leitura: ${cemadenError}` };
+          return guardada;
+        }
+      } else {
+        cemadenRetryAt = 0;
       }
 
-      const data = buildFromRows(rows, anaRainCache, cemadenError);
+      const data = buildFromRows(rows, anaRainVigente(Date.now()), cemadenError);
+      if (!cemadenError) ultimaBoa = data;
       memo = { at: Date.now(), data };
       return data;
     })().finally(() => {

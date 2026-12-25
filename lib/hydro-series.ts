@@ -142,11 +142,12 @@ export function syncOperationalCota<T extends HydroStation>(station: T, now = Da
   const idx = indexOfIso(station, dia);
   const cotaDia = idx >= 0 ? station.cotas[idx] ?? null : null;
   const prev = idx > 0 ? station.cotas[idx - 1] : null;
-  let variacao = station.variacao;
+  // Sem os dois dias não há variação de 24 h; manter a do arquivo publicaria um valor de meses atrás.
+  let variacao: number | null = null;
   if (cotaDia != null && prev != null && Number.isFinite(prev)) {
     variacao = Math.round((cotaDia - prev) * 100) / 100;
   }
-  let tendencia = station.tendencia;
+  let tendencia: HydroStation["tendencia"] = "SL";
   if (cotaDia != null && prev != null && Number.isFinite(prev) && variacao != null) {
     tendencia =
       variacao > 0.03 ? "SUBINDO" : variacao < -0.03 ? "BAIXANDO" : "PARADO";

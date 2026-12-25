@@ -8,7 +8,7 @@ import {
   recordLoginFailure,
   SessionConfigError,
 } from "@/lib/auth";
-import { enterWithCredentials } from "@/lib/admins";
+import { enterWithCredentials, pedidoDesteComputador } from "@/lib/admins";
 import { withOperatorRole } from "@/lib/equipe";
 import { signInSupabase } from "@/lib/supabase-auth";
 import { supabaseConfigured } from "@/lib/supabase-ops";
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
       login,
       password,
       email,
-      reset: body.reset === true,
+      reset: body.reset === true && pedidoDesteComputador(request.headers),
     });
     if ("error" in result) {
       if (result.status === 401) recordLoginFailure(ip);
